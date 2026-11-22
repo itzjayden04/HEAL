@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+/*
+ * HEAL design tokens. Restyle the whole app from here.
+ * Colour meanings are fixed (see design/stitch-prompts.md):
+ *   primary = teal, suggest (T2) = amber, auto (T1) = blue, critical = red, ok = green.
+ */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+
+  --color-primary: #0f766e;
+  --color-primary-hover: #115e59;
+  --color-surface: #ffffff;
+  --color-canvas: #f8fafc;
+  --color-line: #e2e8f0;
+  --color-ink: #0f172a;
+  --color-muted: #64748b;
+
+  --color-suggest: #d97706;
+  --color-suggest-bg: #fffbeb;
+  --color-auto: #2563eb;
+  --color-auto-bg: #eff6ff;
+  --color-critical: #dc2626;
+  --color-critical-bg: #fef2f2;
+  --color-ok: #16a34a;
+  --color-ok-bg: #f0fdf4;
+}
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+}

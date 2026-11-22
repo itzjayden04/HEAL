@@ -1,0 +1,200 @@
+"""Database schema for HEAL.
+
+Clinical records (patients, encounters, beds, tasks) are only ever changed by
+humans or by T1 paperwork tools. T2 agent tools can only write to `approvals`
+(see app/autonomy.py).
+"""
+
+from datetime import date, datetime
+from enum import Enum
+
+from sqlalchemy import (
+    ARRAY,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db import Base
+
+
+class Tier(str, Enum):
+    T0 = "T0"  # read only
+    T1 = "T1"  # draft / execute paperwork, logged
+    T2 = "T2"  # suggest only; a human must confirm
+    T3 = "T3"  # out of scope (never automated)
+
+
+class TimestampMixin:
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class Patient(TimestampMixin, Base):
+    __tablename__ = "patients"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    mrn: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    full_name: Mapped[str] = mapped_column(String(120))
+    date_of_birth: Mapped[date] = mapped_column(Date)
+    sex: Mapped[str] = mapped_column(String(1))  # M / F / X
+    weight_kg: Mapped[float | None] = mapped_column(Float)
+    egfr: Mapped[float | None] = mapped_column(Float)  # mL/min/1.73m2, drives renal dose adjustment
+    allergies: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    phone: Mapped[str | None] = mapped_column(String(32))
+    notes: Mapped[str | None] = mapped_column(Text)
+
+    encounters: Mapped[list["Encounter"]] = relationship(back_populates="patient")
+
+
+class Bed(TimestampMixin, Base):
+    __tablename__ = "beds"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ward: Mapped[str] = mapped_column(String(64), index=True)
+    label: Mapped[str] = mapped_column(String(32), unique=True)
+    bed_type: Mapped[str] = mapped_column(String(32), default="general")  # general / resus / isolation / icu
+    status: Mapped[str] = mapped_column(String(16), default="free")  # free / occupied / cleaning / blocked
+    patient_id: Mapped[int | None] = mapped_column(ForeignKey("patients.id"))
+
+
+class Encounter(TimestampMixin, Base):
+    __tablename__ = "encounters"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("patients.id"), index=True)
+    encounter_type: Mapped[str] = mapped_column(String(16))  # ED / inpatient / outpatient
+    department: Mapped[str] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(24), default="waiting")
+    # waiting / triaged / in_treatment / admitted / discharging / discharged
+    chief_complaint: Mapped[str | None] = mapped_column(Text)
+    triage_level: Mapped[int | None] = mapped_column(Integer)  # 1 (resus) .. 5 (non-urgent)
+    bed_id: Mapped[int | None] = mapped_column(ForeignKey("beds.id"))
+    arrived_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    discharged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    patient: Mapped[Patient] = relationship(back_populates="encounters")
+
+
+class Task(TimestampMixin, Base):
+    __tablename__ = "tasks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    encounter_id: Mapped[int | None] = mapped_column(ForeignKey("encounters.id"), index=True)
+    title: Mapped[str] = mapped_column(String(200))
+    department: Mapped[str] = mapped_column(String(32))
+    assigned_role: Mapped[str | None] = mapped_column(String(32))
+    assigned_agent: Mapped[str | None] = mapped_column(String(64))
+    status: Mapped[str] = mapped_column(String(16), default="pending")  # pending / blocked / in_progress / done
+    tier: Mapped[str] = mapped_column(String(2), default=Tier.T1.value)
+    # Ids of tasks that must be done before this one can start (Liaison uses this).
+    depends_on: Mapped[list[int]] = mapped_column(ARRAY(Integer), default=list)
+    payload: Mapped[dict] = mapped_column(JSONB, default=dict)
+
+
+class Approval(TimestampMixin, Base):
+    """A T2 suggestion waiting for a human. The only table T2 tools may write."""
+
+    __tablename__ = "approvals"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int | None] = mapped_column(ForeignKey("patients.id"), index=True)
+    encounter_id: Mapped[int | None] = mapped_column(ForeignKey("encounters.id"))
+    requested_by_agent: Mapped[str] = mapped_column(String(64))
+    tool: Mapped[str] = mapped_column(String(64))
+    action: Mapped[str] = mapped_column(String(64))  # e.g. medication_order, imaging_order
+    payload: Mapped[dict] = mapped_column(JSONB, default=dict)
+    rationale: Mapped[str | None] = mapped_column(Text)
+    required_role: Mapped[str] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(16), default="pending", index=True)  # pending / approved / rejected
+    decided_by: Mapped[str | None] = mapped_column(String(120))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decision_note: Mapped[str | None] = mapped_column(Text)
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    ts: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    actor: Mapped[str] = mapped_column(String(120))  # agent name or human name
+    actor_type: Mapped[str] = mapped_column(String(8))  # human / agent / system
+    role: Mapped[str | None] = mapped_column(String(32))
+    action: Mapped[str] = mapped_column(String(64))
+    entity: Mapped[str | None] = mapped_column(String(32))
+    entity_id: Mapped[int | None] = mapped_column(Integer)
+    tier: Mapped[str | None] = mapped_column(String(2))
+    details: Mapped[dict] = mapped_column(JSONB, default=dict)
+
+
+class Agent(TimestampMixin, Base):
+    __tablename__ = "agents"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64), unique=True)
+    display_name: Mapped[str] = mapped_column(String(120))
+    department: Mapped[str] = mapped_column(String(32))
+    description: Mapped[str] = mapped_column(Text)
+    max_tier: Mapped[str] = mapped_column(String(2))
+    tools: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    enabled: Mapped[bool] = mapped_column(default=True)
+
+
+class Tool(TimestampMixin, Base):
+    __tablename__ = "tools"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64), unique=True)
+    display_name: Mapped[str] = mapped_column(String(120))
+    department: Mapped[str] = mapped_column(String(32))
+    description: Mapped[str] = mapped_column(Text)
+    tier: Mapped[str] = mapped_column(String(2))
+    # For T2 tools: the role that must sign off on the approval.
+    approver_role: Mapped[str | None] = mapped_column(String(32))
+
+
+class RoleManifest(TimestampMixin, Base):
+    __tablename__ = "role_manifests"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    role: Mapped[str] = mapped_column(String(32), unique=True)
+    display_name: Mapped[str] = mapped_column(String(120))
+    department: Mapped[str] = mapped_column(String(32))
+    color: Mapped[str] = mapped_column(String(16), default="teal")
+    # Full manifest: nav, panels, tools, agents, max_tier. Kept as JSON so new
+    # departments are config-only.
+    manifest: Mapped[dict] = mapped_column(JSONB, default=dict)
+
+
+class FormularyDrug(TimestampMixin, Base):
+    """Deterministic dosing rules. The LLM never picks a number; it only explains it."""
+
+    __tablename__ = "formulary"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(80), unique=True)
+    drug_class: Mapped[str] = mapped_column(String(80))
+    route: Mapped[str] = mapped_column(String(16))
+    frequency: Mapped[str] = mapped_column(String(32))
+    unit: Mapped[str] = mapped_column(String(8), default="mg")
+    # Either weight-based (dose_per_kg) or fixed (fixed_dose). Fixed wins if both set.
+    dose_per_kg: Mapped[float | None] = mapped_column(Float)
+    fixed_dose: Mapped[float | None] = mapped_column(Float)
+    max_single_dose: Mapped[float] = mapped_column(Float)
+    max_daily_dose: Mapped[float | None] = mapped_column(Float)
+    # Renal adjustment: if eGFR < renal_egfr_threshold, multiply by renal_factor.
+    # renal_factor == 0 means contraindicated below the threshold.
+    renal_egfr_threshold: Mapped[float | None] = mapped_column(Float)
+    renal_factor: Mapped[float | None] = mapped_column(Float)
+    round_to: Mapped[float] = mapped_column(Float, default=1.0)
+    allergy_group: Mapped[str | None] = mapped_column(String(40))  # e.g. penicillin, nsaid, sulfa
+    notes: Mapped[str | None] = mapped_column(Text)
