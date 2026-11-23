@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import audit
+from app.auth import actor
 from app.db import get_db
 from app.dosing import DosingError, compute_dose
 from app.models import Approval, AuditLog, Bed, Encounter, FormularyDrug, Patient, Task, Tier
@@ -44,7 +45,8 @@ def register_patient(body: RegisterIn, db: Session = Depends(get_db)):
                     chief_complaint=body.chief_complaint.strip())
     db.add(enc)
     db.flush()
-    audit.record(db, actor=body.registered_by, actor_type="human", role="reception", action="patient.registered",
+    who, role = actor()
+    audit.record(db, actor=who, actor_type="human", role=role, action="patient.registered",
                  entity="patient", entity_id=p.id, tier=Tier.T1.value, details={"mrn": p.mrn, "encounter_id": enc.id})
     db.commit()
     return enc
@@ -73,7 +75,8 @@ def record_vitals(encounter_id: int, body: VitalsIn, db: Session = Depends(get_d
     if enc is None:
         raise HTTPException(404, "Encounter not found")
     enc.vitals = {k: v for k, v in body.vitals.items() if v is not None}
-    audit.record(db, actor=body.recorded_by, actor_type="human", role="ed_nurse", action="vitals.recorded",
+    who, role = actor()
+    audit.record(db, actor=who, actor_type="human", role=role, action="vitals.recorded",
                  entity="encounter", entity_id=enc.id, tier=Tier.T1.value, details=enc.vitals)
     db.commit()
     return enc
@@ -109,7 +112,8 @@ def update_task(task_id: int, body: TaskPatch, db: Session = Depends(get_db)):
     if t.status == "blocked":
         raise HTTPException(409, "This task is still waiting on another task")
     t.status = body.status
-    audit.record(db, actor=body.changed_by, actor_type="human", role=body.role, action=f"task.{body.status}",
+    who, role = actor(body.role)
+    audit.record(db, actor=who, actor_type="human", role=role, action=f"task.{body.status}",
                  entity="task", entity_id=t.id, tier=Tier.T1.value, details={"title": t.title})
     if body.status == "done":
         db.flush()
@@ -155,8 +159,9 @@ def _decide(approval_id: int, body: DecisionIn, decision: str, db: Session) -> A
         raise HTTPException(404, "Approval not found")
     if a.status != "pending":
         raise HTTPException(409, f"Already {a.status}")
+    body.decided_by, body.role = actor(body.role)
     if body.role != a.required_role:
-        raise HTTPException(403, f"Only a {a.required_role} can decide this approval")
+        raise HTTPException(403, f"Only a {a.required_role.replace('_', ' ')} can decide this approval")
     if decision == "approved" and a.payload.get("contraindicated"):
         raise HTTPException(409, "Cannot approve a contraindicated suggestion")
 
@@ -195,6 +200,7 @@ def verify_order(approval_id: int, body: DecisionIn, db: Session = Depends(get_d
     a = db.get(Approval, approval_id)
     if a is None or a.action != "medication_order" or a.status != "approved":
         raise HTTPException(409, "Only approved medication orders can be verified")
+    body.decided_by, body.role = actor(body.role)
     if body.role != "pharmacist":
         raise HTTPException(403, "Only a pharmacist can verify an order")
     a.payload = {**a.payload, "verified_by": body.decided_by, "verified_at": datetime.now(timezone.utc).isoformat()}
@@ -210,6 +216,7 @@ def sign_report(approval_id: int, body: ReportIn, db: Session = Depends(get_db))
     a = db.get(Approval, approval_id)
     if a is None or a.action != "imaging_order" or a.status != "approved":
         raise HTTPException(409, "Only approved imaging orders can be reported")
+    body.signed_by, body.role = actor(body.role)
     if body.role != "radiologist":
         raise HTTPException(403, "Only a radiologist can sign a report")
     a.payload = {**a.payload, "report": {"findings": body.findings, "impression": body.impression,

@@ -12,10 +12,17 @@ async function forward(req: NextRequest, { params }: { params: Promise<{ path: s
   try {
     const res = await fetch(target, {
       method: req.method,
-      headers: { "content-type": req.headers.get("content-type") ?? "application/json" },
+      headers: {
+        "content-type": req.headers.get("content-type") ?? "application/json",
+        ...Object.fromEntries(["authorization", "x-heal-view-as"].flatMap((h) => {
+          const v = req.headers.get(h);
+          return v ? [[h, v]] : [];
+        })),
+      },
       body: req.method === "GET" || req.method === "HEAD" ? undefined : await req.text(),
       cache: "no-store",
     });
+    if (res.status === 204) return new Response(null, { status: 204 });
     return new Response(res.body, {
       status: res.status,
       headers: { "content-type": res.headers.get("content-type") ?? "application/json" },

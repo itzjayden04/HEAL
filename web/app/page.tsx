@@ -4,24 +4,34 @@ import { useEffect, useState } from "react";
 import { Header, Logo } from "@/components/shell/Header";
 import { LiaisonDrawer } from "@/components/shell/LiaisonDrawer";
 import { MobileNav, Sidebar } from "@/components/shell/Sidebar";
-import { Button, Icon, Skeleton } from "@/components/ui";
+import { Button, IconTile, Skeleton } from "@/components/ui";
 import { Views } from "@/components/views";
-import { HealProvider, ROLE_KEY, useHeal } from "@/lib/store";
+import { api, TOKEN_KEY, VIEW_AS_KEY } from "@/lib/api";
+import { HealProvider, useHeal } from "@/lib/store";
+import type { StaffUser } from "@/lib/types";
 
 export default function Page() {
   const router = useRouter();
-  const [role, setRole] = useState<string | null>(null);
+  const [user, setUser] = useState<StaffUser | null>(null);
+  const [viewAs, setViewAs] = useState<string | null>(null);
 
   useEffect(() => {
-    let saved: string | null = null;
-    try { saved = localStorage.getItem(ROLE_KEY); } catch {}
-    if (saved) setRole(saved);
-    else router.replace("/login");
+    let token: string | null = null;
+    try { token = localStorage.getItem(TOKEN_KEY); setViewAs(localStorage.getItem(VIEW_AS_KEY)); } catch {}
+    if (!token) { router.replace("/login"); return; }
+    api<StaffUser>("/api/auth/me").then(setUser).catch(() => router.replace("/login"));
   }, [router]);
 
-  if (!role) return <div className="grid h-screen place-items-center"><Logo /></div>;
+  const onViewAs = (r: string | null) => {
+    try { if (r) localStorage.setItem(VIEW_AS_KEY, r); else localStorage.removeItem(VIEW_AS_KEY); } catch {}
+    setViewAs(r);
+    window.location.hash = "";
+  };
+
+  if (!user) return <div className="grid h-dvh place-items-center"><span className="animate-shimmer"><Logo /></span></div>;
+  const role = user.role === "admin" ? viewAs || "admin" : user.role;
   return (
-    <HealProvider role={role}>
+    <HealProvider key={role} user={user} role={role} onViewAs={onViewAs}>
       <Shell />
     </HealProvider>
   );
@@ -35,7 +45,7 @@ function Shell() {
       <div className="flex min-h-0 flex-1">
         <Sidebar />
         <main id="main" className="min-w-0 flex-1 overflow-y-auto scrollbar-thin">
-          <div className="mx-auto max-w-[1440px] px-4 pt-6 pb-24 md:px-8 md:pt-8">
+          <div className="mx-auto max-w-[1440px] px-4 pt-5 pb-24 md:px-8 md:pt-7">
             {status === "loading" ? <Loading /> : status === "error" ? <Offline /> : <Views />}
           </div>
         </main>
@@ -50,8 +60,8 @@ function Loading() {
   return (
     <div aria-busy className="space-y-6">
       <div className="space-y-2"><Skeleton className="h-3 w-24" /><Skeleton className="h-7 w-72" /></div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>
-      <div className="space-y-2 rounded-xl border border-line bg-surface p-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-card" />)}</div>
+      <div className="space-y-2 rounded-card bg-surface p-4">
         {[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-10" />)}
       </div>
     </div>
@@ -63,9 +73,7 @@ function Offline() {
   const [busy, setBusy] = useState(false);
   return (
     <div className="mx-auto mt-16 max-w-md text-center">
-      <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-critical-bg text-critical">
-        <Icon name="cloud_off" size={28} />
-      </div>
+      <IconTile icon="cloud_off" size={56} color="var(--c-red)" className="mx-auto" />
       <h1 className="mt-4 text-heading font-semibold">Can’t reach the HEAL server</h1>
       <p className="mt-1 text-muted">
         Agents are paused and nothing is lost. HEAL retries every 15 seconds.

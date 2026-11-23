@@ -63,3 +63,34 @@ export interface Drug {
   dose_per_kg: number | null; fixed_dose: number | null; max_single_dose: number; max_daily_dose: number | null;
   renal_egfr_threshold: number | null; renal_factor: number | null; allergy_group: string | null;
 }
+
+export interface StaffUser {
+  id: number; username: string; display_name: string; title: string | null; role: string; active: boolean; last_login_at: string | null;
+}
+
+export interface Leaf {
+  ref?: string; seq: number; intent: string; label: string; department?: string; agent?: string | null; tool?: string | null;
+  tier: Tier; confidence?: number; verify?: boolean; status: string; summary: string; text?: string;
+  patient_id?: number | null; patient?: string | null; encounter_id?: number | null; approval_id?: number | null;
+  task_id?: number | null; note?: string | null;
+}
+
+export interface ChatMessage {
+  id: number; author: "user" | "liaison"; text: string; created_at: string;
+  data: { classifier?: string; status?: string; leaves?: Leaf[] };
+}
+
+export interface ChatThread {
+  id: string; role: string; user_name: string; focus_encounter_id: number | null;
+  pending: { question: string } | null; messages: ChatMessage[];
+}
+
+export interface FolderLeaf {
+  kind: string; id: string; ref?: number | string; title: string; detail?: string | null; status: string;
+  tier?: Tier; by?: string | null; at?: string; flag?: boolean;
+}
+
+export interface Folder {
+  root: { encounter_id: number; patient_id: number; mrn: string; name: string; status: string; department: string; arrived_at: string; complaint: string | null };
+  branches: { key: string; label: string; icon: string; leaves: FolderLeaf[] }[];
+}

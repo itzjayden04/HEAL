@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.autonomy import AutonomyViolation, run_tool
 from app import audit
+from app.auth import actor
 from app.db import get_db
 from app.models import Agent, RoleManifest, Tool
 from app.schemas import AgentOut, AgentPatch, ManifestOut, ManifestSummary, RunToolIn, ToolOut
@@ -35,8 +36,11 @@ def set_agent_enabled(agent_name: str, body: AgentPatch, db: Session = Depends(g
     agent = db.scalar(select(Agent).where(Agent.name == agent_name))
     if agent is None:
         raise HTTPException(404, f"No agent '{agent_name}'")
+    who, role = actor()
+    if role != "admin":
+        raise HTTPException(403, "Only an administrator can switch agents on or off")
     agent.enabled = body.enabled
-    audit.record(db, actor=body.changed_by, actor_type="human", role="admin",
+    audit.record(db, actor=who, actor_type="human", role="admin",
                  action="agent.enabled" if body.enabled else "agent.disabled", entity="agent", entity_id=agent.id)
     db.commit()
     return agent

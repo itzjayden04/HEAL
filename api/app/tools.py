@@ -1,6 +1,8 @@
 """Agent tools. Import this module once so the tools register themselves."""
 
-from sqlalchemy import select
+from datetime import date
+
+from sqlalchemy import func, select
 
 from app.autonomy import tool
 from app.dosing import compute_dose
@@ -17,7 +19,48 @@ def free_beds(ctx, ward: str | None = None) -> list[dict]:
     return [{"id": b.id, "label": b.label, "ward": b.ward, "bed_type": b.bed_type} for b in ctx.select(stmt)]
 
 
+@tool("patients.lookup", Tier.T0)
+def lookup_patient(ctx, patient_id: int) -> dict:
+    p = ctx.get(Patient, patient_id)
+    if p is None:
+        raise ValueError(f"No patient {patient_id}.")
+    enc = ctx.select(select(Encounter).where(Encounter.patient_id == p.id, Encounter.status != "discharged")
+                     .order_by(Encounter.arrived_at.desc()))
+    e = enc[0] if enc else None
+    return {
+        "patient_id": p.id, "mrn": p.mrn, "name": p.full_name, "allergies": p.allergies or [],
+        "weight_kg": p.weight_kg, "egfr": p.egfr,
+        "encounter": e and {"id": e.id, "status": e.status, "department": e.department, "triage_level": e.triage_level,
+                            "complaint": e.chief_complaint, "vitals": e.vitals or {}, "bed_id": e.bed_id},
+    }
+
+
 # ---------- T1: paperwork ----------
+@tool("reception.register", Tier.T1)
+def register_patient(ctx, full_name: str, age: int, chief_complaint: str, sex: str = "X",
+                     weight_kg: float | None = None, allergies: list[str] | None = None) -> dict:
+    """Open a new case folder: patient record plus an ED encounter in the waiting queue. Paperwork only."""
+    if not 0 <= int(age) <= 120:
+        raise ValueError(f"Age {age} looks wrong.")
+    today = date.today()
+    try:
+        dob = today.replace(year=today.year - int(age))
+    except ValueError:  # 29 Feb
+        dob = today.replace(year=today.year - int(age), day=28)
+    n = (ctx.db.scalar(select(func.count()).select_from(Patient)) or 0) + 1001
+    p = Patient(mrn=f"HEAL-{n}", full_name=full_name.strip(), date_of_birth=dob, sex=(sex or "X")[:1].upper(),
+                weight_kg=weight_kg, allergies=[a.strip().lower() for a in allergies or [] if a.strip()],
+                notes=f"Registered from Liaison chat. Age given as {age}; date of birth is approximate.")
+    ctx.db.add(p)
+    ctx.db.flush()
+    enc = Encounter(patient_id=p.id, encounter_type="ED", department="ed", status="waiting",
+                    chief_complaint=chief_complaint.strip())
+    ctx.db.add(enc)
+    ctx.db.flush()
+    return {"patient_id": p.id, "encounter_id": enc.id, "mrn": p.mrn}
+
+
+
 @tool("tasks.create", Tier.T1)
 def create_task(ctx, title: str, department: str, encounter_id: int | None = None,
                 assigned_role: str | None = None, depends_on: list[int] | None = None) -> dict:

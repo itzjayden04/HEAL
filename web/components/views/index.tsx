@@ -9,6 +9,7 @@ import { PatientDetail } from "./patient";
 import { Formulary, PharmacyVerify } from "./pharmacy";
 import { RadiologyReport, RadiologyWorklist } from "./radiology";
 import { Arrivals, FrontDesk } from "./reception";
+import { Staff } from "./staff";
 import { BedBoard, Discharges, Handover, Ward } from "./ward";
 
 const HOME: Record<string, React.ComponentType> = {
@@ -20,7 +21,7 @@ const VIEWS: Record<string, React.ComponentType> = {
   "front-desk": FrontDesk, arrivals: Arrivals, triage: Triage, "ed-board": () => <EdBoard />, "my-patients": () => <EdBoard mine />,
   worklist: RadiologyWorklist, reports: RadiologyReport, verify: PharmacyVerify, formulary: Formulary,
   ward: Ward, handover: Handover, discharges: Discharges, approvals: Approvals, tasks: TaskInbox, beds: BedBoard,
-  audit: AuditLog, notifications: Notifications, patient: PatientDetail, governance: Governance, stub: StubDepartment,
+  audit: AuditLog, notifications: Notifications, patient: PatientDetail, governance: Governance, stub: StubDepartment, staff: Staff,
 };
 
 export function Views() {

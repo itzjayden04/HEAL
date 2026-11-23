@@ -17,6 +17,8 @@ class LLMClient(Protocol):
 
     def complete(self, system: str, user: str, max_tokens: int = 400) -> str: ...
 
+    def complete_json(self, system: str, user: str, max_tokens: int = 800) -> dict | None: ...
+
 
 class StubLLM:
     """Used when DEEPSEEK_API_KEY is missing, so the app runs fully offline."""
@@ -26,6 +28,9 @@ class StubLLM:
     def complete(self, system: str, user: str, max_tokens: int = 400) -> str:
         text = " ".join(line.strip() for line in user.strip().splitlines() if line.strip())
         return f"(Offline draft, no DeepSeek key set) {text[:300]}"
+
+    def complete_json(self, system: str, user: str, max_tokens: int = 800) -> dict | None:
+        return None  # callers fall back to their deterministic path
 
 
 class DeepSeekLLM:
@@ -49,6 +54,23 @@ class DeepSeekLLM:
         except Exception as exc:  # keep the demo alive if the API hiccups
             log.warning("DeepSeek call failed, falling back to stub: %s", exc)
             return StubLLM().complete(system, user, max_tokens)
+
+    def complete_json(self, system: str, user: str, max_tokens: int = 800) -> dict | None:
+        """JSON mode. Returns None on any failure so the caller can fall back."""
+        import json
+
+        try:
+            resp = self._client.chat.completions.create(
+                model=self._model,
+                messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+                max_tokens=max_tokens,
+                temperature=0,
+                response_format={"type": "json_object"},
+            )
+            return json.loads(resp.choices[0].message.content or "")
+        except Exception as exc:
+            log.warning("DeepSeek JSON call failed, using the keyword path: %s", exc)
+            return None
 
 
 _client: LLMClient | None = None

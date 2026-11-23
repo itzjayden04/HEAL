@@ -1,7 +1,7 @@
 "use client";
 import { navIcon } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
-import { cx, Dot, Icon, TierBadge } from "../ui";
+import { cx, Dot, Icon, IconTile, TierBadge } from "../ui";
 
 function useCounts() {
   const { pending, tasks, role, encounters, approvals } = useHeal();
@@ -25,40 +25,51 @@ function NavItem({ icon, label, active, count, onClick, urgent }: {
       onClick={onClick}
       title={label}
       className={cx(
-        "group flex h-9 w-full items-center gap-3 rounded-lg px-2.5 text-left text-body transition-colors",
-        active ? "bg-primary-soft font-medium text-primary" : "text-ink-2 hover:bg-well hover:text-ink",
+        "press group relative flex h-10 w-full items-center gap-3 rounded-[11px] px-2 text-left text-body transition-colors",
+        active ? "bg-primary/12 font-semibold text-ink" : "text-ink-2 hover:bg-ink/[0.05] hover:text-ink",
       )}
     >
-      <Icon name={icon} size={19} className={active ? "text-primary" : "text-faint group-hover:text-muted"} fill={active} />
+      <IconTile icon={icon} size={28} className={cx("transition-transform", active && "scale-105")} />
       <span className="hidden flex-1 truncate lg:block">{label}</span>
       {!!count && (
-        <span className={cx("hidden rounded-full px-1.5 text-[11px] font-semibold tnum lg:block", urgent ? "bg-t2-bg text-t2" : "text-muted")}>{count}</span>
+        <span className={cx("hidden h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold tnum lg:grid",
+          urgent ? "bg-sys-orange text-white" : "bg-well text-muted")}>{count}</span>
       )}
+      {!!count && urgent && <span className="absolute top-1.5 left-7 h-2 w-2 rounded-full bg-sys-orange ring-2 ring-surface lg:hidden" />}
     </button>
   );
 }
 
 export function Sidebar() {
-  const { manifest, agents, view, go } = useHeal();
+  const { manifest, agents, view, go, user, role } = useHeal();
   const counts = useCounts();
   const mine = agents.filter((a) => manifest?.manifest.agents.includes(a.name));
   const nav = manifest?.manifest.nav ?? [];
 
   return (
-    <aside className="hidden w-16 shrink-0 flex-col border-r border-line bg-surface md:flex lg:w-60">
-      <nav className="flex-1 space-y-0.5 overflow-y-auto p-3 scrollbar-thin">
-        <NavItem icon="home" label="Overview" active={view === "home"} onClick={() => go("home")} />
-        {nav.map((n) => (
-          <NavItem key={n.id} icon={navIcon(n.icon)} label={n.label} active={view === n.id} count={counts[n.id]} urgent={n.id === "approvals"} onClick={() => go(n.id)} />
-        ))}
+    <aside className="hidden w-[68px] shrink-0 flex-col border-r border-line/70 bg-surface/60 md:flex lg:w-64">
+      <nav className="flex-1 overflow-y-auto p-3 scrollbar-thin">
+        <p className="hidden px-2 pt-1 pb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint lg:block">{manifest?.display_name ?? "Workspace"}</p>
+        <div className="space-y-0.5">
+          <NavItem icon="home" label="Overview" active={view === "home"} onClick={() => go("home")} />
+          {nav.map((n) => (
+            <NavItem key={n.id} icon={navIcon(n.icon)} label={n.label} active={view === n.id} count={counts[n.id]} urgent={n.id === "approvals"} onClick={() => go(n.id)} />
+          ))}
+        </div>
+        {user.role === "admin" && role === "admin" && (
+          <div className="mt-5 space-y-0.5">
+            <p className="hidden px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint lg:block">Settings</p>
+            <NavItem icon="manage_accounts" label="Staff accounts" active={view === "staff"} onClick={() => go("staff")} />
+          </div>
+        )}
 
         {mine.length > 0 && (
           <div className="hidden pt-6 lg:block">
-            <p className="px-2.5 pb-2 text-label font-semibold uppercase text-faint">Your agents</p>
+            <p className="px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">Your agents</p>
             <ul className="space-y-0.5">
               {mine.map((a) => (
-                <li key={a.name} title={a.description} className="flex h-8 items-center gap-2.5 rounded-lg px-2.5 text-ink-2">
-                  <Dot className={a.enabled ? "bg-emerald-500" : "bg-line-strong"} />
+                <li key={a.name} title={a.description} className="flex h-8 items-center gap-2.5 rounded-lg px-2 text-ink-2">
+                  <Dot className={a.enabled ? "bg-sys-green" : "bg-line-strong"} />
                   <span className={cx("flex-1 truncate", !a.enabled && "text-faint line-through")}>{a.display_name}</span>
                   <TierBadge tier={a.max_tier} short />
                 </li>
@@ -67,9 +78,6 @@ export function Sidebar() {
           </div>
         )}
       </nav>
-      <div className="hidden border-t border-line px-5 py-3 text-[11px] text-faint lg:block">
-        <span className="flex items-center gap-1.5"><Icon name="shield" size={14} /> Synthetic demo data only</span>
-      </div>
     </aside>
   );
 }
@@ -79,7 +87,7 @@ export function MobileNav() {
   const counts = useCounts();
   const items = [{ id: "home", label: "Overview", icon: "home" }, ...(manifest?.manifest.nav ?? []).slice(0, 4).map((n) => ({ ...n, icon: navIcon(n.icon) }))];
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface/95 backdrop-blur md:hidden">
+    <nav className="material fixed inset-x-0 bottom-0 z-30 flex border-t border-line/70 pb-[env(safe-area-inset-bottom)] md:hidden">
       {items.map((n) => (
         <button key={n.id} onClick={() => go(n.id)} className={cx("relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px]", view === n.id ? "text-primary" : "text-muted")}>
           <Icon name={n.icon} size={21} fill={view === n.id} />

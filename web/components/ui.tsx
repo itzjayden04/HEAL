@@ -14,11 +14,11 @@ export function Icon({ name, className = "", fill = false, size = 18 }: { name: 
 
 type BtnVariant = "primary" | "secondary" | "ghost" | "danger" | "approve-soft";
 const BTN: Record<BtnVariant, string> = {
-  primary: "bg-primary text-white hover:bg-primary-hover shadow-card",
+  primary: "bg-primary text-on-primary hover:bg-primary-hover shadow-card",
   secondary: "bg-surface text-ink border border-line hover:bg-canvas hover:border-line-strong",
   ghost: "text-muted hover:text-ink hover:bg-well",
   danger: "text-critical hover:bg-critical-bg",
-  "approve-soft": "bg-primary-soft text-primary hover:bg-[#ccfbf1]",
+  "approve-soft": "bg-primary-soft text-primary hover:bg-primary-line/50",
 };
 
 export function Button({
@@ -28,14 +28,14 @@ export function Button({
     <button
       {...rest}
       className={cx(
-        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg font-medium transition-colors disabled:opacity-40",
-        size === "sm" ? "h-7 px-2.5 text-[12px]" : "h-8 px-3 text-body",
+        "press inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors disabled:opacity-40",
+        size === "sm" ? "h-7 px-3 text-[12px]" : "h-9 px-4 text-body",
         BTN[variant], className,
       )}
     >
       {icon && <Icon name={icon} size={size === "sm" ? 15 : 17} />}
       {children}
-      {kbd && <Kbd className={variant === "primary" ? "border-white/25 bg-white/10 text-white/80" : ""}>{kbd}</Kbd>}
+      {kbd && <Kbd className={variant === "primary" ? "border-on-primary/25 bg-on-primary/10 text-on-primary/80" : ""}>{kbd}</Kbd>}
     </button>
   );
 }
@@ -55,11 +55,11 @@ export function Card({
   children: React.ReactNode; className?: string; bodyClass?: string; id?: string;
 }) {
   return (
-    <section id={id} className={cx("animate-rise rounded-xl border border-line bg-surface shadow-card", className)}>
+    <section id={id} className={cx("animate-rise rounded-card bg-surface shadow-card", className)}>
       {title && (
-        <header className="flex items-center justify-between gap-3 px-4 pt-3.5 pb-1">
-          <div className="flex min-w-0 items-center gap-2">
-            {icon && <Icon name={icon} className="text-faint" />}
+        <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-1.5">
+          <div className="flex min-w-0 items-center gap-2.5">
+            {icon && <IconTile icon={icon} size={26} />}
             <div className="min-w-0">
               <h2 className="truncate text-title font-semibold tracking-[-0.01em]">{title}</h2>
               {subtitle && <p className="truncate text-[12px] text-muted">{subtitle}</p>}
@@ -79,8 +79,8 @@ export function PageHeader({ eyebrow, title, subtitle, actions }: {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        {eyebrow && <p className="mb-1 text-label font-semibold uppercase text-faint">{eyebrow}</p>}
-        <h1 className="text-display font-semibold tracking-[-0.02em]">{title}</h1>
+        {eyebrow && <p className="mb-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-primary">{eyebrow}</p>}
+        <h1 className="text-display font-bold tracking-[-0.03em]">{title}</h1>
         {subtitle && <p className="mt-1 max-w-2xl text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -89,10 +89,10 @@ export function PageHeader({ eyebrow, title, subtitle, actions }: {
 }
 
 const TIER: Record<Tier, { label: string; cls: string; icon: string }> = {
-  T0: { label: "Read", cls: "bg-well text-[#475569] border-line-strong", icon: "visibility" },
+  T0: { label: "Read", cls: "bg-well text-muted border-line-strong", icon: "visibility" },
   T1: { label: "Auto", cls: "bg-t1-bg text-t1 border-t1-line", icon: "bolt" },
   T2: { label: "Needs approval", cls: "bg-t2-bg text-t2 border-t2-line", icon: "front_hand" },
-  T3: { label: "Human only", cls: "bg-t3 text-white border-t3", icon: "lock" },
+  T3: { label: "Human only", cls: "bg-t3 text-surface border-t3", icon: "lock" },
 };
 
 export function TierBadge({ tier, short = false }: { tier: Tier; short?: boolean }) {
@@ -116,7 +116,7 @@ export function TriagePill({ level, withLabel = false }: { level: number | null;
     : <span title="Not triaged yet" className="grid h-5 w-5 place-items-center rounded-full border border-dashed border-line-strong text-[11px] text-faint">–</span>;
   return (
     <span title={`Triage ${level}: ${TRIAGE_NAME[level]}`} className="inline-flex items-center gap-1.5">
-      <span className={cx("grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold text-white tnum", TRIAGE_BG[level], level === 1 && "ring-2 ring-triage-1/25")}>
+      <span className={cx("grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold tnum", level === 3 ? "text-black/80" : "text-white", TRIAGE_BG[level], level === 1 && "animate-pulse-ring")}>
         {level}
       </span>
       {withLabel && <span className={cx("text-[12px] font-medium", TRIAGE_TEXT[level])}>{TRIAGE_NAME[level]}</span>}
@@ -132,7 +132,7 @@ const TONE: Record<Tone, string> = {
   warn: "bg-t2-bg text-t2",
   critical: "bg-critical-bg text-critical",
   info: "bg-t1-bg text-t1",
-  dark: "bg-t3 text-white",
+  dark: "bg-t3 text-surface",
 };
 
 export function Pill({ tone = "neutral", icon, children, className = "" }: { tone?: Tone; icon?: string; children: React.ReactNode; className?: string }) {
@@ -162,28 +162,78 @@ export function AllergyChip({ allergies }: { allergies: string[] }) {
   );
 }
 
-export function Stat({ label, value, hint, icon, tone }: {
-  label: string; value: React.ReactNode; hint?: React.ReactNode; icon?: string; tone?: "warn" | "critical" | "ok";
+const TONE_COLOR = { critical: "var(--c-red)", warn: "var(--c-orange)", ok: "var(--c-green)", info: "var(--c-blue)" } as const;
+
+/** Dashboard widget: coloured symbol tile, a big number and, optionally, a ring like the iOS battery widget. */
+export function Stat({ label, value, hint, icon, tone, ring }: {
+  label: string; value: React.ReactNode; hint?: React.ReactNode; icon?: string; tone?: "warn" | "critical" | "ok" | "info"; ring?: number;
 }) {
-  const color = tone === "critical" ? "text-critical" : tone === "warn" ? "text-t2" : tone === "ok" ? "text-ok" : "text-ink";
+  const color = tone ? TONE_COLOR[tone] : "var(--c-primary)";
   return (
-    <div className="animate-rise rounded-xl border border-line bg-surface px-4 py-3.5 shadow-card">
-      <div className="flex items-center justify-between text-[12px] text-muted">
-        {label}
-        {icon && <Icon name={icon} size={17} className="text-faint" />}
+    <div className="animate-rise flex items-center gap-3 rounded-card bg-surface px-4 py-3.5 shadow-card">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2 text-[12px] font-medium text-muted">
+          {icon && ring == null && <IconTile icon={icon} color={color} size={22} />}
+          <span className="truncate">{label}</span>
+        </div>
+        <div className="mt-1.5 text-[26px] leading-8 font-bold tracking-[-0.03em] tnum" style={tone ? { color } : undefined}>{value}</div>
+        {hint && <div className="truncate text-[12px] text-muted">{hint}</div>}
       </div>
-      <div className={cx("mt-1.5 text-[22px] font-semibold tracking-[-0.02em] tnum", color)}>{value}</div>
-      {hint && <div className="mt-0.5 text-[12px] text-muted">{hint}</div>}
+      {ring != null && <Ring value={ring} color={color} size={52} icon={icon} />}
     </div>
   );
 }
 
-const AVATAR_TONES = ["bg-teal-50 text-teal-800", "bg-sky-50 text-sky-800", "bg-violet-50 text-violet-800", "bg-amber-50 text-amber-800", "bg-rose-50 text-rose-800", "bg-emerald-50 text-emerald-800"];
+/** Progress ring (0..1) with an optional symbol in the middle. */
+export function Ring({ value, color = "var(--c-primary)", size = 44, stroke = 5, icon, label }: {
+  value: number; color?: string; size?: number; stroke?: number; icon?: string; label?: React.ReactNode;
+}) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const v = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
+  return (
+    <span className="relative grid shrink-0 place-items-center" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} style={{ stroke: `color-mix(in srgb, ${color} 18%, transparent)` }} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
+          strokeDasharray={c} strokeDashoffset={c * (1 - v)} style={{ stroke: color, transition: "stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1)" }} />
+      </svg>
+      <span className="absolute inset-0 grid place-items-center" style={{ color }}>
+        {label ?? (icon && <Icon name={icon} size={size * 0.36} fill />)}
+      </span>
+    </span>
+  );
+}
+
+/** iOS Settings-style rounded square with a white symbol. */
+const TILE_COLORS: Record<string, string> = {
+  home: "var(--c-gray)", front_hand: "var(--c-orange)", task_alt: "var(--c-green)", checklist: "var(--c-indigo)",
+  monitor_heart: "var(--c-red)", ecg_heart: "var(--c-red)", emergency: "var(--c-red)", groups: "var(--c-blue)",
+  dashboard: "var(--c-blue)", assignment_ind: "var(--c-teal)", radiology: "var(--c-purple)", description: "var(--c-purple)",
+  medication: "var(--c-mint)", menu_book: "var(--c-teal)", bed: "var(--c-green)", king_bed: "var(--c-green)",
+  sync_alt: "var(--c-indigo)", logout: "var(--c-pink)", shield_person: "var(--c-gray)", receipt_long: "var(--c-gray)",
+  inbox: "var(--c-blue)", hub: "var(--c-primary)", auto_awesome: "var(--c-purple)", history: "var(--c-gray)",
+  notifications: "var(--c-red)", smart_toy: "var(--c-indigo)", bolt: "var(--c-blue)", visibility: "var(--c-gray)",
+  folder_open: "var(--c-blue)", person_add: "var(--c-teal)", badge: "var(--c-teal)", stethoscope: "var(--c-blue)",
+  chair: "var(--c-orange)", schedule: "var(--c-indigo)", hourglass_top: "var(--c-orange)", check_circle: "var(--c-green)",
+  manage_accounts: "var(--c-gray)", group: "var(--c-blue)", science: "var(--c-purple)", content_cut: "var(--c-pink)",
+};
+export function IconTile({ icon, color, size = 28, className = "" }: { icon: string; color?: string; size?: number; className?: string }) {
+  return (
+    <span className={cx("grid shrink-0 place-items-center text-white", className)}
+      style={{ width: size, height: size, borderRadius: size * 0.28, background: color ?? TILE_COLORS[icon] ?? "var(--c-primary)" }}>
+      <Icon name={icon} size={size * 0.62} fill />
+    </span>
+  );
+}
+
+const AVATAR_TONES = ["var(--c-teal)", "var(--c-blue)", "var(--c-indigo)", "var(--c-orange)", "var(--c-pink)", "var(--c-green)"];
 export function Avatar({ name, size = 32, className = "" }: { name: string; size?: number; className?: string }) {
   const text = name.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w) && !/^(Dr\.?|RN|PharmD)$/.test(w.replace(",", ""))).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
   const tone = AVATAR_TONES[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_TONES.length];
   return (
-    <span className={cx("grid shrink-0 place-items-center rounded-full font-semibold", tone, className)} style={{ width: size, height: size, fontSize: size * 0.36 }}>
+    <span className={cx("grid shrink-0 place-items-center rounded-full font-semibold text-white", className)}
+      style={{ width: size, height: size, fontSize: size * 0.38, background: `linear-gradient(160deg, color-mix(in srgb, ${tone} 75%, white), ${tone})` }}>
       {text}
     </span>
   );
@@ -217,14 +267,14 @@ export function Segmented<T extends string>({ options, value, onChange }: {
   options: { id: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void;
 }) {
   return (
-    <div className="inline-flex rounded-lg bg-well p-0.5">
+    <div className="inline-flex rounded-[9px] bg-well p-0.5">
       {options.map((o) => (
         <button
           key={o.id}
           onClick={() => onChange(o.id)}
           className={cx(
-            "flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[12px] font-medium transition-colors",
-            value === o.id ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink",
+            "flex h-7 items-center gap-1.5 rounded-[7px] px-3 text-[12px] font-semibold transition-all",
+            value === o.id ? "bg-seg text-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-muted hover:text-ink",
           )}
         >
           {o.label}
@@ -239,7 +289,7 @@ export function SearchInput({ value, onChange, placeholder, className = "" }: {
   value: string; onChange: (v: string) => void; placeholder: string; className?: string;
 }) {
   return (
-    <label className={cx("flex h-8 items-center gap-2 rounded-lg border border-line bg-surface px-2.5 text-muted focus-within:border-primary", className)}>
+    <label className={cx("flex h-9 items-center gap-2 rounded-[10px] bg-well px-2.5 text-muted focus-within:ring-2 focus-within:ring-primary/25", className)}>
       <Icon name="search" size={17} />
       <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-faint" />
     </label>
@@ -251,9 +301,7 @@ export function Empty({ icon = "check_circle", title, children, action }: {
 }) {
   return (
     <div className="flex flex-col items-center px-6 py-12 text-center">
-      <div className="grid h-12 w-12 place-items-center rounded-full bg-primary-soft text-primary">
-        <Icon name={icon} size={24} />
-      </div>
+      <IconTile icon={icon} size={48} color="var(--c-primary)" />
       <h3 className="mt-3 text-title font-semibold">{title}</h3>
       {children && <p className="mt-1 max-w-sm text-muted">{children}</p>}
       {action && <div className="mt-4">{action}</div>}
@@ -263,7 +311,7 @@ export function Empty({ icon = "check_circle", title, children, action }: {
 
 export function ErrorNote({ error }: { error: string }) {
   return (
-    <p className="flex items-start gap-2 rounded-lg border border-critical-line bg-critical-bg px-3 py-2 text-critical">
+    <p className="flex items-start gap-2 rounded-xl border border-critical-line bg-critical-bg px-3 py-2 text-critical">
       <Icon name="error" size={17} className="mt-px" />
       {error}
     </p>
@@ -287,7 +335,7 @@ export function Field({ label, hint, children, className = "" }: { label: string
 }
 
 export const inputCls =
-  "h-9 w-full rounded-lg border border-line bg-surface px-3 text-body text-ink outline-none transition-colors placeholder:text-faint focus:border-primary focus:ring-2 focus:ring-primary/10";
+  "h-10 w-full rounded-[10px] border border-line bg-surface px-3 text-body text-ink outline-none transition-colors placeholder:text-faint focus:border-primary focus:ring-2 focus:ring-primary/10";
 
 export function Dot({ className = "bg-ok" }: { className?: string }) {
   return <span className={cx("inline-block h-1.5 w-1.5 shrink-0 rounded-full", className)} />;

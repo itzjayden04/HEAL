@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /*
  * HEAL design tokens, distilled from the Stitch exports (design/stitch/DESIGN.md).
  * Restyle the whole app from here. Colour meanings are fixed:
@@ -10,69 +12,87 @@
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* type scale: dense clinical UI, nothing above 24px */
+  /* type scale: iOS-like hierarchy, dense enough for clinical work */
   --text-label: 11px;
   --text-label--line-height: 14px;
   --text-label--letter-spacing: 0.04em;
-  --text-body: 13px;
-  --text-body--line-height: 19px;
+  --text-body: 13.5px;
+  --text-body--line-height: 20px;
   --text-title: 15px;
   --text-title--line-height: 20px;
-  --text-heading: 18px;
+  --text-heading: 19px;
   --text-heading--line-height: 24px;
-  --text-display: 24px;
-  --text-display--line-height: 30px;
+  --text-display: 30px;
+  --text-display--line-height: 36px;
 
-  /* surfaces */
-  --color-canvas: #f8fafc;
-  --color-surface: #ffffff;
-  --color-well: #f1f5f9;
-  --color-line: #e2e8f0;
-  --color-line-strong: #cbd5e1;
+  /* Colours are variables so dark mode only swaps values (see :root[data-theme="dark"] below).
+     Meanings are fixed: teal = primary, blue = T1 auto, amber = T2 needs a human, red = critical,
+     green = clear. Triage 1..5 = red, orange, yellow, green, blue (iOS system colours). */
+  --color-canvas: var(--c-canvas);
+  --color-surface: var(--c-surface);
+  --color-elevated: var(--c-elevated);
+  --color-well: var(--c-well);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-ink: var(--c-ink);
+  --color-ink-2: var(--c-ink-2);
+  --color-muted: var(--c-muted);
+  --color-faint: var(--c-faint);
+  --color-primary: var(--c-primary);
+  --color-primary-hover: var(--c-primary-hover);
+  --color-primary-soft: var(--c-primary-soft);
+  --color-primary-line: var(--c-primary-line);
+  --color-on-primary: var(--c-on-primary);
+  --color-t1: var(--c-t1);
+  --color-t1-bg: var(--c-t1-bg);
+  --color-t1-line: var(--c-t1-line);
+  --color-t2: var(--c-t2);
+  --color-t2-bg: var(--c-t2-bg);
+  --color-t2-line: var(--c-t2-line);
+  --color-t2-edge: var(--c-t2-edge);
+  --color-t3: var(--c-t3);
+  --color-critical: var(--c-critical);
+  --color-critical-bg: var(--c-critical-bg);
+  --color-critical-line: var(--c-critical-line);
+  --color-ok: var(--c-ok);
+  --color-ok-bg: var(--c-ok-bg);
+  --color-ok-line: var(--c-ok-line);
+  --color-info: var(--c-info);
+  --color-island: #000000;
+  --color-seg: var(--c-seg);
+  --color-sys-red: var(--c-red);
+  --color-sys-orange: var(--c-orange);
+  --color-sys-yellow: var(--c-yellow);
+  --color-sys-green: var(--c-green);
+  --color-sys-mint: var(--c-mint);
+  --color-sys-teal: var(--c-teal);
+  --color-sys-blue: var(--c-blue);
+  --color-sys-indigo: var(--c-indigo);
+  --color-sys-purple: var(--c-purple);
+  --color-sys-pink: var(--c-pink);
+  --color-sys-gray: var(--c-gray);
+  --color-triage-1: var(--c-red);
+  --color-triage-2: var(--c-orange);
+  --color-triage-3: var(--c-yellow);
+  --color-triage-4: var(--c-green);
+  --color-triage-5: var(--c-blue);
 
-  /* text */
-  --color-ink: #0f172a;
-  --color-ink-2: #334155;
-  --color-muted: #64748b;
-  --color-faint: #94a3b8;
-
-  /* brand */
-  --color-primary: #0f766e;
-  --color-primary-hover: #0d645d;
-  --color-primary-soft: #f0fdfa;
-  --color-primary-line: #99f6e4;
-
-  /* autonomy tiers */
-  --color-t1: #1d4ed8;
-  --color-t1-bg: #eff6ff;
-  --color-t1-line: #bfdbfe;
-  --color-t2: #b45309;
-  --color-t2-bg: #fffbeb;
-  --color-t2-line: #fde68a;
-  --color-t2-edge: #f59e0b;
-  --color-t3: #0f172a;
-
-  /* clinical states */
-  --color-critical: #dc2626;
-  --color-critical-bg: #fef2f2;
-  --color-critical-line: #fecaca;
-  --color-ok: #15803d;
-  --color-ok-bg: #f0fdf4;
-  --color-ok-line: #bbf7d0;
-  --color-info: #2563eb;
-
-  /* triage */
-  --color-triage-1: #dc2626;
-  --color-triage-2: #ea580c;
-  --color-triage-3: #ca8a04;
-  --color-triage-4: #16a34a;
-  --color-triage-5: #2563eb;
-
-  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04);
-  --shadow-float: 0 12px 32px -8px rgb(15 23 42 / 0.16), 0 2px 6px -2px rgb(15 23 42 / 0.06);
+  --radius-card: 18px;
+  --shadow-card: var(--c-shadow-card);
+  --shadow-float: var(--c-shadow-float);
 
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
-  --animate-rise: rise 0.18s ease-out;
+  --animate-rise: rise 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-island: island 0.38s cubic-bezier(0.34, 1.4, 0.5, 1);
+  --animate-pulse-ring: pulse-ring 2s ease-out infinite;
+  @keyframes island {
+    from { opacity: 0; transform: scale(0.92) translateY(-6px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  @keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c-red) 55%, transparent); }
+    70%, 100% { box-shadow: 0 0 0 8px transparent; }
+  }
   @keyframes shimmer {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.45; }
@@ -81,6 +101,104 @@
     from { opacity: 0; transform: translateY(4px); }
     to { opacity: 1; transform: translateY(0); }
   }
+}
+
+/* Light: iOS grouped backgrounds. */
+:root {
+  color-scheme: light;
+  --c-canvas: #f2f2f7;
+  --c-surface: #ffffff;
+  --c-elevated: #ffffff;
+  --c-well: #f2f2f7;
+  --c-line: #e5e5ea;
+  --c-line-strong: #d1d1d6;
+  --c-ink: #1c1c1e;
+  --c-ink-2: #3a3a3c;
+  --c-muted: #6c6c70;
+  --c-faint: #aeaeb2;
+  --c-primary: #0d9488;
+  --c-primary-hover: #0b7f75;
+  --c-primary-soft: #e6f6f4;
+  --c-primary-line: #a7e3dc;
+  --c-on-primary: #ffffff;
+  --c-t1: #0a6cff;
+  --c-t1-bg: #eaf2ff;
+  --c-t1-line: #bcd5ff;
+  --c-t2: #b25a00;
+  --c-t2-bg: #fff5e5;
+  --c-t2-line: #ffd9a1;
+  --c-t2-edge: #ff9500;
+  --c-t3: #1c1c1e;
+  --c-critical: #e0241a;
+  --c-critical-bg: #ffeceb;
+  --c-critical-line: #ffc4c0;
+  --c-ok: #1f9d47;
+  --c-ok-bg: #e8f8ed;
+  --c-ok-line: #b7e8c6;
+  --c-info: #007aff;
+  --c-red: #ff3b30;
+  --c-orange: #ff9500;
+  --c-yellow: #f5b800;
+  --c-green: #34c759;
+  --c-mint: #00c7be;
+  --c-teal: #30b0c7;
+  --c-blue: #007aff;
+  --c-indigo: #5856d6;
+  --c-purple: #af52de;
+  --c-pink: #ff2d55;
+  --c-gray: #8e8e93;
+  --c-seg: #ffffff;
+  --c-shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 0 0 0.5px rgb(0 0 0 / 0.03);
+  --c-shadow-float: 0 18px 48px -12px rgb(0 0 0 / 0.22), 0 4px 12px -4px rgb(0 0 0 / 0.08), 0 0 0 0.5px rgb(0 0 0 / 0.06);
+}
+
+/* Dark: true black canvas with elevated greys, iOS dark system colours. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --c-canvas: #000000;
+  --c-surface: #1c1c1e;
+  --c-elevated: #2c2c2e;
+  --c-well: #2c2c2e;
+  --c-line: #38383a;
+  --c-line-strong: #48484a;
+  --c-ink: #f5f5f7;
+  --c-ink-2: #d1d1d6;
+  --c-muted: #98989f;
+  --c-faint: #636366;
+  --c-primary: #2dd4bf;
+  --c-primary-hover: #5eead4;
+  --c-primary-soft: #0f2e2b;
+  --c-primary-line: #1d5c55;
+  --c-on-primary: #04201d;
+  --c-t1: #64a8ff;
+  --c-t1-bg: #0f2240;
+  --c-t1-line: #1e3d6b;
+  --c-t2: #ffb340;
+  --c-t2-bg: #33240a;
+  --c-t2-line: #5c4012;
+  --c-t2-edge: #ff9f0a;
+  --c-t3: #f5f5f7;
+  --c-critical: #ff6961;
+  --c-critical-bg: #3a1513;
+  --c-critical-line: #6b2420;
+  --c-ok: #4cd964;
+  --c-ok-bg: #0f2e19;
+  --c-ok-line: #1d5a30;
+  --c-info: #0a84ff;
+  --c-red: #ff453a;
+  --c-orange: #ff9f0a;
+  --c-yellow: #ffd60a;
+  --c-green: #30d158;
+  --c-mint: #63e6e2;
+  --c-teal: #40c8e0;
+  --c-blue: #0a84ff;
+  --c-indigo: #5e5ce6;
+  --c-purple: #bf5af2;
+  --c-pink: #ff375f;
+  --c-gray: #8e8e93;
+  --c-seg: #636366;
+  --c-shadow-card: 0 0 0 0.5px rgb(255 255 255 / 0.06);
+  --c-shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.7), 0 0 0 0.5px rgb(255 255 255 / 0.1);
 }
 
 @layer base {
@@ -92,7 +210,7 @@
     line-height: var(--text-body--line-height);
     font-feature-settings: "cv11", "ss01";
   }
-  ::selection { background: #ccfbf1; }
+  ::selection { background: color-mix(in srgb, var(--c-primary) 25%, transparent); }
   :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 6px; }
   button { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
@@ -121,3 +239,16 @@
   scrollbar-width: thin;
   scrollbar-color: var(--color-line-strong) transparent;
 }
+
+/* iOS "material": translucent surface with a blur behind it. */
+@utility material {
+  background: color-mix(in srgb, var(--c-surface) 72%, transparent);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+}
+@utility material-thick {
+  background: color-mix(in srgb, var(--c-elevated) 97%, transparent);
+  backdrop-filter: saturate(180%) blur(28px);
+  -webkit-backdrop-filter: saturate(180%) blur(28px);
+}
+@utility press { transition: transform 0.12s ease; &:active { transform: scale(0.97); } }
