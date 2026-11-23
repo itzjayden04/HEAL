@@ -36,6 +36,7 @@ class EncounterOut(ORM):
     status: str
     chief_complaint: str | None
     triage_level: int | None
+    vitals: dict[str, Any] = {}
     bed_id: int | None
     arrived_at: datetime
 
@@ -132,6 +133,40 @@ class DrugOut(ORM):
     renal_egfr_threshold: float | None
     renal_factor: float | None
     allergy_group: str | None
+
+
+class RegisterIn(BaseModel):
+    full_name: str
+    date_of_birth: date
+    sex: str
+    weight_kg: float | None = None
+    allergies: list[str] = []
+    phone: str | None = None
+    chief_complaint: str
+    registered_by: str
+
+
+class VitalsIn(BaseModel):
+    vitals: dict[str, float | int | None]
+    recorded_by: str
+
+
+class TaskPatch(BaseModel):
+    status: str
+    changed_by: str
+    role: str
+
+
+class ReportIn(BaseModel):
+    findings: str
+    impression: str
+    signed_by: str
+    role: str
+
+
+class AgentPatch(BaseModel):
+    enabled: bool
+    changed_by: str
 
 
 class RunToolIn(BaseModel):

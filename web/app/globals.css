@@ -1,32 +1,123 @@
 @import "tailwindcss";
 
 /*
- * HEAL design tokens. Restyle the whole app from here.
- * Colour meanings are fixed (see design/stitch-prompts.md):
- *   primary = teal, suggest (T2) = amber, auto (T1) = blue, critical = red, ok = green.
+ * HEAL design tokens, distilled from the Stitch exports (design/stitch/DESIGN.md).
+ * Restyle the whole app from here. Colour meanings are fixed:
+ *   teal = primary action, blue = T1 auto, amber = T2 needs a human, slate-900 = T3 human only,
+ *   red = critical / allergy, green = clear / done. Triage 1..5 = red, orange, yellow, green, blue.
  */
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
-  --color-primary: #0f766e;
-  --color-primary-hover: #115e59;
-  --color-surface: #ffffff;
+  /* type scale: dense clinical UI, nothing above 24px */
+  --text-label: 11px;
+  --text-label--line-height: 14px;
+  --text-label--letter-spacing: 0.04em;
+  --text-body: 13px;
+  --text-body--line-height: 19px;
+  --text-title: 15px;
+  --text-title--line-height: 20px;
+  --text-heading: 18px;
+  --text-heading--line-height: 24px;
+  --text-display: 24px;
+  --text-display--line-height: 30px;
+
+  /* surfaces */
   --color-canvas: #f8fafc;
+  --color-surface: #ffffff;
+  --color-well: #f1f5f9;
   --color-line: #e2e8f0;
-  --color-ink: #0f172a;
-  --color-muted: #64748b;
+  --color-line-strong: #cbd5e1;
 
-  --color-suggest: #d97706;
-  --color-suggest-bg: #fffbeb;
-  --color-auto: #2563eb;
-  --color-auto-bg: #eff6ff;
+  /* text */
+  --color-ink: #0f172a;
+  --color-ink-2: #334155;
+  --color-muted: #64748b;
+  --color-faint: #94a3b8;
+
+  /* brand */
+  --color-primary: #0f766e;
+  --color-primary-hover: #0d645d;
+  --color-primary-soft: #f0fdfa;
+  --color-primary-line: #99f6e4;
+
+  /* autonomy tiers */
+  --color-t1: #1d4ed8;
+  --color-t1-bg: #eff6ff;
+  --color-t1-line: #bfdbfe;
+  --color-t2: #b45309;
+  --color-t2-bg: #fffbeb;
+  --color-t2-line: #fde68a;
+  --color-t2-edge: #f59e0b;
+  --color-t3: #0f172a;
+
+  /* clinical states */
   --color-critical: #dc2626;
   --color-critical-bg: #fef2f2;
-  --color-ok: #16a34a;
+  --color-critical-line: #fecaca;
+  --color-ok: #15803d;
   --color-ok-bg: #f0fdf4;
+  --color-ok-line: #bbf7d0;
+  --color-info: #2563eb;
+
+  /* triage */
+  --color-triage-1: #dc2626;
+  --color-triage-2: #ea580c;
+  --color-triage-3: #ca8a04;
+  --color-triage-4: #16a34a;
+  --color-triage-5: #2563eb;
+
+  --shadow-card: 0 1px 2px 0 rgb(15 23 42 / 0.04);
+  --shadow-float: 0 12px 32px -8px rgb(15 23 42 / 0.16), 0 2px 6px -2px rgb(15 23 42 / 0.06);
+
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-rise: rise 0.18s ease-out;
+  @keyframes shimmer {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.45; }
+  }
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
 }
 
-body {
-  background: var(--color-canvas);
-  color: var(--color-ink);
+@layer base {
+  html { -webkit-font-smoothing: antialiased; }
+  body {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-feature-settings: "cv11", "ss01";
+  }
+  ::selection { background: #ccfbf1; }
+  :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 6px; }
+  button { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+}
+
+/* Material Symbols, light weight for a calmer look. */
+.icon {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  direction: ltr;
+  user-select: none;
+  font-variation-settings: "FILL" 0, "wght" 300, "GRAD" 0, "opsz" 20;
+  -webkit-font-smoothing: antialiased;
+}
+.icon-fill { font-variation-settings: "FILL" 1, "wght" 400, "GRAD" 0, "opsz" 20; }
+
+@utility tnum { font-variant-numeric: tabular-nums; }
+
+@utility scrollbar-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
 }

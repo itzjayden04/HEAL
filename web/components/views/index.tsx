@@ -1,0 +1,33 @@
+"use client";
+// Maps the current view (from the URL hash) to a screen. Home depends on the role's manifest.
+import { useHeal } from "@/lib/store";
+import { Empty } from "../ui";
+import { Governance, StubDepartment } from "./admin";
+import { Approvals, AuditLog, Notifications, TaskInbox } from "./common";
+import { EdBoard, PhysicianOverview, Triage } from "./ed";
+import { PatientDetail } from "./patient";
+import { Formulary, PharmacyVerify } from "./pharmacy";
+import { RadiologyReport, RadiologyWorklist } from "./radiology";
+import { Arrivals, FrontDesk } from "./reception";
+import { BedBoard, Discharges, Handover, Ward } from "./ward";
+
+const HOME: Record<string, React.ComponentType> = {
+  reception: FrontDesk, ed_nurse: Triage, ed_physician: PhysicianOverview, radiologist: RadiologyWorklist,
+  pharmacist: PharmacyVerify, ward_nurse: Ward, admin: Governance,
+};
+
+const VIEWS: Record<string, React.ComponentType> = {
+  "front-desk": FrontDesk, arrivals: Arrivals, triage: Triage, "ed-board": () => <EdBoard />, "my-patients": () => <EdBoard mine />,
+  worklist: RadiologyWorklist, reports: RadiologyReport, verify: PharmacyVerify, formulary: Formulary,
+  ward: Ward, handover: Handover, discharges: Discharges, approvals: Approvals, tasks: TaskInbox, beds: BedBoard,
+  audit: AuditLog, notifications: Notifications, patient: PatientDetail, governance: Governance, stub: StubDepartment,
+};
+
+export function Views() {
+  const { view, role, manifest, go } = useHeal();
+  if (!manifest) return null;
+  const Home = manifest.manifest.stub ? StubDepartment : HOME[role];
+  const View = view === "home" ? Home : VIEWS[view];
+  if (!View) return <Empty icon="explore_off" title="Nothing here" action={<button className="text-primary" onClick={() => go("home")}>Back to overview</button>}>This page is not part of your workspace.</Empty>;
+  return <View key={`${role}-${view}`} />;
+}

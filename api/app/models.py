@@ -78,6 +78,7 @@ class Encounter(TimestampMixin, Base):
     # waiting / triaged / in_treatment / admitted / discharging / discharged
     chief_complaint: Mapped[str | None] = mapped_column(Text)
     triage_level: Mapped[int | None] = mapped_column(Integer)  # 1 (resus) .. 5 (non-urgent)
+    vitals: Mapped[dict] = mapped_column(JSONB, default=dict)  # latest set: hr, sbp, dbp, rr, spo2, temp, pain, gcs
     bed_id: Mapped[int | None] = mapped_column(ForeignKey("beds.id"))
     arrived_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     discharged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base { html, body { margin: 0; padding: 0; } body { overscroll-behavior: none; } main > :first-child { margin-top: 0 !important; } main > :last-child { margin-bottom: 0 !important; } } ::-webkit-scrollbar { display: none; }</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = { darkMode: "class", theme: { extend: { "colors": { "surface-container-low": "#eff4ff", "on-secondary-container": "#586377", "inverse-on-surface": "#eaf1ff", "on-tertiary-container": "#e6e9ff", "surface-container-lowest": "#ffffff", "on-surface": "#0b1c30", "secondary": "#545f73", "secondary-fixed-dim": "#bcc7de", "error": "#ba1a1a", "primary-fixed": "#9cf2e8", "on-secondary-fixed": "#111c2d", "tertiary-fixed-dim": "#b4c5ff", "primary-container": "#0f766e", "outline-variant": "#bdc9c6", "on-tertiary-fixed-variant": "#003ea8", "on-secondary-fixed-variant": "#3c475a", "outline": "#6e7977", "error-container": "#ffdad6", "on-tertiary": "#ffffff", "surface-container-high": "#dce9ff", "on-tertiary-fixed": "#00174b", "surface-container-highest": "#d3e4fe", "tertiary-fixed": "#dbe1ff", "surface-tint": "#006a63", "secondary-container": "#d5e0f8", "on-primary-fixed-variant": "#00504a", "surface-bright": "#f8f9ff", "on-primary-container": "#a3faef", "surface-container": "#e5eeff", "on-primary": "#ffffff", "surface-variant": "#d3e4fe", "surface-dim": "#cbdbf5", "primary-fixed-dim": "#80d5cb", "on-primary-fixed": "#00201d", "on-background": "#0b1c30", "on-secondary": "#ffffff", "surface": "#f8f9ff", "tertiary": "#0047bf", "secondary-fixed": "#d8e3fb", "background": "#f8f9ff", "on-error": "#ffffff", "tertiary-container": "#1e5fe7", "primary": "#005c55", "inverse-primary": "#80d5cb", "on-error-container": "#93000a", "on-surface-variant": "#3e4947", "inverse-surface": "#213145" }, "borderRadius": { "DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px" }, "spacing": { "margin": "1rem", "space-xs": "0.25rem", "space-lg": "1rem", "space-md": "0.75rem", "space-sm": "0.5rem", "gutter": "0.75rem", "space-xl": "1.5rem" }, "fontFamily": { "headline-lg": [ "Inter" ], "body-lg": [ "Inter" ], "numeric-vital": [ "Inter" ], "headline-sm": [ "Inter" ], "display": [ "Inter" ], "label-md": [ "Inter" ], "headline-md": [ "Inter" ], "label-sm": [ "Inter" ], "body-md": [ "Inter" ], "numeric-data": [ "Inter" ], "body-sm": [ "Inter" ] }, "fontSize": { "headline-lg": [ "18px", { "lineHeight": "24px", "letterSpacing": "-0.015em", "fontWeight": "600" } ], "body-lg": [ "14px", { "lineHeight": "20px", "fontWeight": "400" } ], "numeric-vital": [ "18px", { "lineHeight": "20px", "letterSpacing": "-0.02em", "fontWeight": "700" } ], "headline-sm": [ "13px", { "lineHeight": "18px", "letterSpacing": "-0.005em", "fontWeight": "600" } ], "display": [ "24px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "600" } ], "label-md": [ "12px", { "lineHeight": "16px", "letterSpacing": "0.01em", "fontWeight": "500" } ], "headline-md": [ "15px", { "lineHeight": "20px", "letterSpacing": "-0.01em", "fontWeight": "600" } ], "label-sm": [ "11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" } ], "body-md": [ "13px", { "lineHeight": "18px", "fontWeight": "400" } ], "numeric-data": [ "13px", { "lineHeight": "16px", "letterSpacing": "-0.01em", "fontWeight": "500" } ], "body-sm": [ "12px", { "lineHeight": "16px", "fontWeight": "400" } ] } } } };</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low z-50 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex flex-col h-full"><div class="h-14 flex items-center px-4 gap-2 bg-surface-container-low"><div class="w-7 h-7 rounded-lg bg-primary-container flex items-center justify-center text-on-primary"><span class="material-symbols-outlined text-[18px]">healing</span></div><div class="flex flex-col"><span class="font-headline-sm text-headline-sm text-on-surface leading-tight">HEAL OS</span><span class="font-label-sm text-label-sm text-on-surface-variant">Ward 3B Acute Medicine</span></div></div><div class="px-3 py-2"><div class="bg-surface-container-lowest rounded-lg p-2.5 flex flex-col gap-1 shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex items-center justify-between"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Active Practitioner</span><span class="w-2 h-2 rounded-full bg-primary"></span></div><span class="font-headline-sm text-headline-sm text-on-surface truncate">Sarah Cho, BSN, RN</span><div class="flex items-center gap-1 text-on-surface-variant"><span class="material-symbols-outlined text-[14px]">schedule</span><span class="font-label-sm text-label-sm">Shift 07:00 – 19:00</span></div></div></div><div class="flex-1 overflow-y-auto px-3 py-2 space-y-4"><nav class="space-y-0.5" data-active-classes="bg-primary-container text-on-primary font-headline-sm rounded-lg"><div class="px-2 pb-1.5 font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Ward Nursing Workflows</div><a class="flex items-center justify-between px-2.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="my-ward" href="#"><span class="font-body-md text-body-md">My Ward</span></a><a class="flex items-center justify-between px-2.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="med-rounds" href="#"><span class="font-body-md text-body-md">Med Rounds</span></a><a class="flex items-center justify-between px-2.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="observations" href="#"><span class="font-body-md text-body-md">Observations</span></a><a class="flex items-center justify-between px-2.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="handover" href="#"><span class="font-body-md text-body-md">Handover</span></a><a class="flex items-center justify-between px-2.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="discharges" href="#"><span class="font-body-md text-body-md">Discharges</span></a><a class="flex items-center justify-between px-2.5 py-2 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="task-inbox" href="#"><span class="font-body-md text-body-md">Task Inbox</span><span class="px-1.5 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">4</span></a></nav><div class="pt-2 space-y-1"><div class="px-2 pb-1.5 flex items-center justify-between"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">AI Agents</span><span class="font-label-sm text-label-sm text-primary">4 Online</span></div><div class="space-y-1"><div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><span class="font-body-sm text-body-sm text-on-surface">NurseCare AI</span><span class="px-1.5 py-0.2 rounded font-label-sm text-label-sm bg-surface-container text-tertiary">T1 Auto</span></div><div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><span class="font-body-sm text-body-sm text-on-surface">TriageSentry</span><span class="px-1.5 py-0.2 rounded font-label-sm text-label-sm bg-surface-container text-tertiary">T1 Auto</span></div><div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><span class="font-body-sm text-body-sm text-on-surface">Liaison AI</span><span class="px-1.5 py-0.2 rounded font-label-sm text-label-sm bg-primary-fixed text-on-primary-fixed">Live</span></div><div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><span class="font-body-sm text-body-sm text-on-surface">DocuScan AI</span><span class="px-1.5 py-0.2 rounded font-label-sm text-label-sm bg-surface-container text-on-secondary">T0 Read</span></div></div></div></div><div class="p-3 bg-surface-container-low"><div class="p-2.5 rounded-lg bg-surface-container-lowest flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px] text-primary">ward</span><div class="flex flex-col"><span class="font-label-sm text-label-sm text-on-surface">Ward 3B Connected</span><span class="font-label-sm text-label-sm text-on-surface-variant">28 Beds Active</span></div></div><span class="w-2 h-2 rounded-full bg-primary"></span></div></div></div></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-14 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-6"><div class="flex items-center gap-4"><div class="flex items-center gap-2"><span class="font-headline-md text-headline-md text-on-surface">HEAL</span><span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface font-label-sm text-label-sm">v2.4 Operating Layer</span></div><div class="h-4 w-[1px] bg-outline-variant"></div><div class="flex items-center gap-2"><span class="px-2.5 py-1 rounded-full bg-primary-container text-on-primary font-headline-sm text-headline-sm flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-primary-fixed"></span>Ward Nurse</span></div><div class="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><span class="material-symbols-outlined text-[16px] text-on-surface-variant">search</span><span class="font-body-sm text-body-sm text-on-surface-variant">Search ward 3B patients, orders, beds...</span><span class="px-1.5 py-0.5 rounded bg-surface-container font-label-sm text-label-sm text-on-surface-variant ml-4">⌘K</span></div></div><div class="flex items-center gap-3"><div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-error-container text-on-error-container"><span class="material-symbols-outlined text-[16px]">warning</span><span class="font-label-sm text-label-sm">2 Overdue / Pending</span></div><button class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-colors relative"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-error"></span></button><button class="px-2.5 py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high text-on-surface flex items-center gap-1.5 shadow-[0_1px_8px_rgba(0,0,0,0.04)] transition-colors"><span class="material-symbols-outlined text-[16px] text-primary">smart_toy</span><span class="font-label-sm text-label-sm">Liaison AI</span></button><div class="h-4 w-[1px] bg-outline-variant"></div><div class="flex items-center gap-2"><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div><div class="hidden md:flex flex-col text-left"><span class="font-headline-sm text-headline-sm text-on-surface leading-tight">Sarah Cho, BSN</span><span class="font-label-sm text-label-sm text-on-surface-variant">RN Staff</span></div></div></div></header><main class="w-full pt-14 px-8 bg-surface min-h-screen"><div class="flex flex-col w-full pb-16 space-y-4">
+<!-- TOP DISCHARGE HEADER / PATIENT CONTEXT BANNER -->
+<div class="w-full bg-surface-container-lowest rounded-xl p-4 shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex flex-col gap-3">
+<!-- Top Row: Patient meta & high-level discharge metadata -->
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-lg bg-primary-container text-on-primary flex items-center justify-center font-numeric-vital text-numeric-vital">
+          03
+        </div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-2 flex-wrap">
+<span class="font-headline-lg text-headline-lg text-on-surface">Eleanor Vance</span>
+<span class="font-numeric-data text-numeric-data text-secondary">64F • MRN #741-209</span>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">Ward 3B • Acute Med</span>
+<span class="px-2 py-0.5 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">warning</span> Severe Penicillin Allergy
+            </span>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">check_circle</span> Sepsis Pathway Stepdown
+            </span>
+</div>
+<div class="flex items-center gap-3 mt-0.5 text-on-surface-variant font-body-sm text-body-sm flex-wrap">
+<span>Attending: <strong class="text-on-surface font-headline-sm">Dr. Aisha Rao, MD</strong></span>
+<span>•</span>
+<span>Primary Care: <strong class="text-on-surface">Dr. Robert Sterling, MD</strong></span>
+<span>•</span>
+<span>Admitted: <span class="font-numeric-data">Nov 21 (3d ago)</span></span>
+<span>•</span>
+<span class="text-primary font-headline-sm">Target Departure: Today 14:00</span>
+</div>
+</div>
+</div>
+<!-- Overall Readiness Progress Meter -->
+<div class="flex items-center gap-4 bg-surface-container-low px-4 py-2.5 rounded-lg self-start lg:self-auto min-w-[280px]">
+<div class="flex-1">
+<div class="flex items-center justify-between mb-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Discharge Readiness</span>
+<span class="font-headline-sm text-headline-sm text-primary">4 / 6 Done (66%)</span>
+</div>
+<div class="w-full bg-surface-container-high h-2 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full transition-all duration-500" style="width: 66%;"></div>
+</div>
+</div>
+<div class="w-9 h-9 rounded-full bg-surface-container-lowest flex items-center justify-center text-primary shadow-[0_1px_4px_rgba(0,0,0,0.06)]">
+<span class="material-symbols-outlined text-[20px]">assignment_turned_in</span>
+</div>
+</div>
+</div>
+<!-- HORIZONTAL DISCHARGE READINESS STEPPER (6 Steps) -->
+<div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2 pt-2">
+<!-- Step 1: Medically Fit -->
+<div class="bg-surface-container-low rounded-lg p-2.5 flex flex-col justify-between shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase">1. Fit for Discharge</span>
+<span class="material-symbols-outlined text-primary text-[18px]">check_circle</span>
+</div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Medically Fit</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Dr. Aisha Rao, MD</div>
+</div>
+<div class="flex items-center justify-between mt-2 pt-2 bg-surface-container-lowest px-2 py-1 rounded">
+<span class="font-label-sm text-label-sm text-primary font-numeric-data">08:30 Today</span>
+<span class="px-1.5 py-0.5 rounded font-label-sm text-label-sm bg-primary-fixed text-on-primary-fixed">T2 Approved</span>
+</div>
+</div>
+<!-- Step 2: Medications Reconciled -->
+<div class="bg-surface-container-lowest rounded-lg p-2.5 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.06)] ring-1 ring-secondary">
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<span class="font-label-sm text-label-sm text-on-surface uppercase">2. Pharmacy TTO</span>
+<span class="material-symbols-outlined text-secondary text-[18px]">pending</span>
+</div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Meds Reconciled</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">David Cho + PharmGuard</div>
+</div>
+<div class="flex items-center justify-between mt-2 pt-2 bg-surface-container px-2 py-1 rounded">
+<span class="font-label-sm text-label-sm text-on-surface font-numeric-data">2/3 Verified</span>
+<span class="px-1.5 py-0.5 rounded font-label-sm text-label-sm bg-surface-container-high text-on-surface">T2 Required</span>
+</div>
+</div>
+<!-- Step 3: Discharge Summary -->
+<div class="bg-surface-container-lowest rounded-lg p-2.5 flex flex-col justify-between shadow-[0_1px_8px_rgba(0,0,0,0.06)] ring-1 ring-tertiary">
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<span class="font-label-sm text-label-sm text-on-surface uppercase">3. Clinical Summary</span>
+<span class="material-symbols-outlined text-tertiary text-[18px]">edit_note</span>
+</div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Discharge Summary</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">NoteCraft AI • Dr. Rao</div>
+</div>
+<div class="flex items-center justify-between mt-2 pt-2 bg-surface-container-high px-2 py-1 rounded">
+<span class="font-label-sm text-label-sm text-tertiary font-numeric-data">Awaiting Signature</span>
+<span class="px-1.5 py-0.5 rounded font-label-sm text-label-sm bg-tertiary-fixed text-on-tertiary-fixed">T1 Draft</span>
+</div>
+</div>
+<!-- Step 4: Follow-up Booked -->
+<div class="bg-surface-container-low rounded-lg p-2.5 flex flex-col justify-between shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase">4. Outpatient Sync</span>
+<span class="material-symbols-outlined text-primary text-[18px]">check_circle</span>
+</div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Follow-up Booked</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Liaison AI (Auto)</div>
+</div>
+<div class="flex items-center justify-between mt-2 pt-2 bg-surface-container-lowest px-2 py-1 rounded">
+<span class="font-label-sm text-label-sm text-primary font-numeric-data">2 Clinics Booked</span>
+<span class="px-1.5 py-0.5 rounded font-label-sm text-label-sm bg-surface-container text-secondary">T0 Auto</span>
+</div>
+</div>
+<!-- Step 5: Transport Arranged -->
+<div class="bg-surface-container-low rounded-lg p-2.5 flex flex-col justify-between shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase">5. Logistics</span>
+<span class="material-symbols-outlined text-primary text-[18px]">check_circle</span>
+</div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Transport Arranged</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">MedTransit • 14:15 Booked</div>
+</div>
+<div class="flex items-center justify-between mt-2 pt-2 bg-surface-container-lowest px-2 py-1 rounded">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-numeric-data">Van #4 Vanpool</span>
+<span class="px-1.5 py-0.5 rounded font-label-sm text-label-sm bg-primary-fixed text-on-primary-fixed">T1 Auto</span>
+</div>
+</div>
+<!-- Step 6: Bed Released -->
+<div class="bg-surface-container-low/60 rounded-lg p-2.5 flex flex-col justify-between opacity-80">
+<div>
+<div class="flex items-center justify-between mb-1.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant uppercase">6. Bed Release</span>
+<span class="material-symbols-outlined text-on-surface-variant text-[18px]">lock</span>
+</div>
+<div class="font-headline-sm text-headline-sm text-on-surface-variant">Bed 03 Handover</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Housekeeping Dispatch</div>
+</div>
+<div class="flex items-center justify-between mt-2 pt-2 bg-surface-container-lowest px-2 py-1 rounded">
+<span class="font-label-sm text-label-sm text-on-surface-variant font-numeric-data">Gated</span>
+<span class="px-1.5 py-0.5 rounded font-label-sm text-label-sm bg-surface-container text-on-surface-variant">T0 Auto</span>
+</div>
+</div>
+</div>
+</div>
+<!-- MAIN TWO-COLUMN SPLIT -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+<!-- LEFT COLUMN (60% ~ 7 cols): AI-Drafted Clinical Narrative & Discharge Summary -->
+<section class="lg:col-span-7 flex flex-col gap-3">
+<div class="bg-surface-container-lowest rounded-xl p-4 shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex flex-col gap-3">
+<!-- Header -->
+<div class="flex items-center justify-between pb-3 border-b border-surface-container">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-tertiary-container/10 text-tertiary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">smart_toy</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<h2 class="font-headline-md text-headline-md text-on-surface">Discharge Summary &amp; Clinical Narrative</h2>
+<span class="px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">T1 Draft by NoteCraft AI</span>
+</div>
+<div class="flex items-center gap-2 mt-0.5">
+<span class="font-label-sm text-label-sm text-primary flex items-center gap-1 font-numeric-data">
+<span class="material-symbols-outlined text-[13px]">verified</span> 98.6% Synthesis Accuracy
+                </span>
+<span class="text-on-surface-variant">•</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Model: ClinicalLM-Sepsis-v4</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-1.5">
+<button class="px-2.5 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-label-sm font-label-sm flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[16px]">edit</span> Edit
+            </button>
+<button class="px-2.5 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-label-sm font-label-sm flex items-center gap-1 transition-colors">
+<span class="material-symbols-outlined text-[16px]">fullscreen</span> Expand
+            </button>
+</div>
+</div>
+<!-- AI synthesis alert context bar -->
+<div class="p-3 bg-surface-container-low rounded-lg flex items-start gap-2.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-tertiary mt-0.5">info</span>
+<div class="font-body-sm text-body-sm flex-1">
+<span class="font-headline-sm text-headline-sm text-on-surface">Automated Clinical Synthesis:</span>
+            Synthesized from ED triage, microbiology blood cultures, 72-hour vital telemetry, and Ward 3B nursing notes. Clinician review &amp; electronic counter-signature required before legal transmission.
+          </div>
+</div>
+<!-- Document Container -->
+<div class="bg-surface rounded-lg p-4 font-body-md text-body-md text-on-surface space-y-4">
+<!-- Diagnoses -->
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Primary Admission &amp; Discharge Diagnosis</div>
+<div class="bg-surface-container-lowest p-3 rounded-lg shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+<span class="font-headline-sm text-headline-sm text-on-surface">Resolved Severe Community-Acquired Pneumonia (CAP)</span>
+<p class="font-body-sm text-body-sm text-secondary mt-0.5">Complicated by acute sepsis, secondary bacteremia. Blood cultures: <em class="text-on-surface">Klebsiella pneumoniae</em> (susceptible to Carbapenems &amp; Fluoroquinolones; resistant to Ampicillin/Sulbactam).</p>
+</div>
+</div>
+<!-- Secondary Diagnoses -->
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Active Secondary Comorbidities</div>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-2">
+<div class="bg-surface-container-lowest p-2.5 rounded-lg shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+<div class="font-headline-sm text-headline-sm text-on-surface">Type 2 Diabetes</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">HbA1c 7.4% • Diet &amp; Metformin</div>
+</div>
+<div class="bg-surface-container-lowest p-2.5 rounded-lg shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+<div class="font-headline-sm text-headline-sm text-on-surface">CKD Stage 3a</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Baseline CrCl 54 mL/min (Stable)</div>
+</div>
+<div class="bg-surface-container-lowest p-2.5 rounded-lg shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+<div class="font-headline-sm text-headline-sm text-on-surface">Essential Hypertension</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Controlled on ACEi regimen</div>
+</div>
+</div>
+</div>
+<!-- Hospital Course Summary -->
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Hospital Course Summary</div>
+<div class="bg-surface-container-lowest p-3 rounded-lg space-y-2 text-on-surface font-body-sm text-body-sm shadow-[0_1px_4px_rgba(0,0,0,0.02)] leading-relaxed">
+<p>
+                Patient admitted via Emergency Department on 21-Nov presenting with SpO₂ 88% on ambient air, acute delirium, productive rust-colored sputum, and pyrexia of 39.1°C. Initial lactate 3.4 mmol/L. <span class="bg-error-container text-on-error-container px-1 py-0.5 rounded font-label-sm text-label-sm">Allergy Safety Alert</span> Penicillin allergy intercept prevented Piperacillin-Tazobactam order in ED.
+              </p>
+<p>
+                Immediately initiated on Meropenem 1g IV Q8H with IV fluid resuscitation. Rapid clinical stabilization achieved at 48 hours; afebrile x 36 hours. Blood cultures sterilized. Stepdown oral de-escalation initiated to Ciprofloxacin 500 mg PO BID today. Renal profile stabilized back to patient's baseline (Serum Creatinine 1.28 mg/dL, eGFR 54 mL/min). Oxygen successfully weaned to room air (SpO₂ 96% ambulating).
+              </p>
+</div>
+</div>
+<!-- Lab Trends Sparkline Snapshot -->
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Biomarker Trajectory (Admission to Discharge)</div>
+<div class="grid grid-cols-3 gap-2 bg-surface-container-lowest p-3 rounded-lg shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">WBC (x10⁹/L)</div>
+<div class="flex items-baseline gap-2 mt-0.5">
+<span class="font-numeric-vital text-numeric-vital text-primary">6.8</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant line-through font-numeric-data">18.4</span>
+</div>
+<!-- Inline SVG Sparkline -->
+<svg class="w-full h-7 mt-1 text-primary" fill="none" stroke="currentColor" viewbox="0 0 100 24">
+<path d="M0,2 Q25,3 50,14 T100,22" stroke-linecap="round" stroke-width="2"></path>
+</svg>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Lactate (mmol/L)</div>
+<div class="flex items-baseline gap-2 mt-0.5">
+<span class="font-numeric-vital text-numeric-vital text-primary">0.9</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant line-through font-numeric-data">3.4</span>
+</div>
+<svg class="w-full h-7 mt-1 text-primary" fill="none" stroke="currentColor" viewbox="0 0 100 24">
+<path d="M0,1 Q20,4 50,18 T100,23" stroke-linecap="round" stroke-width="2"></path>
+</svg>
+</div>
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">Creatinine (mg/dL)</div>
+<div class="flex items-baseline gap-2 mt-0.5">
+<span class="font-numeric-vital text-numeric-vital text-on-surface">1.28</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant line-through font-numeric-data">2.10</span>
+</div>
+<svg class="w-full h-7 mt-1 text-secondary" fill="none" stroke="currentColor" viewbox="0 0 100 24">
+<path d="M0,3 Q35,8 65,16 T100,19" stroke-linecap="round" stroke-width="2"></path>
+</svg>
+</div>
+</div>
+</div>
+<!-- Post-discharge instructions & red flags -->
+<div>
+<div class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider mb-1">Post-Discharge Instructions &amp; Warning Flags</div>
+<div class="bg-surface-container-lowest p-3 rounded-lg text-body-sm font-body-sm space-y-1.5 shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+<div class="flex items-start gap-2">
+<span class="material-symbols-outlined text-[16px] text-primary mt-0.5">check</span>
+<span>Complete entire 5-day course of Ciprofloxacin 500mg BID. Do not skip doses.</span>
+</div>
+<div class="flex items-start gap-2">
+<span class="material-symbols-outlined text-[16px] text-primary mt-0.5">check</span>
+<span>Hydration target: 1.5 - 2 Liters daily unless advised otherwise by Nephrology.</span>
+</div>
+<div class="flex items-start gap-2 text-error">
+<span class="material-symbols-outlined text-[16px] mt-0.5">warning</span>
+<span><strong>Red Flags:</strong> Immediate return to ED if rigors, fever &gt;38.3°C, dyspnea at rest, or altered mental status recur.</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Sign-Off Actions Footer -->
+<div class="flex items-center justify-between pt-2">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Attending Physician Sign-Off Required (Dr. Aisha Rao, MD)</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-headline-sm text-headline-sm transition-colors">
+              Save Draft
+            </button>
+<button class="px-4 py-1.5 rounded-lg bg-primary-container text-on-primary font-headline-sm text-headline-sm hover:opacity-90 transition-opacity flex items-center gap-1.5 shadow-sm">
+<span class="material-symbols-outlined text-[16px]">draw</span>
+<span>Sign as Attending Physician</span>
+<span class="ml-1 px-1 py-0.5 rounded bg-on-primary/20 text-on-primary font-numeric-data text-[10px]">⌘S</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- RIGHT COLUMN (40% ~ 5 cols): TTO Medications & Follow-up Logistics -->
+<section class="lg:col-span-5 flex flex-col gap-4">
+<!-- 1. Take-Home Medications (TTO) -->
+<div class="bg-surface-container-lowest rounded-xl p-4 shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">prescriptions</span>
+</div>
+<div>
+<h3 class="font-headline-md text-headline-md text-on-surface leading-tight">Take-Home Medications (TTO)</h3>
+<p class="font-label-sm text-label-sm text-on-surface-variant">3 prescriptions • Pharmacist verification required</p>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-numeric-data">
+            2 / 3 Verified
+          </span>
+</div>
+<!-- Med Items Stack -->
+<div class="space-y-2.5">
+<!-- Medication 1: PENDING CIPROFLOXACIN -->
+<div class="p-3 rounded-lg bg-surface-container-low shadow-[0_1px_4px_rgba(0,0,0,0.03)] ring-1 ring-secondary">
+<div class="flex items-start justify-between gap-2">
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-headline-sm text-headline-sm text-on-surface">Ciprofloxacin 500 mg PO BID</span>
+<span class="px-1.5 py-0.2 rounded font-label-sm text-label-sm bg-error-container text-on-error-container">Critical</span>
+</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Duration: 5 days • Sepsis Stepdown Antimicrobial</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">hourglass_top</span> In Review
+              </span>
+</div>
+<!-- Pharmacist Verification Callout -->
+<div class="mt-2.5 pt-2 border-t border-surface-container flex items-center justify-between text-label-sm">
+<div class="flex items-center gap-1.5 text-secondary">
+<span class="material-symbols-outlined text-[16px]">person_search</span>
+<span>Awaiting PharmD: <strong>David Cho</strong></span>
+</div>
+<span class="text-on-surface-variant font-numeric-data">eGFR 54 mL/min checked</span>
+</div>
+</div>
+<!-- Medication 2: Metformin 500mg -->
+<div class="p-3 rounded-lg bg-surface-container-low shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+<div class="flex items-start justify-between gap-2">
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Metformin 500 mg PO BID</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Resumed home regimen (Renal hold lifted, SCr normal)</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">check</span> Verified
+              </span>
+</div>
+<div class="mt-2 pt-2 border-t border-surface-container flex items-center justify-between text-label-sm font-label-sm text-on-surface-variant">
+<span>Verified by: <strong>PharmGuard T1 Auto</strong></span>
+<span class="font-numeric-data">Dispensed (Box 1 of 1)</span>
+</div>
+</div>
+<!-- Medication 3: Lisinopril 10mg -->
+<div class="p-3 rounded-lg bg-surface-container-low shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+<div class="flex items-start justify-between gap-2">
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Lisinopril 10 mg PO Daily</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Hypertension management • Replaces 20mg dose</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[13px]">check</span> Signed
+              </span>
+</div>
+<div class="mt-2 pt-2 border-t border-surface-container flex items-center justify-between text-label-sm font-label-sm text-on-surface-variant">
+<span>Pharmacist: <strong>David Cho, PharmD</strong></span>
+<span class="font-numeric-data">Dispensed (30-day bottle)</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Pharmacy Queue: #RX-8841-B</span>
+<button class="text-primary hover:text-primary-container font-label-sm text-label-sm flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">chat</span> Ping Pharmacist David Cho
+          </button>
+</div>
+</div>
+<!-- 2. Follow-Up Appointments & Outpatient Care Plan -->
+<div class="bg-surface-container-lowest rounded-xl p-4 shadow-[0_1px_8px_rgba(0,0,0,0.04)] flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-7 h-7 rounded-lg bg-surface-container flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">calendar_month</span>
+</div>
+<div>
+<h3 class="font-headline-md text-headline-md text-on-surface leading-tight">Follow-up Appointments</h3>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Automated scheduling via Liaison AI</p>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm">
+            Confirmed
+          </span>
+</div>
+<!-- Appointment 1: Nephrology -->
+<div class="p-3 rounded-lg bg-surface-container-low flex flex-col gap-1.5 shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">Nephrology Clinic • Post-Sepsis Renal Check</span>
+<span class="font-label-sm text-label-sm text-primary font-numeric-data">In 6 Days</span>
+</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">person</span> Dr. Ethan Cole, MD
+            <span>•</span>
+<span class="material-symbols-outlined text-[16px]">schedule</span> Thu, Nov 28 • 10:30 AM
+          </div>
+<div class="text-label-sm font-label-sm text-secondary flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">location_on</span> Outpatient Pavilion, Suite 402 • Transport flagged
+          </div>
+</div>
+<!-- Appointment 2: Primary Care -->
+<div class="p-3 rounded-lg bg-surface-container-low flex flex-col gap-1.5 shadow-[0_1px_4px_rgba(0,0,0,0.02)]">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">Primary Care Follow-up</span>
+<span class="font-label-sm text-label-sm text-primary font-numeric-data">In 14 Days</span>
+</div>
+<div class="text-body-sm font-body-sm text-on-surface-variant flex items-center gap-2">
+<span class="material-symbols-outlined text-[16px]">person</span> Dr. Robert Sterling, MD
+            <span>•</span>
+<span class="material-symbols-outlined text-[16px]">schedule</span> Thu, Dec 5 • 14:00 PM
+          </div>
+<div class="text-label-sm font-label-sm text-secondary flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">location_on</span> St. Jude Medical Group • Clinic Room 12
+          </div>
+</div>
+<!-- Patient Pack Status -->
+<div class="p-2.5 bg-surface-container-low rounded-lg flex items-center justify-between text-body-sm font-body-sm text-on-surface">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">folder_open</span>
+<span>Discharge Packet (English • 14pt Large Print)</span>
+</div>
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-sm text-label-sm">
+            Ready to Print
+          </span>
+</div>
+</div>
+</section>
+</div>
+<!-- FINAL PRE-DISCHARGE ACTIONS & GATING BAR (Full-width Sticky / Lower Panel) -->
+<div class="w-full bg-surface-container-lowest rounded-xl p-4 shadow-[0_4px_16px_rgba(0,0,0,0.08)] flex flex-col gap-3">
+<!-- Gating Warning Banner -->
+<div class="p-3 rounded-lg bg-surface-container flex items-start gap-3">
+<div class="w-8 h-8 rounded-full bg-surface-container-lowest flex items-center justify-center text-secondary shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[20px]">lock</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center justify-between flex-wrap gap-2">
+<h4 class="font-headline-sm text-headline-sm text-on-surface">
+            Discharge Release Gated — 2 Clinical Dependencies Outstanding
+          </h4>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-numeric-data">
+            Safety Interlock Protocol Active
+          </span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+          Final bed release and patient handover cannot proceed until: 
+          <strong>(1)</strong> PharmD David Cho verifies Ciprofloxacin TTO dosing, and 
+          <strong>(2)</strong> Attending Dr. Aisha Rao applies digital counter-signature to the Discharge Summary.
+        </p>
+<!-- Checklist pills -->
+<div class="grid grid-cols-2 md:grid-cols-5 gap-2 mt-2 pt-2 border-t border-surface-container-high font-label-sm text-label-sm">
+<div class="flex items-center gap-1.5 text-primary">
+<span class="material-symbols-outlined text-[16px]">check_circle</span> Medical clearance
+          </div>
+<div class="flex items-center gap-1.5 text-secondary">
+<span class="material-symbols-outlined text-[16px]">pending</span> 1 TTO Med Verification
+          </div>
+<div class="flex items-center gap-1.5 text-secondary">
+<span class="material-symbols-outlined text-[16px]">pending</span> Discharge Summary Sign-off
+          </div>
+<div class="flex items-center gap-1.5 text-primary">
+<span class="material-symbols-outlined text-[16px]">check_circle</span> Outpatient follow-up
+          </div>
+<div class="flex items-center gap-1.5 text-primary">
+<span class="material-symbols-outlined text-[16px]">check_circle</span> Transport booked (14:15)
+          </div>
+</div>
+</div>
+</div>
+<!-- Action Buttons Row -->
+<div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
+<div class="flex items-center gap-2 w-full sm:w-auto">
+<button class="px-3 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-headline-sm text-headline-sm flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[16px]">print</span> Print Patient Packet (Draft)
+        </button>
+<button class="px-3 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-headline-sm text-headline-sm flex items-center gap-1.5 transition-colors">
+<span class="material-symbols-outlined text-[16px]">chat_bubble_outline</span> Message David Cho (PharmD)
+        </button>
+</div>
+<div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+<span class="font-body-sm text-body-sm text-on-surface-variant hidden md:inline">Ward 3B Handover Ready</span>
+<!-- GATED BUTTON: Disabled state with visual lock -->
+<button class="opacity-50 cursor-not-allowed bg-secondary text-on-secondary px-5 py-2.5 rounded-lg font-headline-sm text-headline-sm flex items-center gap-2 shadow-none transition-none" disabled="" title="Discharge Gated: Complete pending approvals">
+<span class="material-symbols-outlined text-[18px]">lock</span>
+<span>Complete Discharge &amp; Release Bed 03</span>
+</button>
+</div>
+</div>
+</div>
+</div></main></div></body></html>

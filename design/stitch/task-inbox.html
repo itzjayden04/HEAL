@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"outline":"#6e7977","surface-tint":"#006a63","tertiary":"#0047bf","surface-container-lowest":"#ffffff","secondary":"#545f73","primary-fixed":"#9cf2e8","inverse-surface":"#213145","primary-container":"#0f766e","secondary-fixed":"#d8e3fb","secondary-container":"#d5e0f8","primary-fixed-dim":"#80d5cb","error":"#ba1a1a","tertiary-fixed":"#dbe1ff","primary":"#005c55","surface":"#f8f9ff","on-surface":"#0b1c30","on-tertiary-fixed":"#00174b","inverse-on-surface":"#eaf1ff","on-surface-variant":"#3e4947","background":"#f8f9ff","on-primary-container":"#a3faef","surface-container-highest":"#d3e4fe","on-primary-fixed-variant":"#00504a","tertiary-container":"#1e5fe7","on-tertiary":"#ffffff","surface-container-low":"#eff4ff","on-secondary-fixed":"#111c2d","tertiary-fixed-dim":"#b4c5ff","on-secondary":"#ffffff","on-primary-fixed":"#00201d","surface-dim":"#cbdbf5","on-background":"#0b1c30","surface-bright":"#f8f9ff","on-secondary-fixed-variant":"#3c475a","on-secondary-container":"#586377","surface-variant":"#d3e4fe","on-tertiary-container":"#e6e9ff","surface-container":"#e5eeff","error-container":"#ffdad6","on-tertiary-fixed-variant":"#003ea8","inverse-primary":"#80d5cb","on-error-container":"#93000a","surface-container-high":"#dce9ff","secondary-fixed-dim":"#bcc7de","on-primary":"#ffffff","on-error":"#ffffff","outline-variant":"#bdc9c6"},borderRadius:{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},spacing:{"margin":"1rem","space-xl":"1.5rem","space-md":"0.75rem","space-sm":"0.5rem","space-xs":"0.25rem","space-lg":"1rem","gutter":"0.75rem"},fontFamily:{"label-sm":["Inter"],"headline-lg":["Inter"],"numeric-data":["Inter"],"body-sm":["Inter"],"headline-md":["Inter"],"label-md":["Inter"],"display":["Inter"],"body-lg":["Inter"],"numeric-vital":["Inter"],"headline-sm":["Inter"],"body-md":["Inter"]},fontSize:{"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.02em","fontWeight":"600"}],"headline-lg":["18px",{"lineHeight":"24px","letterSpacing":"-0.015em","fontWeight":"600"}],"numeric-data":["13px",{"lineHeight":"16px","letterSpacing":"-0.01em","fontWeight":"500"}],"body-sm":["12px",{"lineHeight":"16px","fontWeight":"400"}],"headline-md":["15px",{"lineHeight":"20px","letterSpacing":"-0.01em","fontWeight":"600"}],"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.01em","fontWeight":"500"}],"display":["24px",{"lineHeight":"32px","letterSpacing":"-0.02em","fontWeight":"600"}],"body-lg":["14px",{"lineHeight":"20px","fontWeight":"400"}],"numeric-vital":["18px",{"lineHeight":"20px","letterSpacing":"-0.02em","fontWeight":"700"}],"headline-sm":["13px",{"lineHeight":"18px","letterSpacing":"-0.005em","fontWeight":"600"}],"body-md":["13px",{"lineHeight":"18px","fontWeight":"400"}]}}}};</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 h-16 bg-surface-container-lowest border-b border-outline-variant/30 z-50 px-space-lg flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><img alt="HEAL Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrA2wuA-jdR3udviUd-CrL9RVNl9rmdeX9CAVdndeXAhXfwux1DSMbGihOfSEWWAkpfQShF9eoyYQreMfmUNcQm8uTgzh_WY5sz9sgcZ-eWA1AQ0i73-VetIffXC9EBt1-flaSmtbOtU3XsZDyVQORc6dOWh4G5pFhPYsS-N3khwpu0vJvkTEfFEMNPPvI7Kw5VVSbeBDJxL1yFwNxqCnSouoXnbnCNr66SqfR02-Ioyrg"/><div class="flex flex-col"><div class="flex items-center gap-1.5"><span class="font-headline-lg text-headline-lg text-primary tracking-tight font-bold">HEAL</span><span class="font-label-sm text-label-sm bg-surface-container text-secondary px-1.5 py-0.5 rounded">v2.4</span></div><span class="font-label-sm text-label-sm text-on-surface-variant">Operating Layer</span></div></div><div class="h-6 w-px bg-outline-variant/40 hidden md:block"></div><div class="relative flex items-center bg-surface-container-low rounded-lg px-2.5 py-1.5 w-80 text-on-surface-variant"><span class="material-symbols-outlined text-outline text-[18px] mr-2">search</span><span class="font-body-sm text-body-sm flex-1 text-outline">Search patients, MRN, beds...</span><kbd class="font-label-sm text-label-sm bg-surface-container-lowest text-secondary px-1.5 py-0.5 rounded border border-outline-variant/40 shadow-xs">⌘K</kbd></div><div class="relative hidden xl:flex items-center gap-2 bg-primary-container/10 border border-primary-container/20 rounded-lg px-2.5 py-1 text-primary-container"><span class="w-2 h-2 rounded-full bg-primary-container"></span><span class="font-headline-sm text-headline-sm font-semibold">ED Physician</span><span class="material-symbols-outlined text-[16px]">expand_more</span></div></div><div class="flex items-center gap-space-md"><button class="flex items-center gap-1.5 bg-[#fef3c7] hover:bg-[#fde68a] text-[#b45309] px-2.5 py-1 rounded-lg border border-[#fde68a] transition-colors" type="button"><span class="material-symbols-outlined text-[18px]">assignment_late</span><span class="font-headline-sm text-headline-sm font-medium">3 Pending (T2)</span></button><button class="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors relative" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-tertiary-container"></span></button><div class="h-6 w-px bg-outline-variant/40"></div><div class="flex items-center gap-2.5 pl-1"><img alt="Profile" class="w-8 h-8 rounded-full object-cover ring-1 ring-outline-variant/40" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCdoEKLKVQD4ssjdX2JIl0kh6HJjEJfzSiBTYtNxzKamcX-L_PF9CKZQcacmG1QbU7-scLzECRG6bTk0PId_l4YqbEpTASTnEG-PKV-Sq0tqJnyTn-4vsLX5LcwsE4eqTKl5NQ6qwi2AhyNlpfYbtMdlz6BBsZnrJ8A_MADF6KUZXBIUXstOAhD9A1PvhQ1jtLgnsNBbmgpnztqzpW_Ldsb5uHPm36VxDYRcS6L474b"/><div class="flex flex-col text-left"><span class="font-headline-sm text-headline-sm text-on-surface font-semibold leading-tight">Dr. Aisha Rao, MD</span><span class="font-label-sm text-label-sm text-secondary leading-tight">ED Attending • Shift 07:00 - 19:00</span></div></div></div></header><aside class="fixed left-0 top-16 bottom-0 w-60 bg-surface-container-lowest border-r border-outline-variant/30 z-40 flex flex-col justify-between p-space-sm"><div class="flex flex-col gap-space-md"><div class="px-2 pt-1"><span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Clinical Navigation</span></div><nav class="flex flex-col gap-0.5" data-active-classes="bg-primary-container text-on-primary font-bold shadow-xs"><a class="flex items-center justify-between px-2.5 py-2 rounded-lg font-headline-sm text-headline-sm text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="overview" href="#"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">dashboard</span><span>Overview</span></div></a><a class="flex items-center justify-between px-2.5 py-2 rounded-lg font-headline-sm text-headline-sm text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="triage-queue" href="#"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">emergency</span><span>Triage Queue</span></div><span class="font-label-sm text-label-sm bg-[#dc2626] text-on-error px-1.5 py-0.5 rounded-full font-bold">5</span></a><a class="flex items-center justify-between px-2.5 py-2 rounded-lg font-headline-sm text-headline-sm text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="active-patients" href="#"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">airline_seat_flat</span><span>Active Patients</span></div><span class="font-label-sm text-label-sm bg-surface-container text-secondary px-1.5 py-0.5 rounded-full font-medium">14</span></a><a class="flex items-center justify-between px-2.5 py-2 rounded-lg font-headline-sm text-headline-sm text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="orders-and-labs" href="#"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">biotech</span><span>Orders &amp; Labs</span></div></a><a class="flex items-center justify-between px-2.5 py-2 rounded-lg font-headline-sm text-headline-sm text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="clinical-approvals" href="#"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">rule</span><span>Approvals</span></div><span class="font-label-sm text-label-sm bg-[#fef3c7] text-[#b45309] px-1.5 py-0.5 rounded-full font-semibold border border-[#fde68a]">3</span></a><a class="flex items-center justify-between px-2.5 py-2 rounded-lg font-headline-sm text-headline-sm text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="discharge-prep" href="#"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">output</span><span>Discharge Prep</span></div></a></nav><div class="pt-2 border-t border-outline-variant/30"><div class="px-2 mb-1.5 flex items-center justify-between"><span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Your Agents</span><span class="material-symbols-outlined text-[14px] text-outline">smart_toy</span></div><div class="flex flex-col gap-1"><div class="flex items-center justify-between px-2 py-1.5 rounded-lg bg-surface-container-low/60"><div class="flex items-center gap-2"><span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span></span><span class="font-headline-sm text-headline-sm text-on-surface">TriageSentry</span></div><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe]">T1 Auto</span></div><div class="flex items-center justify-between px-2 py-1.5 rounded-lg bg-surface-container-low/60"><div class="flex items-center gap-2"><span class="inline-flex rounded-full h-2 w-2 bg-[#ca8a04]"></span><span class="font-headline-sm text-headline-sm text-on-surface">PharmGuard</span></div><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#b45309] border border-[#fde68a]">T2 Approval</span></div><div class="flex items-center justify-between px-2 py-1.5 rounded-lg"><div class="flex items-center gap-2"><span class="inline-flex rounded-full h-2 w-2 bg-outline"></span><span class="font-headline-sm text-headline-sm text-on-surface-variant">RadLiaison</span></div><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe]">T1 Auto</span></div><div class="flex items-center justify-between px-2 py-1.5 rounded-lg"><div class="flex items-center gap-2"><span class="inline-flex rounded-full h-2 w-2 bg-outline"></span><span class="font-headline-sm text-headline-sm text-on-surface-variant">NoteCraft</span></div><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#f1f5f9] text-[#475569] border border-[#cbd5e1]">T0 Read</span></div><div class="flex items-center justify-between px-2 py-1.5 rounded-lg"><div class="flex items-center gap-2"><span class="inline-flex rounded-full h-2 w-2 bg-[#0f172a]"></span><span class="font-headline-sm text-headline-sm text-on-surface-variant">SurgiRoute</span></div><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#0f172a] text-[#f8fafc]">T3 Human</span></div></div></div></div><div class="border-t border-outline-variant/30 pt-2"><button class="flex items-center justify-between w-full px-2 py-1.5 rounded-lg text-secondary hover:bg-surface-container-low transition-colors font-headline-sm text-headline-sm" type="button"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">keyboard_double_arrow_left</span><span>Collapse Sidebar</span></div><kbd class="font-label-sm text-label-sm bg-surface-container px-1 py-0.5 rounded text-outline">[</kbd></button></div></aside><aside class="fixed right-0 top-16 bottom-0 w-[380px] bg-surface-container-lowest border-l border-outline-variant/30 z-40 flex flex-col justify-between"><div class="flex items-center justify-between px-4 py-3 border-b border-outline-variant/30 bg-surface-container-low/40"><div class="flex items-center gap-2.5"><div class="relative flex h-2.5 w-2.5"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#16a34a] opacity-75"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#16a34a]"></span></div><div><span class="font-headline-sm text-headline-sm font-semibold text-on-surface">Liaison</span><span class="font-label-sm text-label-sm text-secondary ml-1.5">AI Clinical Coordinator</span></div></div><div class="flex items-center gap-1"><button class="p-1 text-on-surface-variant hover:bg-surface-container rounded" type="button"><span class="material-symbols-outlined text-[18px]">tune</span></button><button class="p-1 text-on-surface-variant hover:bg-surface-container rounded" type="button"><span class="material-symbols-outlined text-[18px]">dock_to_right</span></button></div></div><div class="flex-1 overflow-y-auto p-4 flex flex-col gap-3"><div class="p-3 rounded-lg bg-surface border border-outline-variant/40 shadow-xs flex flex-col gap-2"><div class="flex items-center justify-between"><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px] text-tertiary-container">radiology</span><span class="font-headline-sm text-headline-sm font-semibold text-on-surface">Radiology Cross-Alert</span></div><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe]">T1 Auto</span></div><p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">CT Head non-contrast completed for <strong class="text-on-surface">Aiman R. (Bed 04)</strong>. AI initial scan: No acute intracranial hemorrhage detected.</p><div class="flex items-center justify-between pt-1 text-outline"><span class="font-label-sm text-label-sm">2 min ago • RadLiaison Agent</span><span class="font-label-sm text-label-sm font-medium text-primary cursor-pointer hover:underline">View Slice →</span></div></div><div class="p-3 rounded-lg bg-[#fffbeb] border border-[#f59e0b]/50 shadow-xs flex flex-col gap-2.5"><div class="flex items-center justify-between"><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px] text-[#b45309]">bolt</span><span class="font-headline-sm text-headline-sm font-semibold text-[#b45309]">Suggested Next Action</span></div><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#b45309] border border-[#fde68a]">Confidence 96%</span></div><p class="font-body-sm text-body-sm text-on-surface-variant">Aiman R. vitals stable. Recommend initiating concussion clinical observation pathway and advance diet.</p><div class="flex items-center gap-2 pt-1"><button class="flex-1 bg-primary-container hover:bg-primary text-on-primary py-1 px-2.5 rounded font-headline-sm text-headline-sm transition-colors flex items-center justify-center gap-1" type="button"><span>Approve Order</span><kbd class="text-[10px] bg-black/20 px-1 rounded">⌘A</kbd></button><button class="px-2.5 py-1 rounded border border-outline-variant/50 text-secondary hover:bg-surface-container font-headline-sm text-headline-sm transition-colors" type="button">Dismiss</button></div></div></div><div class="p-3 border-t border-outline-variant/30 bg-surface-container-lowest"><div class="flex items-center gap-2 bg-surface-container-low rounded-lg px-2.5 py-2 border border-outline-variant/40"><input class="bg-transparent w-full text-on-surface placeholder:text-outline font-body-sm text-body-sm focus:outline-none" placeholder="Message Liaison or trigger agent..." type="text"/><button class="p-1 rounded text-primary hover:bg-surface-container" type="button"><span class="material-symbols-outlined text-[18px]">send</span></button></div><div class="flex items-center gap-1.5 mt-2 px-1 text-outline"><span class="font-label-sm text-label-sm">Shortcut:</span><kbd class="font-label-sm text-label-sm bg-surface-container px-1 py-0.2 rounded">@</kbd><span class="font-label-sm text-label-sm">target agent</span><kbd class="font-label-sm text-label-sm bg-surface-container px-1 py-0.2 rounded ml-1">/</kbd><span class="font-label-sm text-label-sm">clinical protocol</span></div></div></aside><div class="pl-60 pr-[380px]"><main class="relative pt-16 min-h-screen bg-surface"><div class="flex flex-col w-full">
+<!-- Top Command & Operations Bar -->
+<div class="px-6 py-4 bg-surface-container-lowest border-b border-outline-variant/30 flex flex-col gap-4">
+<!-- Breadcrumbs & Meta Information -->
+<div class="flex flex-wrap items-center justify-between gap-4">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-2 text-outline font-label-sm text-label-sm uppercase tracking-wider">
+<span class="hover:text-on-surface cursor-pointer transition-colors">Emergency Department</span>
+<span class="material-symbols-outlined text-[14px]">chevron_right</span>
+<span class="hover:text-on-surface cursor-pointer transition-colors">Clinical Operations</span>
+<span class="material-symbols-outlined text-[14px]">chevron_right</span>
+<span class="text-primary font-bold">Task Inbox</span>
+</div>
+<div class="flex items-baseline gap-3">
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Task Inbox &amp; Clinical Orchestration</h1>
+<span class="font-label-sm text-label-sm text-outline hidden md:inline">• Real-time multi-agent dependencies &amp; blocker resolution</span>
+</div>
+</div>
+<!-- Action & View Controls -->
+<div class="flex items-center gap-2.5">
+<!-- View Toggle -->
+<div class="flex items-center p-0.5 bg-surface-container-low rounded-lg border border-outline-variant/40">
+<button class="flex items-center gap-1.5 px-3 py-1 bg-surface-container-lowest rounded-md shadow-xs text-primary font-headline-sm text-headline-sm" type="button">
+<span class="material-symbols-outlined text-[16px]">view_kanban</span>
+<span>Kanban</span>
+</button>
+<button class="flex items-center gap-1.5 px-3 py-1 text-secondary hover:text-on-surface transition-colors font-headline-sm text-headline-sm" type="button">
+<span class="material-symbols-outlined text-[16px]">format_list_bulleted</span>
+<span>List</span>
+</button>
+</div>
+<button class="flex items-center gap-1.5 px-3 py-1.5 bg-surface-container-low hover:bg-surface-container text-on-surface rounded-lg border border-outline-variant/40 font-headline-sm text-headline-sm transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-tertiary-container">hub</span>
+<span>Graph Mode</span>
+</button>
+<button class="flex items-center gap-1.5 px-3.5 py-1.5 bg-primary-container hover:bg-primary text-on-primary rounded-lg font-headline-sm text-headline-sm shadow-xs transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+<span>Create Task</span>
+<kbd class="text-[10px] bg-black/20 px-1 py-0.2 rounded font-label-sm">⌘N</kbd>
+</button>
+</div>
+</div>
+<!-- Filters & High-Density Metrics Bar -->
+<div class="flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-outline-variant/20">
+<div class="flex flex-wrap items-center gap-2">
+<!-- Search input -->
+<div class="relative flex items-center bg-surface-container-low rounded-lg px-2.5 py-1 w-64 border border-outline-variant/30 text-on-surface-variant">
+<span class="material-symbols-outlined text-outline text-[16px] mr-1.5">filter_list</span>
+<input class="bg-transparent w-full text-on-surface placeholder:text-outline font-body-sm text-body-sm focus:outline-none" placeholder="Filter tasks or blockers..." type="text"/>
+<kbd class="font-label-sm text-label-sm bg-surface-container-lowest text-secondary px-1 py-0.2 rounded border border-outline-variant/40">⌘F</kbd>
+</div>
+<!-- Department Filter -->
+<div class="relative flex items-center">
+<select class="bg-surface-container-low text-on-surface border border-outline-variant/40 rounded-lg px-2.5 py-1 font-headline-sm text-headline-sm appearance-none pr-7 focus:outline-none focus:ring-1 focus:ring-primary-container">
+<option>All Departments (ED, Rad, Pharm, ICU)</option>
+<option>Emergency Ward (Acute Resus)</option>
+<option>Radiology &amp; Imaging</option>
+<option>Clinical Pharmacy</option>
+<option>Logistics &amp; Inpatient Bed Cast</option>
+</select>
+<span class="material-symbols-outlined text-[16px] absolute right-2 text-outline pointer-events-none">arrow_drop_down</span>
+</div>
+<!-- Assignee / Tier Filter -->
+<div class="relative flex items-center">
+<select class="bg-surface-container-low text-on-surface border border-outline-variant/40 rounded-lg px-2.5 py-1 font-headline-sm text-headline-sm appearance-none pr-7 focus:outline-none">
+<option>All Assignees (Human + AI Agents)</option>
+<option>Dr. Aisha Rao, MD</option>
+<option>TriageSentry (T1 Auto)</option>
+<option>PharmGuard (T2 Approval)</option>
+<option>RadLiaison (T1 Auto)</option>
+</select>
+<span class="material-symbols-outlined text-[16px] absolute right-2 text-outline pointer-events-none">arrow_drop_down</span>
+</div>
+<!-- Urgency Pill Filter -->
+<button class="flex items-center gap-1.5 px-2.5 py-1 bg-surface-container-low hover:bg-surface-container rounded-lg border border-outline-variant/40 text-on-surface font-headline-sm text-headline-sm" type="button">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+<span>STAT Only</span>
+</button>
+</div>
+<!-- Quick Metrics Counters -->
+<div class="flex items-center gap-2">
+<div class="flex items-center gap-1.5 px-2.5 py-1 bg-surface-container-low rounded-lg border border-outline-variant/30">
+<span class="font-label-sm text-label-sm text-outline">Active:</span>
+<span class="font-numeric-data text-numeric-data font-bold text-on-surface">24</span>
+</div>
+<div class="flex items-center gap-1.5 px-2.5 py-1 bg-[#fef2f2] rounded-lg border border-[#fecaca]">
+<span class="w-1.5 h-1.5 rounded-full bg-error animate-ping"></span>
+<span class="font-label-sm text-label-sm text-[#991b1b] font-semibold">Blocked:</span>
+<span class="font-numeric-data text-numeric-data font-bold text-[#b91c1c]">4</span>
+</div>
+<div class="flex items-center gap-1.5 px-2.5 py-1 bg-surface-container-low rounded-lg border border-outline-variant/30">
+<span class="font-label-sm text-label-sm text-outline">In Progress:</span>
+<span class="font-numeric-data text-numeric-data font-semibold text-on-surface">7</span>
+</div>
+<div class="flex items-center gap-1.5 px-2.5 py-1 bg-surface-container-low rounded-lg border border-outline-variant/30">
+<span class="font-label-sm text-label-sm text-outline">Shift Done:</span>
+<span class="font-numeric-data text-numeric-data font-semibold text-[#15803d]">38</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Primary Canvas: Multi-column Kanban & Inspector Split -->
+<div class="flex-1 flex overflow-hidden min-h-[calc(100vh-140px)]">
+<!-- Kanban Board Container (Scrollable columns) -->
+<div class="flex-1 overflow-x-auto p-5 bg-surface flex gap-4">
+<!-- COLUMN 1: BLOCKED (4) -->
+<div class="w-80 shrink-0 flex flex-col gap-3">
+<!-- Column Header -->
+<div class="flex items-center justify-between px-2 py-1">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-error"></span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">Blocked</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-[#fee2e2] text-[#991b1b] font-bold">4</span>
+</div>
+<button class="p-1 rounded text-outline hover:text-on-surface hover:bg-surface-container-high transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</button>
+</div>
+<!-- Task Card 1 (SELECTED FOR INSPECTION) -->
+<div class="bg-surface-container-lowest rounded-xl p-3.5 shadow-sm border-2 border-primary-container relative cursor-pointer hover:shadow-md transition-all">
+<div class="absolute -top-2.5 right-3 bg-primary-container text-on-primary text-[10px] font-bold px-2 py-0.5 rounded shadow-xs uppercase tracking-wide flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">visibility</span> Selected
+          </div>
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between gap-1">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-[#f3e8ff] text-[#6b21a8] border border-[#e9d5ff] font-semibold">ED / Resus</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#b45309] border border-[#fde68a] font-semibold flex items-center gap-1">
+<span class="w-1.5 h-1.5 rounded-full bg-[#b45309]"></span> T2 Approval
+              </span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold leading-snug">
+              Administer 2nd Line Vasopressor (Norepinephrine)
+            </h2>
+<div class="flex items-center justify-between text-outline font-label-sm text-label-sm pt-0.5">
+<div class="flex items-center gap-1.5 text-on-surface font-medium">
+<span class="material-symbols-outlined text-[15px] text-error">bed</span>
+<span>Eleanor Vance</span>
+<span class="text-secondary">(MRN #741-209 • Bed 03)</span>
+</div>
+</div>
+<!-- Overdue Badge -->
+<div class="flex items-center gap-1 text-[#b91c1c] font-label-sm text-label-sm bg-[#fef2f2] px-2 py-1 rounded">
+<span class="material-symbols-outlined text-[14px]">timer_off</span>
+<span class="font-bold">STAT • Overdue by 6m</span>
+</div>
+<!-- Blocked Callout Strip -->
+<div class="p-2 rounded-lg bg-[#fff7ed] border border-[#fed7aa] flex flex-col gap-1.5 mt-1">
+<div class="flex items-center gap-1 text-[#c2410c] font-headline-sm text-[11px] font-bold">
+<span class="material-symbols-outlined text-[14px]">warning</span>
+<span>Blocked by (2 prerequisites):</span>
+</div>
+<div class="flex flex-col gap-1 text-[11px] text-on-surface font-body-sm">
+<div class="flex items-center justify-between bg-surface-container-lowest/80 px-2 py-1 rounded border border-[#fed7aa]/60">
+<span class="truncate">Central Line Placement Verification</span>
+<span class="font-label-sm text-label-sm text-secondary shrink-0 font-medium">T3 Human</span>
+</div>
+<div class="flex items-center justify-between bg-surface-container-lowest/80 px-2 py-1 rounded border border-[#fed7aa]/60">
+<span class="truncate">Pharmacy Dilution Check</span>
+<span class="font-label-sm text-label-sm text-[#b45309] shrink-0 font-medium">T2 PharmGuard</span>
+</div>
+</div>
+</div>
+<!-- Card Footer Assignees -->
+<div class="flex items-center justify-between pt-2 border-t border-outline-variant/20 mt-1">
+<div class="flex items-center gap-1.5">
+<div class="flex -space-x-1.5 items-center">
+<img alt="Dr. Rao" class="w-6 h-6 rounded-full ring-1 ring-white object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCdoEKLKVQD4ssjdX2JIl0kh6HJjEJfzSiBTYtNxzKamcX-L_PF9CKZQcacmG1QbU7-scLzECRG6bTk0PId_l4YqbEpTASTnEG-PKV-Sq0tqJnyTn-4vsLX5LcwsE4eqTKl5NQ6qwi2AhyNlpfYbtMdlz6BBsZnrJ8A_MADF6KUZXBIUXstOAhD9A1PvhQ1jtLgnsNBbmgpnztqzpW_Ldsb5uHPm36VxDYRcS6L474b"/>
+<span class="w-6 h-6 rounded-full bg-[#fef3c7] text-[#b45309] border border-[#fde68a] flex items-center justify-center text-[10px] font-bold">PG</span>
+</div>
+<span class="font-body-sm text-[11px] text-secondary">Dr. Rao + PharmGuard</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-outline">arrow_forward</span>
+</div>
+</div>
+</div>
+<!-- Task Card 2 -->
+<div class="bg-surface-container-lowest rounded-xl p-3.5 shadow-xs border border-outline-variant/40 hover:border-outline transition-all flex flex-col gap-2">
+<div class="flex items-center justify-between gap-1">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe] font-semibold">Logistics / Bed Mgmt</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe] font-semibold">T1 Auto</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold">
+            Transport to Inpatient Ward 3B
+          </h2>
+<div class="flex items-center gap-1.5 text-on-surface font-body-sm text-[11px]">
+<span class="material-symbols-outlined text-[15px] text-secondary">person</span>
+<span>Eleanor Vance (Bed 03)</span>
+</div>
+<div class="flex items-center gap-1 text-secondary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>Due 15:00 (In 22m)</span>
+</div>
+<div class="p-2 rounded bg-surface-container-low text-[11px] text-secondary flex items-start gap-1.5 border border-outline-variant/30">
+<span class="material-symbols-outlined text-[14px] text-error shrink-0">hourglass_top</span>
+<span class="leading-tight">Waiting on: Attending Discharge Signature, Sepsis Protocol Stability Sign-off</span>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-outline-variant/20 mt-1">
+<span class="font-body-sm text-[11px] text-outline">BedCast AI + Porter Dispatch</span>
+<span class="material-symbols-outlined text-[16px] text-outline">more_horiz</span>
+</div>
+</div>
+<!-- Task Card 3 -->
+<div class="bg-surface-container-lowest rounded-xl p-3.5 shadow-xs border border-outline-variant/40 hover:border-outline transition-all flex flex-col gap-2">
+<div class="flex items-center justify-between gap-1">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-secondary font-semibold">Pharmacy / Discharge</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#f1f5f9] text-[#475569] border border-[#cbd5e1] font-semibold">T0 Read</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold">
+            Discharge Packet &amp; Med Reconciliation
+          </h2>
+<div class="flex items-center gap-1.5 text-on-surface font-body-sm text-[11px]">
+<span class="material-symbols-outlined text-[15px] text-secondary">person</span>
+<span>Sarah Jenkins (MRN #319-882 • Bed 02)</span>
+</div>
+<div class="flex items-center gap-1 text-secondary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>Due 15:30</span>
+</div>
+<div class="p-2 rounded bg-surface-container-low text-[11px] text-secondary flex items-start gap-1.5 border border-outline-variant/30">
+<span class="material-symbols-outlined text-[14px] text-error shrink-0">block</span>
+<span class="leading-tight">Waiting on: Contrast CT Angio Final Read (RadLiaison)</span>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-outline-variant/20 mt-1">
+<span class="font-body-sm text-[11px] text-outline">NoteCraft + Clinical Pharmacist</span>
+<span class="material-symbols-outlined text-[16px] text-outline">more_horiz</span>
+</div>
+</div>
+</div>
+<!-- COLUMN 2: TO DO (6) -->
+<div class="w-80 shrink-0 flex flex-col gap-3">
+<div class="flex items-center justify-between px-2 py-1">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-secondary"></span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">To Do</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-surface-container text-secondary font-bold">6</span>
+</div>
+<button class="p-1 rounded text-outline hover:text-on-surface hover:bg-surface-container-high transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</button>
+</div>
+<!-- Card 1 -->
+<div class="bg-surface-container-lowest rounded-xl p-3.5 shadow-xs border border-outline-variant/40 hover:border-outline transition-all flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-secondary font-semibold">Lab / Pharmacy</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe] font-semibold">T1 Auto</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold">
+            Verify Anti-Xa Peak Level at 16:00
+          </h2>
+<div class="flex items-center gap-1.5 text-on-surface font-body-sm text-[11px]">
+<span class="material-symbols-outlined text-[15px] text-secondary">person</span>
+<span>Marcus Chen (MRN #892-410 • Bed 07)</span>
+</div>
+<div class="flex items-center gap-1 text-secondary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">alarm</span>
+<span>Target: 16:00 (In 1h 22m)</span>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-outline-variant/20 mt-1">
+<span class="font-body-sm text-[11px] text-secondary font-medium">LabTech Agent</span>
+<button class="text-primary hover:text-primary-container text-[12px] font-semibold" type="button">Assign →</button>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface-container-lowest rounded-xl p-3.5 shadow-xs border border-outline-variant/40 hover:border-outline transition-all flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-[#fee2e2] text-[#991b1b] font-semibold">Emergency Bedside</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#0f172a] text-[#f8fafc] font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">lock</span> T3 Human
+            </span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold">
+            Informed Consent for Lumbar Puncture
+          </h2>
+<div class="flex items-center gap-1.5 text-on-surface font-body-sm text-[11px]">
+<span class="material-symbols-outlined text-[15px] text-secondary">person</span>
+<span>David Miller (MRN #118-204 • Bed 05)</span>
+</div>
+<div class="flex items-center gap-1 text-error font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[14px]">timer</span>
+<span>Due 14:45 (Before procedure)</span>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-outline-variant/20 mt-1">
+<span class="font-body-sm text-[11px] text-secondary">Dr. Aisha Rao</span>
+<span class="font-label-sm text-label-sm bg-surface-container px-1.5 py-0.5 rounded">Form Ready</span>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface-container-lowest rounded-xl p-3.5 shadow-xs border border-outline-variant/40 hover:border-outline transition-all flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-secondary font-semibold">ED Nursing</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#0f172a] text-[#f8fafc] font-semibold flex items-center gap-1">
+<span class="material-symbols-outlined text-[12px]">lock</span> T3 Human
+            </span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold">
+            Wound Debridement &amp; Suture Tray Prep
+          </h2>
+<div class="flex items-center gap-1.5 text-on-surface font-body-sm text-[11px]">
+<span class="material-symbols-outlined text-[15px] text-secondary">person</span>
+<span>Clara Oswald (MRN #502-113 • Bed 08)</span>
+</div>
+<div class="flex items-center gap-1 text-secondary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">schedule</span>
+<span>Due 15:15</span>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-outline-variant/20 mt-1">
+<span class="font-body-sm text-[11px] text-secondary">Nurse J. Miller</span>
+<span class="material-symbols-outlined text-[16px] text-outline">more_horiz</span>
+</div>
+</div>
+</div>
+<!-- COLUMN 3: IN PROGRESS (5) -->
+<div class="w-80 shrink-0 flex flex-col gap-3">
+<div class="flex items-center justify-between px-2 py-1">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-tertiary-container animate-pulse"></span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">In Progress</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-[#dbeafe] text-[#1e40af] font-bold">5</span>
+</div>
+<button class="p-1 rounded text-outline hover:text-on-surface hover:bg-surface-container-high transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">add</span>
+</button>
+</div>
+<!-- In Progress Card 1 -->
+<div class="bg-surface-container-lowest rounded-xl p-3.5 shadow-xs border border-outline-variant/40 hover:border-outline transition-all flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-secondary font-semibold">ED Nursing</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#b45309] border border-[#fde68a] font-semibold">T2 Approval</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold">
+            Ceftriaxone 2 g IV Infusion
+          </h2>
+<div class="flex items-center gap-1.5 text-on-surface font-body-sm text-[11px]">
+<span class="material-symbols-outlined text-[15px] text-secondary">person</span>
+<span>Eleanor Vance (Bed 03)</span>
+</div>
+<!-- Progress Bar Widget -->
+<div class="flex flex-col gap-1 py-1">
+<div class="flex items-center justify-between text-[11px] font-medium text-secondary">
+<span>Infusing (60%)</span>
+<span class="font-numeric-data text-numeric-data text-primary-container font-bold">18m / 30m</span>
+</div>
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-primary-container h-full rounded-full transition-all duration-500" style="width: 60%"></div>
+</div>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-outline-variant/20 mt-1">
+<span class="font-body-sm text-[11px] text-secondary">Nurse J. Miller + PharmGuard</span>
+<span class="material-symbols-outlined text-[16px] text-primary">sensors</span>
+</div>
+</div>
+<!-- In Progress Card 2 -->
+<div class="bg-surface-container-lowest rounded-xl p-3.5 shadow-xs border border-outline-variant/40 hover:border-outline transition-all flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe] font-semibold">Radiology CT</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe] font-semibold">T1 Auto</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold">
+            Non-Contrast Head CT Re-slice
+          </h2>
+<div class="flex items-center gap-1.5 text-on-surface font-body-sm text-[11px]">
+<span class="material-symbols-outlined text-[15px] text-secondary">person</span>
+<span>Aiman R. (MRN #902-331 • Bed 04)</span>
+</div>
+<div class="flex items-center gap-1.5 text-tertiary-container font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[15px] animate-spin">sync</span>
+<span>Reconstructing bone window series (Now)</span>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-outline-variant/20 mt-1">
+<span class="font-body-sm text-[11px] text-secondary">RadLiaison Agent</span>
+<span class="font-label-sm text-label-sm text-outline">DICOM #984</span>
+</div>
+</div>
+<!-- In Progress Card 3 -->
+<div class="bg-surface-container-lowest rounded-xl p-3.5 shadow-xs border border-outline-variant/40 hover:border-outline transition-all flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-secondary font-semibold">Emergency</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe] font-semibold">T1 Auto</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold">
+            Sepsis Fluid Bolus (1,000 mL LR)
+          </h2>
+<div class="flex items-center gap-1.5 text-on-surface font-body-sm text-[11px]">
+<span class="material-symbols-outlined text-[15px] text-secondary">person</span>
+<span>Eleanor Vance (Bed 03)</span>
+</div>
+<div class="flex items-center gap-1 text-secondary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[14px]">water_drop</span>
+<span>Rate: 999 mL/hr • Target: 14:30</span>
+</div>
+<div class="flex items-center justify-between pt-1 border-t border-outline-variant/20 mt-1">
+<span class="font-body-sm text-[11px] text-secondary">TriageSentry Telemetry</span>
+<span class="material-symbols-outlined text-[16px] text-outline">check_circle</span>
+</div>
+</div>
+</div>
+<!-- COLUMN 4: DONE (9) -->
+<div class="w-80 shrink-0 flex flex-col gap-3">
+<div class="flex items-center justify-between px-2 py-1">
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-[#16a34a]"></span>
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">Done Shift</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-[#dcfce7] text-[#15803d] font-bold">9</span>
+</div>
+<button class="p-1 rounded text-outline hover:text-on-surface hover:bg-surface-container-high transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">history</span>
+</button>
+</div>
+<!-- Done Card 1 -->
+<div class="bg-surface-container-lowest/80 rounded-xl p-3.5 shadow-xs border border-outline-variant/30 flex flex-col gap-1.5 opacity-90 hover:opacity-100 transition-opacity">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-secondary font-medium">Radiology</span>
+<span class="flex items-center gap-1 text-[#15803d] text-[12px] font-semibold">
+<span class="material-symbols-outlined text-[15px]">check_circle</span> Completed
+            </span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold line-through text-outline">
+            Diagnostic Chest Radiograph (CXR-9981)
+          </h2>
+<div class="text-[11px] text-secondary">Eleanor Vance (Bed 03)</div>
+<div class="flex items-center justify-between text-[11px] text-outline pt-1 border-t border-outline-variant/20 mt-1">
+<span>13:48 by RadLiaison (T1)</span>
+<span class="font-medium text-primary cursor-pointer hover:underline">View Read</span>
+</div>
+</div>
+<!-- Done Card 2 -->
+<div class="bg-surface-container-lowest/80 rounded-xl p-3.5 shadow-xs border border-outline-variant/30 flex flex-col gap-1.5 opacity-90 hover:opacity-100 transition-opacity">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-secondary font-medium">Pathology</span>
+<span class="flex items-center gap-1 text-[#15803d] text-[12px] font-semibold">
+<span class="material-symbols-outlined text-[15px]">check_circle</span> Completed
+            </span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold line-through text-outline">
+            Lactate Biomarker Panel (4.2 mmol/L)
+          </h2>
+<div class="text-[11px] text-secondary">Eleanor Vance (Bed 03)</div>
+<div class="flex items-center justify-between text-[11px] text-outline pt-1 border-t border-outline-variant/20 mt-1">
+<span>13:35 by LabTech (T1)</span>
+<span class="text-error font-medium">Flag: High</span>
+</div>
+</div>
+<!-- Done Card 3 -->
+<div class="bg-surface-container-lowest/80 rounded-xl p-3.5 shadow-xs border border-outline-variant/30 flex flex-col gap-1.5 opacity-90 hover:opacity-100 transition-opacity">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container text-secondary font-medium">ED Triage</span>
+<span class="flex items-center gap-1 text-[#15803d] text-[12px] font-semibold">
+<span class="material-symbols-outlined text-[15px]">check_circle</span> Completed
+            </span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-semibold line-through text-outline">
+            Emergency Triage Assessment (ESI 2)
+          </h2>
+<div class="text-[11px] text-secondary">Eleanor Vance (Bed 03)</div>
+<div class="flex items-center justify-between text-[11px] text-outline pt-1 border-t border-outline-variant/20 mt-1">
+<span>13:05 by TriageSentry (T1)</span>
+<span class="font-label-sm text-label-sm bg-surface-container px-1 rounded">Score 2</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Drawer: Task Dependency Inspector (Fixed Width 440px) -->
+<div class="w-[440px] shrink-0 bg-surface-container-lowest border-l border-outline-variant/30 flex flex-col shadow-lg z-20">
+<!-- Drawer Header -->
+<div class="p-4 border-b border-outline-variant/30 bg-surface-container-low/40 flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="p-1.5 rounded-lg bg-primary-container/10 text-primary-container">
+<span class="material-symbols-outlined text-[20px]">account_tree</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface">Dependency Inspector</span>
+<span class="font-label-sm text-label-sm font-mono bg-surface-container px-1.5 py-0.5 rounded text-secondary font-bold">#TSK-8841</span>
+</div>
+<span class="font-label-sm text-label-sm text-outline">Live Clinical Orchestration Graph</span>
+</div>
+</div>
+<div class="flex items-center gap-1">
+<button class="p-1.5 text-secondary hover:text-on-surface hover:bg-surface-container rounded-lg transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">open_in_full</span>
+</button>
+<button class="p-1.5 text-secondary hover:text-on-surface hover:bg-surface-container rounded-lg transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</button>
+</div>
+</div>
+<!-- Drawer Content Scroll Area -->
+<div class="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
+<!-- Focus Task Header Card -->
+<div class="p-3.5 rounded-xl bg-surface border border-outline-variant/40 flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-[#fee2e2] text-[#991b1b] font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">error</span> STATUS: BLOCKED
+            </span>
+<span class="font-label-sm text-label-sm text-outline">Priority STAT (Overdue 6m)</span>
+</div>
+<h3 class="font-headline-md text-headline-md font-bold text-on-surface leading-tight">
+            Administer 2nd Line Vasopressor (Norepinephrine)
+          </h3>
+<div class="flex items-center justify-between text-body-sm text-secondary pt-1 border-t border-outline-variant/20">
+<span>Patient: <strong class="text-on-surface">Eleanor Vance</strong> (64F • Bed 03)</span>
+<span>Assignee: <strong class="text-on-surface">Dr. Rao, MD</strong></span>
+</div>
+</div>
+<!-- Dependency Graph Title & Summary -->
+<div class="flex items-center justify-between px-1">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-bold flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-tertiary-container">alt_route</span>
+            Execution Pipeline
+          </span>
+<span class="font-label-sm text-label-sm text-secondary">2 of 3 Prereqs Cleared</span>
+</div>
+<!-- Visual Dependency Graph Node Tree -->
+<div class="p-3 rounded-xl bg-surface-container-low/70 border border-outline-variant/30 flex flex-col gap-3 relative">
+<!-- UPSTREAM SECTION -->
+<div class="flex flex-col gap-2">
+<span class="font-label-sm text-[10px] uppercase font-bold text-outline">Upstream Prerequisites</span>
+<!-- Node 1: Completed -->
+<div class="p-2.5 rounded-lg bg-surface-container-lowest border border-[#86efac] flex items-center justify-between shadow-2xs">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-[#16a34a]">check_circle</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">CVC Line Placement Bedside</span>
+<span class="font-label-sm text-label-sm text-outline">Done 13:42 • Dr. Rao, MD (T3 Human)</span>
+</div>
+</div>
+<span class="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-[#dcfce7] text-[#15803d] font-bold">READY</span>
+</div>
+<!-- Down Connector Arrow (Inline SVG) -->
+<div class="flex justify-center -my-1 text-outline-variant">
+<svg class="text-outline" fill="none" height="12" viewbox="0 0 12 12" width="12">
+<path d="M6 0V10M6 10L2 6M6 10L10 6" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"></path>
+</svg>
+</div>
+<!-- Node 2: THE CURRENT BLOCKER (Highlighted Amber/Red) -->
+<div class="p-2.5 rounded-lg bg-[#fffbeb] border-2 border-[#f59e0b] shadow-xs flex flex-col gap-1 relative ring-2 ring-[#f59e0b]/20">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-[#b45309] animate-pulse">pending</span>
+<span class="font-headline-sm text-headline-sm text-[#78350f] font-bold">CXR Line Position Verification</span>
+</div>
+<span class="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-[#fef3c7] text-[#b45309] border border-[#fde68a] font-bold">BLOCKING</span>
+</div>
+<p class="font-body-sm text-[11px] text-[#92400e] pl-6.5 leading-snug">
+                RadLiaison AI detected tip 1.2 cm proximal to cavoatrial junction. Awaiting clinical attending sign-off.
+              </p>
+<div class="flex items-center justify-between pl-6.5 pt-1 text-[11px]">
+<span class="text-outline">Assigned: RadLiaison Agent (T1)</span>
+<button class="text-primary font-bold hover:underline flex items-center gap-0.5" type="button">
+                  Resolve Node →
+                </button>
+</div>
+</div>
+<!-- Down Connector Arrow -->
+<div class="flex justify-center -my-1 text-outline-variant">
+<svg class="text-[#f59e0b]" fill="none" height="12" viewbox="0 0 12 12" width="12">
+<path d="M6 0V10M6 10L2 6M6 10L10 6" stroke="currentColor" stroke-linecap="round" stroke-width="1.5"></path>
+</svg>
+</div>
+<!-- Node 3: Dilution Ready -->
+<div class="p-2.5 rounded-lg bg-surface-container-lowest border border-[#86efac] flex items-center justify-between shadow-2xs">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-[#16a34a]">check_circle</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Weight-based Dose Check (0.05 mcg/kg/min)</span>
+<span class="font-label-sm text-label-sm text-outline">Calculated &amp; Bag Prepared • PharmGuard (T2)</span>
+</div>
+</div>
+<span class="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-[#dcfce7] text-[#15803d] font-bold">READY</span>
+</div>
+</div>
+<!-- CONNECTOR TO CENTRAL FOCUS -->
+<div class="flex justify-center py-0.5 text-primary-container">
+<svg fill="none" height="16" viewbox="0 0 16 16" width="16">
+<path d="M8 0V12M8 12L3 7M8 12L13 7" stroke="currentColor" stroke-linecap="round" stroke-width="2"></path>
+</svg>
+</div>
+<!-- CENTRAL FOCUS NODE: Norepinephrine Infusion -->
+<div class="p-3.5 rounded-xl bg-primary-container text-on-primary shadow-md flex flex-col gap-1.5 relative overflow-hidden">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-primary-container font-bold flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">adjust</span> Current Target Task
+              </span>
+<span class="font-label-sm text-label-sm bg-black/25 px-2 py-0.5 rounded text-white font-mono">T2 APPROVAL</span>
+</div>
+<h4 class="font-headline-md text-headline-md font-bold text-white">Norepinephrine 4 mg in 250 mL D5W</h4>
+<p class="font-body-sm text-body-sm text-on-primary-container">Current State: Infusion pump locked pending Line Position confirmation.</p>
+</div>
+<!-- CONNECTOR TO DOWNSTREAM -->
+<div class="flex justify-center py-0.5 text-outline">
+<svg fill="none" height="16" viewbox="0 0 16 16" width="16">
+<path d="M8 0V12M8 12L3 7M8 12L13 7" stroke="currentColor" stroke-dasharray="2 2" stroke-linecap="round" stroke-width="1.5"></path>
+</svg>
+</div>
+<!-- DOWNSTREAM SECTION (BLOCKED BY THIS) -->
+<div class="flex flex-col gap-2">
+<span class="font-label-sm text-[10px] uppercase font-bold text-outline">Downstream Blocked Tasks (2)</span>
+<div class="p-2.5 rounded-lg bg-surface-container/50 border border-outline-variant/30 flex items-center justify-between text-secondary opacity-75">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">lock_clock</span>
+<span class="font-headline-sm text-headline-sm">Wean Initial Crystalloid Resuscitation</span>
+</div>
+<span class="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-surface-container text-outline">QUEUED</span>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-container/50 border border-outline-variant/30 flex items-center justify-between text-secondary opacity-75">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">lock_clock</span>
+<span class="font-headline-sm text-headline-sm">ICU Bed Transfer Finalization (BedCast AI)</span>
+</div>
+<span class="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-surface-container text-outline">QUEUED</span>
+</div>
+</div>
+</div>
+<!-- Dependency Resolution Fast-Actions -->
+<div class="flex flex-col gap-2 pt-2">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-bold">Fast Resolution Actions</span>
+<button class="w-full flex items-center justify-between p-2.5 bg-surface-container-lowest hover:bg-surface-container-low rounded-xl border border-primary-container text-primary font-headline-sm text-headline-sm transition-colors shadow-2xs" type="button">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px]">radiology</span>
+<span>Open RadLiaison CXR Confirmation Read</span>
+</div>
+<kbd class="font-label-sm text-label-sm bg-surface-container-low px-1.5 py-0.5 rounded text-outline border border-outline-variant/40">⌘R</kbd>
+</button>
+<button class="w-full flex items-center justify-between p-2.5 bg-[#fffbeb] hover:bg-[#fef3c7] rounded-xl border border-[#f59e0b] text-[#b45309] font-headline-sm text-headline-sm transition-colors shadow-2xs" type="button">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[20px]">shield_with_heart</span>
+<span>Emergency Override &amp; Force Release</span>
+</div>
+<span class="font-label-sm text-[11px] px-2 py-0.5 rounded bg-[#fef3c7] text-[#92400e] border border-[#fde68a] font-bold">Attending Only</span>
+</button>
+</div>
+<!-- Audit Trail / Log -->
+<div class="flex flex-col gap-2 pt-2 border-t border-outline-variant/30">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-bold">Task Dependency Audit Log</span>
+<div class="flex flex-col gap-2 text-[11px] font-body-sm text-secondary">
+<div class="flex items-start gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-outline mt-1.5"></span>
+<div class="flex-1">
+<span class="font-semibold text-on-surface">13:48</span> — RadLiaison attached CXR image and flagged cavoatrial junction placement requirement.
+              </div>
+</div>
+<div class="flex items-start gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-outline mt-1.5"></span>
+<div class="flex-1">
+<span class="font-semibold text-on-surface">13:44</span> — PharmGuard verified dilution parameters (4mg/250mL D5W) via bedside smart pump interface.
+              </div>
+</div>
+<div class="flex items-start gap-2">
+<span class="w-1.5 h-1.5 rounded-full bg-outline mt-1.5"></span>
+<div class="flex-1">
+<span class="font-semibold text-on-surface">13:42</span> — Dr. Aisha Rao marked CVC Line placement completed.
+              </div>
+</div>
+</div>
+</div>
+</div>
+<!-- Drawer Bottom Action Footer -->
+<div class="p-3 bg-surface-container-lowest border-t border-outline-variant/30 flex items-center justify-between gap-2">
+<button class="px-3 py-1.5 rounded-lg border border-outline-variant/40 text-secondary hover:bg-surface-container font-headline-sm text-headline-sm transition-colors" type="button">
+          Reassign Task
+        </button>
+<button class="flex-1 bg-primary-container hover:bg-primary text-on-primary py-1.5 px-3 rounded-lg font-headline-sm text-headline-sm transition-colors flex items-center justify-center gap-1.5 shadow-xs" type="button">
+<span class="material-symbols-outlined text-[16px]">check</span>
+<span>Sign &amp; Clear Task</span>
+<kbd class="text-[10px] bg-black/20 px-1 py-0.2 rounded font-label-sm">⌘↵</kbd>
+</button>
+</div>
+</div>
+</div>
+</div></main></div></body></html>

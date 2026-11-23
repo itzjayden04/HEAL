@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"primary-fixed-dim":"#80d5cb","on-background":"#0b1c30","surface-container-lowest":"#ffffff","primary":"#005c55","tertiary-fixed-dim":"#b4c5ff","on-secondary-container":"#586377","surface-bright":"#f8f9ff","inverse-primary":"#80d5cb","on-error":"#ffffff","on-surface-variant":"#3e4947","inverse-surface":"#213145","outline":"#6e7977","on-secondary":"#ffffff","surface-tint":"#006a63","secondary-fixed-dim":"#bcc7de","secondary":"#545f73","tertiary":"#0047bf","surface-dim":"#cbdbf5","surface-container-highest":"#d3e4fe","on-primary-fixed":"#00201d","secondary-fixed":"#d8e3fb","secondary-container":"#d5e0f8","inverse-on-surface":"#eaf1ff","primary-fixed":"#9cf2e8","on-secondary-fixed-variant":"#3c475a","on-surface":"#0b1c30","on-primary-fixed-variant":"#00504a","surface-variant":"#d3e4fe","primary-container":"#0f766e","outline-variant":"#bdc9c6","surface-container-low":"#eff4ff","on-tertiary-fixed-variant":"#003ea8","on-secondary-fixed":"#111c2d","tertiary-container":"#1e5fe7","error-container":"#ffdad6","surface":"#f8f9ff","surface-container-high":"#dce9ff","on-tertiary-container":"#e6e9ff","background":"#f8f9ff","on-tertiary":"#ffffff","on-tertiary-fixed":"#00174b","on-primary-container":"#a3faef","tertiary-fixed":"#dbe1ff","on-error-container":"#93000a","on-primary":"#ffffff","error":"#ba1a1a","surface-container":"#e5eeff"},borderRadius:{DEFAULT:"0.25rem",lg:"0.5rem",xl:"0.75rem",full:"9999px"},spacing:{gutter:"0.75rem","space-md":"0.75rem","space-lg":"1rem","space-sm":"0.5rem",margin:"1rem","space-xl":"1.5rem","space-xs":"0.25rem"},fontFamily:{"headline-sm":["Inter"],display:["Inter"],"numeric-vital":["Inter"],"label-sm":["Inter"],"headline-lg":["Inter"],"numeric-data":["Inter"],"body-sm":["Inter"],"headline-md":["Inter"],"label-md":["Inter"],"body-md":["Inter"],"body-lg":["Inter"]},fontSize:{"headline-sm":["13px",{lineHeight:"18px",letterSpacing:"-0.005em",fontWeight:"600"}],display:["24px",{lineHeight:"32px",letterSpacing:"-0.02em",fontWeight:"600"}],"numeric-vital":["18px",{lineHeight:"20px",letterSpacing:"-0.02em",fontWeight:"700"}],"label-sm":["11px",{lineHeight:"14px",letterSpacing:"0.02em",fontWeight:"600"}],"headline-lg":["18px",{lineHeight:"24px",letterSpacing:"-0.015em",fontWeight:"600"}],"numeric-data":["13px",{lineHeight:"16px",letterSpacing:"-0.01em",fontWeight:"500"}],"body-sm":["12px",{lineHeight:"16px",fontWeight:"400"}],"headline-md":["15px",{lineHeight:"20px",letterSpacing:"-0.01em",fontWeight:"600"}],"label-md":["12px",{lineHeight:"16px",letterSpacing:"0.01em",fontWeight:"500"}],"body-md":["13px",{lineHeight:"18px",fontWeight:"400"}],"body-lg":["14px",{lineHeight:"20px",fontWeight:"400"}]}}}};</script></head><body class="bg-surface font-body-md text-on-surface"><header class="fixed top-0 left-0 right-0 h-14 bg-surface-container-lowest/90 backdrop-blur-xl z-50 flex items-center justify-between px-space-lg shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><span class="font-display text-headline-lg font-bold tracking-tight text-primary">HEAL</span><span class="font-label-sm text-label-sm bg-surface-container text-on-surface px-space-sm py-space-xs rounded-full">v2.4 Operating Layer</span></div><div class="relative flex items-center"><span class="material-symbols-outlined absolute left-space-sm text-outline text-[18px]">search</span><input class="w-80 h-8 pl-8 pr-space-md bg-surface-container-low rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:ring-1 focus:ring-primary" placeholder="Search patients, IC/MRN, records... ⌘K" type="text"/></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs bg-surface-container-low px-space-md py-space-xs rounded-lg cursor-pointer hover:bg-surface-container transition-colors"><span class="material-symbols-outlined text-primary text-[18px]">badge</span><span class="font-label-md text-label-md text-on-surface">Reception</span><span class="material-symbols-outlined text-outline text-[16px]">arrow_drop_down</span></div><div class="flex items-center gap-space-xs bg-surface-container-high px-space-sm py-space-xs rounded-full"><span class="material-symbols-outlined text-tertiary text-[14px]">sync</span><span class="font-label-sm text-label-sm text-tertiary">1 Pending Draft (T1)</span></div><button class="relative p-space-xs rounded-lg hover:bg-surface-container-low transition-colors text-on-surface-variant hover:text-on-surface"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-error"></span></button><div class="flex items-center gap-space-sm pl-space-sm"><div class="text-right hidden sm:block"><div class="font-headline-sm text-headline-sm text-on-surface">Sarah Lin, Intake Officer</div><div class="font-label-sm text-label-sm text-on-surface-variant">Shift 07:00 - 15:00</div></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><aside class="fixed left-0 top-14 bottom-0 w-64 bg-surface-container-lowest z-40 flex flex-col justify-between p-space-md shadow-[0_1px_8px_rgba(0,0,0,0.03)]"><div class="flex flex-col gap-space-lg overflow-y-auto"><div class="flex flex-col gap-space-xs"><div class="px-space-sm pb-space-xs font-label-sm text-label-sm text-outline uppercase tracking-wider">Front Desk & Intake</div><nav class="flex flex-col gap-space-xs" data-active-classes="bg-primary-container text-on-primary-container font-headline-sm"><a aria-current="page" class="flex items-center justify-between px-space-md py-space-sm rounded-lg transition-colors bg-primary-container text-on-primary-container font-headline-sm" data-path="front-desk" href="#"><span class="flex items-center gap-space-sm font-headline-sm text-headline-sm"><span class="material-symbols-outlined text-[18px]">desk</span>Front desk</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="arrivals" href="#"><span class="flex items-center gap-space-sm font-headline-sm text-headline-sm"><span class="material-symbols-outlined text-[18px]">sensor_door</span>Arrivals</span><span class="font-numeric-data text-numeric-data px-space-xs py-0.5 rounded-full bg-surface-container-high text-on-surface">24</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="appointments" href="#"><span class="flex items-center gap-space-sm font-headline-sm text-headline-sm"><span class="material-symbols-outlined text-[18px]">calendar_today</span>Appointments</span><span class="font-numeric-data text-numeric-data px-space-xs py-0.5 rounded-full bg-surface-container-high text-on-surface">12</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="bed-board" href="#"><span class="flex items-center gap-space-sm font-headline-sm text-headline-sm"><span class="material-symbols-outlined text-[18px]">hotel</span>Bed board</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="task-inbox" href="#"><span class="flex items-center gap-space-sm font-headline-sm text-headline-sm"><span class="material-symbols-outlined text-[18px]">inbox</span>Task inbox</span><span class="font-numeric-data text-numeric-data px-space-xs py-0.5 rounded-full bg-primary-container text-on-primary-container">3</span></a></nav></div><div class="flex flex-col gap-space-xs"><div class="px-space-sm pb-space-xs font-label-sm text-label-sm text-outline uppercase tracking-wider">AI Intake Agents</div><div class="flex flex-col gap-space-xs"><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="agent-intakesync" href="#"><span class="flex items-center gap-space-sm font-headline-sm text-headline-sm"><span class="material-symbols-outlined text-[18px]">neurology</span>IntakeSync</span><span class="font-label-sm text-label-sm px-space-xs py-0.5 rounded bg-surface-container-high text-tertiary">T1 Auto</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="agent-docuscan" href="#"><span class="flex items-center gap-space-sm font-headline-sm text-headline-sm"><span class="material-symbols-outlined text-[18px]">document_scanner</span>DocuScan AI</span><span class="font-label-sm text-label-sm px-space-xs py-0.5 rounded bg-surface-container-high text-tertiary">T1 Auto</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="agent-triagesentry" href="#"><span class="flex items-center gap-space-sm font-headline-sm text-headline-sm"><span class="material-symbols-outlined text-[18px]">security</span>TriageSentry</span><span class="font-label-sm text-label-sm px-space-xs py-0.5 rounded bg-surface-container-high text-tertiary">T1 Auto</span></a><a class="flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="agent-notecraft" href="#"><span class="flex items-center gap-space-sm font-headline-sm text-headline-sm"><span class="material-symbols-outlined text-[18px]">edit_note</span>NoteCraft</span><span class="font-label-sm text-label-sm px-space-xs py-0.5 rounded bg-surface-container text-on-surface-variant">T0 Read</span></a></div></div></div><div class="pt-space-md"><button class="w-full flex items-center justify-between px-space-md py-space-sm rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"><span class="flex items-center gap-space-sm font-headline-sm text-headline-sm"><span class="material-symbols-outlined text-[18px]">dock_to_left</span>Collapse Sidebar</span><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant">[</span></button></div></aside><div class="pl-64 pr-96"><main class="relative pt-14 bg-surface min-h-screen"><div class="flex flex-col w-full">
+<!-- Sub-Header: Mission Breadcrumbs, Live Status & Quick Key Actions -->
+<div class="px-space-lg py-space-sm bg-surface-container-lowest shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-space-sm">
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-space-xs font-label-sm text-label-sm text-outline">
+<span class="hover:text-on-surface transition-colors cursor-pointer">Front Desk & Intake</span>
+<span class="material-symbols-outlined text-[14px]">chevron_right</span>
+<span class="text-primary font-headline-sm">Patient Registration & Live Arrivals</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<div class="flex items-center gap-1.5">
+<span class="relative flex h-2 w-2">
+<span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+<span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Live Intake Sync</span>
+</div>
+<span class="text-outline-variant">•</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant"><strong class="font-headline-sm text-on-surface">24</strong> Registered Today</span>
+<span class="text-outline-variant">•</span>
+<span class="font-body-sm text-body-sm text-tertiary font-medium bg-tertiary-fixed/40 px-2 py-0.5 rounded-full"><strong class="font-headline-sm text-tertiary">4</strong> Awaiting Triage</span>
+</div>
+</div>
+<!-- Quick Intake Controls -->
+<div class="flex items-center gap-space-sm flex-wrap">
+<button class="flex items-center gap-space-xs bg-surface-container-low hover:bg-surface-container text-on-surface px-space-md py-1.5 rounded-lg transition-colors font-headline-sm text-headline-sm shadow-sm">
+<span class="material-symbols-outlined text-[18px] text-primary">document_scanner</span>
+<span>Scan Referral / ID</span>
+<span class="font-label-sm text-label-sm text-outline bg-surface-container-lowest px-1.5 py-0.5 rounded ml-1">⌘O</span>
+</button>
+<button class="flex items-center gap-space-xs bg-surface-container-low hover:bg-surface-container text-on-surface px-space-md py-1.5 rounded-lg transition-colors font-headline-sm text-headline-sm shadow-sm">
+<span class="material-symbols-outlined text-[18px] text-primary">person_add</span>
+<span>New Walk-in</span>
+<span class="font-label-sm text-label-sm text-outline bg-surface-container-lowest px-1.5 py-0.5 rounded ml-1">⌘N</span>
+</button>
+<button class="flex items-center gap-space-xs bg-error hover:bg-red-700 text-on-error px-space-md py-1.5 rounded-lg transition-colors font-headline-sm text-headline-sm shadow-sm">
+<span class="material-symbols-outlined text-[18px] animate-pulse">crisis_alert</span>
+<span>Emergency Fast-Track</span>
+</button>
+</div>
+</div>
+<!-- Main Workstation Viewport: 2-Column Split Framework -->
+<div class="p-space-lg grid grid-cols-1 xl:grid-cols-12 gap-space-lg">
+<!-- ==================== LEFT COLUMN: Patient Registration & AI Pre-Fill ==================== -->
+<div class="xl:col-span-6 flex flex-col gap-space-md">
+<!-- 1. Agent Autonomy Notification Card (T1 Draft Mode) -->
+<div class="p-space-md rounded-xl bg-tertiary-fixed/30 shadow-sm flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-tertiary text-[20px]">smart_toy</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Registration Agent</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-tertiary text-on-tertiary">T1 Auto Draft</span>
+</div>
+<span class="font-label-sm text-label-sm text-tertiary font-semibold">Ready for Review</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface">
+          Registration Agent drafted the patient record from the referral letter. Review and save.
+        </p>
+<!-- Source document attribution pill -->
+<div class="flex items-center justify-between p-space-xs px-space-sm bg-surface-container-lowest/80 rounded-lg">
+<div class="flex items-center gap-space-xs min-w-0">
+<span class="material-symbols-outlined text-[18px] text-tertiary flex-shrink-0">picture_as_pdf</span>
+<span class="font-label-sm text-label-sm text-on-surface font-medium truncate">St_Jude_Referral_Letter_Scan.pdf</span>
+<span class="font-label-sm text-label-sm text-outline-variant">•</span>
+<span class="font-label-sm text-label-sm text-outline truncate">Extracted 3m ago via DocuScan AI</span>
+</div>
+<span class="font-numeric-data text-numeric-data text-primary font-bold bg-primary-fixed/50 px-1.5 py-0.5 rounded">98.4% conf</span>
+</div>
+<div class="flex items-center gap-space-sm pt-space-xs">
+<button class="px-space-md py-1 rounded-lg bg-primary hover:bg-primary-container text-on-primary font-headline-sm text-headline-sm transition-colors flex items-center gap-1 shadow-sm" id="btn-accept-draft">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+            Accept AI Drafted Values
+          </button>
+<button class="px-space-md py-1 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface-variant font-headline-sm text-headline-sm transition-colors" id="btn-clear-draft">
+            Clear Form
+          </button>
+</div>
+</div>
+<!-- 2. Master Patient Index (MPI) Match Suggestion Banner -->
+<div class="p-space-md rounded-xl bg-secondary-container/60 shadow-sm flex flex-col gap-space-xs">
+<div class="flex items-start justify-between gap-space-sm">
+<div class="flex items-start gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-[22px] flex-shrink-0 mt-0.5">verified_user</span>
+<div>
+<span class="font-headline-sm text-headline-sm text-on-surface">Potential duplicate / existing patient matched in Master Patient Index (MPI)</span>
+<div class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+<strong class="font-headline-sm text-on-surface">Eleanor Vance</strong> • DOB: 14 May 1960 (64F) • IC: S****182B • Prev MRN: <span class="font-numeric-data text-numeric-data text-primary font-bold">#741-209</span>
+</div>
+</div>
+</div>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed whitespace-nowrap">99.2% Match</span>
+</div>
+<div class="flex items-center justify-between pt-space-xs pl-7">
+<span class="font-label-sm text-label-sm text-outline">Name, DOB, and National Registry address correlation verified</span>
+<div class="flex items-center gap-space-xs">
+<button class="px-space-sm py-1 rounded-lg bg-primary text-on-primary font-label-md text-label-md hover:bg-primary-container transition-colors shadow-sm">
+              Link to Existing MRN #741-209
+            </button>
+<button class="px-space-sm py-1 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container font-label-md text-label-md transition-colors">
+              Create New Record
+            </button>
+</div>
+</div>
+</div>
+<!-- 3. Comprehensive 'Register patient' Form -->
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-lg">
+<!-- Form Header -->
+<div class="flex items-center justify-between pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">assignment_ind</span>
+<span class="font-headline-md text-headline-md text-on-surface">Patient Registration Record</span>
+</div>
+<span class="font-label-sm text-label-sm bg-surface-container text-on-surface-variant px-2 py-0.5 rounded">All Fields Encrypted (HIPAA/GDPR)</span>
+</div>
+<!-- Section 1: Identity & Demographics -->
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">Group 1 • Identity & Demographics</span>
+<span class="font-label-sm text-label-sm text-tertiary flex items-center gap-1">
+<span class="material-symbols-outlined text-[14px]">auto_fix_high</span> Auto-filled from St. Jude Referral
+            </span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1">Full Legal Name *</label>
+<div class="relative">
+<input class="w-full h-9 px-space-sm bg-surface-container-low rounded-lg font-headline-sm text-headline-sm text-on-surface focus:outline-none focus:ring-1 focus:ring-primary shadow-sm" id="reg-name" type="text" value="Eleanor Vance"/>
+<span class="material-symbols-outlined absolute right-2 top-2 text-primary text-[18px]">verified</span>
+</div>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1">IC / National ID / Passport *</label>
+<input class="w-full h-9 px-space-sm bg-surface-container-low rounded-lg font-numeric-data text-numeric-data text-on-surface focus:outline-none focus:ring-1 focus:ring-primary shadow-sm" id="reg-ic" type="text" value="S1234182B"/>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1">Date of Birth *</label>
+<div class="flex items-center gap-space-xs">
+<input class="flex-1 h-9 px-space-sm bg-surface-container-low rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary shadow-sm" id="reg-dob" type="date" value="1960-05-14"/>
+<span class="px-space-sm py-1.5 rounded-lg bg-surface-container font-headline-sm text-headline-sm text-on-surface-variant whitespace-nowrap">64 yrs</span>
+</div>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1">Assigned Sex / Gender *</label>
+<div class="grid grid-cols-3 gap-space-xs">
+<button class="h-9 rounded-lg bg-primary-container text-on-primary-container font-headline-sm text-headline-sm flex items-center justify-center" type="button">Female</button>
+<button class="h-9 rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md hover:bg-surface-container transition-colors flex items-center justify-center" type="button">Male</button>
+<button class="h-9 rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md hover:bg-surface-container transition-colors flex items-center justify-center" type="button">Other</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Section 2: Contact & Address -->
+<div class="flex flex-col gap-space-sm">
+<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">Group 2 • Contact & Next of Kin</span>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1">Primary Phone *</label>
+<input class="w-full h-9 px-space-sm bg-surface-container-low rounded-lg font-numeric-data text-numeric-data text-on-surface focus:outline-none focus:ring-1 focus:ring-primary shadow-sm" id="reg-phone" type="text" value="+1 (555) 234-8901"/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1">Emergency Contact (NOK) *</label>
+<input class="w-full h-9 px-space-sm bg-surface-container-low rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary shadow-sm" id="reg-nok" type="text" value="Thomas Vance (Spouse) • +1 (555) 234-8905"/>
+</div>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1">Residential Address</label>
+<input class="w-full h-9 px-space-sm bg-surface-container-low rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary shadow-sm" id="reg-address" type="text" value="742 Evergreen Terrace, Apt 4B, North District"/>
+</div>
+</div>
+<!-- Section 3: Clinical Intake & Presentation -->
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">Group 3 • Clinical Intake & Presentation</span>
+<span class="font-label-sm text-label-sm bg-amber-500/10 text-amber-700 px-2 py-0.5 rounded-full font-semibold">ESI Level 2 (Emergent) suggested</span>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1">Chief Complaint & Clinical Onset *</label>
+<textarea class="w-full p-space-sm bg-surface-container-low rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary shadow-sm resize-none" id="reg-complaint" rows="2">Severe dyspnea, fever x3 days, suspected severe community-acquired pneumonia / sepsis. SpO2 on room air: 91%.</textarea>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1">Arrival Mode & Escort</label>
+<div class="grid grid-cols-4 gap-space-xs">
+<button class="h-9 rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md hover:bg-surface-container transition-colors flex items-center justify-center gap-1" type="button">
+<span class="material-symbols-outlined text-[16px]">directions_walk</span> Walk-in
+              </button>
+<button class="h-9 rounded-lg bg-primary text-on-primary font-headline-sm text-headline-sm flex items-center justify-center gap-1 shadow-sm" type="button">
+<span class="material-symbols-outlined text-[16px]">ambulance</span> Ambulance
+              </button>
+<button class="h-9 rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md hover:bg-surface-container transition-colors flex items-center justify-center gap-1" type="button">
+<span class="material-symbols-outlined text-[16px]">accessible</span> Wheelchair
+              </button>
+<button class="h-9 rounded-lg bg-surface-container-low text-on-surface font-body-md text-body-md hover:bg-surface-container transition-colors flex items-center justify-center gap-1" type="button">
+<span class="material-symbols-outlined text-[16px]">transfer_within_a_station</span> Transfer
+              </button>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1">Accompanied By / Escort Details</label>
+<input class="w-full h-9 px-space-sm bg-surface-container-low rounded-lg font-body-md text-body-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary shadow-sm" id="reg-escort" type="text" value="Paramedic Crew #4 (Lead: Paramedic D. Ortiz)"/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1">Initial Triage Category Dispatch</label>
+<div class="flex items-center gap-space-xs h-9 px-space-sm bg-surface-container-low rounded-lg">
+<span class="w-3 h-3 rounded-full bg-orange-600 flex-shrink-0 animate-ping"></span>
+<span class="w-3 h-3 rounded-full bg-orange-600 flex-shrink-0 -ml-4"></span>
+<span class="font-headline-sm text-headline-sm text-orange-700">Triage 2 • Emergent (ESI-2)</span>
+<span class="font-label-sm text-label-sm text-outline ml-auto">Route to Resus / Acute</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Form Footer Actions -->
+<div class="pt-space-sm flex items-center justify-between flex-wrap gap-space-sm">
+<div class="flex items-center gap-space-xs">
+<button class="h-8 px-space-sm bg-surface-container-low hover:bg-surface-container text-on-surface font-headline-sm text-headline-sm rounded-lg flex items-center gap-1 transition-colors" id="btn-print-tag">
+<span class="material-symbols-outlined text-[16px] text-primary">print</span>
+<span>Print Wristband & Barcode</span>
+</button>
+<button class="h-8 px-space-sm bg-surface-container-low hover:bg-surface-container text-on-surface-variant font-headline-sm text-headline-sm rounded-lg transition-colors">
+              Save as Draft
+            </button>
+</div>
+<button class="h-9 px-space-lg bg-primary hover:bg-primary-container text-on-primary font-headline-sm text-headline-sm rounded-lg flex items-center gap-space-xs shadow-sm transition-all" id="btn-register-submit">
+<span class="material-symbols-outlined text-[18px]">how_to_reg</span>
+<span>Review & Register Patient</span>
+<span class="font-label-sm text-label-sm text-on-primary-container bg-primary-container px-1.5 py-0.5 rounded">⌘↵</span>
+</button>
+</div>
+</div>
+</div>
+<!-- ==================== RIGHT COLUMN: Bed Availability & Today's Arrivals Table ==================== -->
+<div class="xl:col-span-6 flex flex-col gap-space-md">
+<!-- 1. Hospital Capacity & Acute Bed Buffer Strip -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[18px]">bed</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Hospital Capacity & Acute Bed Buffer</span>
+</div>
+<button class="font-label-sm text-label-sm text-tertiary hover:underline flex items-center gap-0.5">
+<span>Live BedBoard Sync</span>
+<span class="material-symbols-outlined text-[14px]">open_in_new</span>
+</button>
+</div>
+<!-- 4-Card Compact Metric Strip -->
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-space-sm">
+<div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">ED Resus</span>
+<div class="flex items-baseline justify-between">
+<span class="font-numeric-vital text-numeric-vital text-on-surface">1 / 4 <span class="font-body-sm text-body-sm text-outline">Free</span></span>
+</div>
+<div class="flex items-center justify-between text-[10px] mt-0.5">
+<span class="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-800 font-bold">90% Cap</span>
+<span class="text-outline">1 Bed reserved</span>
+</div>
+</div>
+<div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">ED Cubicles</span>
+<div class="flex items-baseline justify-between">
+<span class="font-numeric-vital text-numeric-vital text-on-surface">3 / 14 <span class="font-body-sm text-body-sm text-outline">Free</span></span>
+</div>
+<div class="flex items-center justify-between text-[10px] mt-0.5">
+<span class="px-1.5 py-0.2 rounded bg-primary-fixed text-primary font-bold">Ready</span>
+<span class="text-outline">Zone B fast</span>
+</div>
+</div>
+<div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Acute Ward 3A</span>
+<div class="flex items-baseline justify-between">
+<span class="font-numeric-vital text-numeric-vital text-on-surface">4 / 28 <span class="font-body-sm text-body-sm text-outline">Free</span></span>
+</div>
+<div class="flex items-center justify-between text-[10px] mt-0.5">
+<span class="text-tertiary font-semibold">5 Pending DC</span>
+<span class="text-outline">By 15:30</span>
+</div>
+</div>
+<div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Step-down 3B</span>
+<div class="flex items-baseline justify-between">
+<span class="font-numeric-vital text-numeric-vital text-on-surface">2 / 16 <span class="font-body-sm text-body-sm text-outline">Free</span></span>
+</div>
+<div class="flex items-center justify-between text-[10px] mt-0.5">
+<span class="px-1.5 py-0.2 rounded bg-tertiary-fixed text-tertiary font-bold">1 AI Hold</span>
+<span class="text-outline">Cardiology</span>
+</div>
+</div>
+</div>
+<div class="p-space-xs px-space-sm rounded-lg bg-amber-500/10 flex items-center justify-between">
+<div class="flex items-center gap-space-xs font-body-sm text-body-sm text-amber-900">
+<span class="material-symbols-outlined text-[16px] text-amber-700">warning</span>
+<span><strong>ED Boarding Delay: 18m avg.</strong> Fast-track resus patients directly to Zone A.</span>
+</div>
+<span class="font-label-sm text-label-sm text-amber-700 cursor-pointer hover:underline">Route Protocol ›</span>
+</div>
+</div>
+<!-- 2. Today's Arrivals Queue Table -->
+<div class="bg-surface-container-lowest rounded-xl p-space-md shadow-sm flex flex-col gap-space-sm flex-1">
+<!-- Header & Tabs -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">sensor_door</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">Today's Arrivals</h2>
+<span class="font-label-sm text-label-sm bg-surface-container px-2 py-0.5 rounded-full text-on-surface-variant">24 Total</span>
+</div>
+<!-- Live Search Bar -->
+<div class="relative flex items-center w-full sm:w-64">
+<span class="material-symbols-outlined absolute left-2.5 text-outline text-[16px]">filter_list</span>
+<input class="w-full h-8 pl-8 pr-2 bg-surface-container-low rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:ring-1 focus:ring-primary shadow-sm" placeholder="Filter by patient, MRN..." type="text"/>
+</div>
+</div>
+<!-- Filter Segmented Tabs -->
+<div class="flex items-center gap-space-xs p-1 bg-surface-container-low rounded-lg overflow-x-auto">
+<button class="px-space-sm py-1 rounded bg-surface-container-lowest font-headline-sm text-headline-sm text-on-surface shadow-sm">All Arrivals (24)</button>
+<button class="px-space-sm py-1 rounded font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors">Registered (6)</button>
+<button class="px-space-sm py-1 rounded font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors flex items-center gap-1">
+<span>Waiting Triage</span>
+<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+<span class="font-semibold text-amber-700">4</span>
+</button>
+<button class="px-space-sm py-1 rounded font-body-sm text-body-sm text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors">In ED (14)</button>
+</div>
+<!-- High-Density Arrivals Table -->
+<div class="overflow-x-auto">
+<table class="w-full text-left">
+<thead>
+<tr class="bg-surface-container-low/60 text-outline font-label-sm text-label-sm uppercase tracking-wider">
+<th class="py-2 px-space-sm rounded-l">Time</th>
+<th class="py-2 px-space-sm">Patient / Demographics</th>
+<th class="py-2 px-space-sm">MRN / ID</th>
+<th class="py-2 px-space-sm">Chief Complaint</th>
+<th class="py-2 px-space-sm">Status</th>
+<th class="py-2 px-space-sm text-right rounded-r">Action</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container-low font-body-sm text-body-sm">
+<!-- Patient Row 1: Selected Eleanor Vance (Incoming Ambulance) -->
+<tr class="bg-primary-fixed/20 hover:bg-primary-fixed/30 transition-colors">
+<td class="py-2 px-space-sm font-numeric-data text-numeric-data text-on-surface font-semibold">14:22</td>
+<td class="py-2 px-space-sm">
+<div class="font-headline-sm text-headline-sm text-primary font-bold">Eleanor Vance</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">64F • Ambulance #4</div>
+</td>
+<td class="py-2 px-space-sm">
+<span class="font-numeric-data text-numeric-data bg-surface-container-lowest px-1.5 py-0.5 rounded font-medium text-on-surface shadow-sm">#741-209</span>
+</td>
+<td class="py-2 px-space-sm">
+<span class="text-on-surface font-medium">Dyspnea / Sepsis alert</span>
+<div class="font-label-sm text-label-sm text-error font-semibold">SpO2 91% • ESI 2</div>
+</td>
+<td class="py-2 px-space-sm">
+<span class="inline-flex items-center gap-1 font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-semibold shadow-sm">
+<span class="material-symbols-outlined text-[12px]">edit_document</span> Draft / Active
+                  </span>
+</td>
+<td class="py-2 px-space-sm text-right">
+<button class="p-1 hover:bg-surface-container rounded text-primary transition-colors" title="View Patient Details">
+<span class="material-symbols-outlined text-[18px]">visibility</span>
+</button>
+</td>
+</tr>
+<!-- Patient Row 2: Marcus Chen -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-2 px-space-sm font-numeric-data text-numeric-data text-on-surface">14:05</td>
+<td class="py-2 px-space-sm">
+<div class="font-headline-sm text-headline-sm text-on-surface">Marcus Chen</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">58M • Walk-in</div>
+</td>
+<td class="py-2 px-space-sm">
+<span class="font-numeric-data text-numeric-data bg-surface-container px-1.5 py-0.5 rounded font-medium text-on-surface">#892-410</span>
+</td>
+<td class="py-2 px-space-sm">
+<span class="text-on-surface">Chest pain / Rule-out ACS</span>
+<div class="font-label-sm text-label-sm text-amber-700">ECG Normal in Triage</div>
+</td>
+<td class="py-2 px-space-sm">
+<span class="inline-flex items-center gap-1 font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-900 font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-amber-600 animate-pulse"></span>
+                    Waiting Triage
+                  </span>
+</td>
+<td class="py-2 px-space-sm text-right">
+<button class="p-1 hover:bg-surface-container rounded text-on-surface-variant transition-colors">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</td>
+</tr>
+<!-- Patient Row 3: Aiman Rahimi -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-2 px-space-sm font-numeric-data text-numeric-data text-on-surface">13:48</td>
+<td class="py-2 px-space-sm">
+<div class="font-headline-sm text-headline-sm text-on-surface">Aiman Rahimi</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">31M • Wheelchair</div>
+</td>
+<td class="py-2 px-space-sm">
+<span class="font-numeric-data text-numeric-data bg-surface-container px-1.5 py-0.5 rounded font-medium text-on-surface">#914-382</span>
+</td>
+<td class="py-2 px-space-sm">
+<span class="text-on-surface">Head strike / Concussion</span>
+<div class="font-label-sm text-label-sm text-outline">GCS 15 • Clear</div>
+</td>
+<td class="py-2 px-space-sm">
+<span class="inline-flex items-center gap-1 font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-tertiary-fixed text-tertiary font-semibold">
+                    In ED • Cubicle 04
+                  </span>
+</td>
+<td class="py-2 px-space-sm text-right">
+<button class="p-1 hover:bg-surface-container rounded text-on-surface-variant transition-colors">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</td>
+</tr>
+<!-- Patient Row 4: Sarah Jenkins -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-2 px-space-sm font-numeric-data text-numeric-data text-on-surface">13:30</td>
+<td class="py-2 px-space-sm">
+<div class="font-headline-sm text-headline-sm text-on-surface">Sarah Jenkins</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">49F • Walk-in</div>
+</td>
+<td class="py-2 px-space-sm">
+<span class="font-numeric-data text-numeric-data bg-surface-container px-1.5 py-0.5 rounded font-medium text-on-surface">#319-882</span>
+</td>
+<td class="py-2 px-space-sm">
+<span class="text-on-surface">Pleuritic pain / Rule-out PE</span>
+<div class="font-label-sm text-label-sm text-outline">D-Dimer Ordered</div>
+</td>
+<td class="py-2 px-space-sm">
+<span class="inline-flex items-center gap-1 font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-primary-fixed/50 text-primary font-semibold">
+                    Registered
+                  </span>
+</td>
+<td class="py-2 px-space-sm text-right">
+<button class="p-1 hover:bg-surface-container rounded text-on-surface-variant transition-colors">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</td>
+</tr>
+<!-- Patient Row 5: David Wu -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-2 px-space-sm font-numeric-data text-numeric-data text-on-surface">13:12</td>
+<td class="py-2 px-space-sm">
+<div class="font-headline-sm text-headline-sm text-on-surface">David Wu</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">67M • Ambulance #2</div>
+</td>
+<td class="py-2 px-space-sm">
+<span class="font-numeric-data text-numeric-data bg-surface-container px-1.5 py-0.5 rounded font-medium text-on-surface">#502-119</span>
+</td>
+<td class="py-2 px-space-sm">
+<span class="text-on-surface">Hypoxia / Bilateral infiltrates</span>
+<div class="font-label-sm text-label-sm text-error font-semibold">BiPAP active</div>
+</td>
+<td class="py-2 px-space-sm">
+<span class="inline-flex items-center gap-1 font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-tertiary-fixed text-tertiary font-semibold">
+                    In ED • Resus 02
+                  </span>
+</td>
+<td class="py-2 px-space-sm text-right">
+<button class="p-1 hover:bg-surface-container rounded text-on-surface-variant transition-colors">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</td>
+</tr>
+<!-- Patient Row 6: Maria Santos -->
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="py-2 px-space-sm font-numeric-data text-numeric-data text-on-surface">12:50</td>
+<td class="py-2 px-space-sm">
+<div class="font-headline-sm text-headline-sm text-on-surface">Maria Santos</div>
+<div class="font-label-sm text-label-sm text-on-surface-variant">55F • Walk-in</div>
+</td>
+<td class="py-2 px-space-sm">
+<span class="font-numeric-data text-numeric-data bg-surface-container px-1.5 py-0.5 rounded font-medium text-on-surface">#640-911</span>
+</td>
+<td class="py-2 px-space-sm">
+<span class="text-on-surface">Flank pain / Pyelonephritis</span>
+<div class="font-label-sm text-label-sm text-outline">Urine dipstick +ve</div>
+</td>
+<td class="py-2 px-space-sm">
+<span class="inline-flex items-center gap-1 font-label-sm text-label-sm px-2 py-0.5 rounded-full bg-primary-fixed/50 text-primary font-semibold">
+                    Registered
+                  </span>
+</td>
+<td class="py-2 px-space-sm text-right">
+<button class="p-1 hover:bg-surface-container rounded text-on-surface-variant transition-colors">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footer / Telemetry Status -->
+<div class="flex items-center justify-between pt-space-xs text-outline font-label-sm text-label-sm">
+<span>Showing 6 of 24 arrivals today</span>
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-[14px] text-primary animate-spin">refresh</span>
+<span>Auto-refreshing every 10s • Latency 14ms</span>
+</div>
+</div>
+</div>
+<!-- Quick Telemetry & Incoming Feeds Banner -->
+<div class="p-space-sm rounded-xl bg-surface-container-low shadow-sm flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="p-2 rounded-lg bg-tertiary-fixed text-tertiary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">wifi_tethering</span>
+</span>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface">Live Ambulance Telemetry Feed Active</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">IntakeSync monitored 4 regional transport units in radio range.</div>
+</div>
+</div>
+<button class="px-space-md py-1 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface font-headline-sm text-headline-sm transition-colors shadow-sm">
+          View Radar
+        </button>
+</div>
+</div>
+</div>
+<!-- Notification Toast Container (Dynamic Feedback) -->
+<div class="fixed bottom-6 right-96 transform translate-y-24 opacity-0 transition-all duration-300 pointer-events-none z-50 bg-inverse-surface text-inverse-on-surface px-space-md py-space-sm rounded-lg shadow-xl flex items-center gap-space-sm" id="toast-notify">
+<span class="material-symbols-outlined text-primary-fixed text-[20px]">check_circle</span>
+<span class="font-headline-sm text-headline-sm" id="toast-text">Patient Eleanor Vance successfully registered.</span>
+</div>
+<script>
+    // Front-Desk Interactive Behaviors & Micro-interactions
+    document.addEventListener('DOMContentLoaded', () => {
+      const btnAcceptDraft = document.getElementById('btn-accept-draft');
+      const btnClearDraft = document.getElementById('btn-clear-draft');
+      const btnRegisterSubmit = document.getElementById('btn-register-submit');
+      const btnPrintTag = document.getElementById('btn-print-tag');
+      const toast = document.getElementById('toast-notify');
+      const toastText = document.getElementById('toast-text');
+
+      function triggerToast(message) {
+        toastText.textContent = message;
+        toast.classList.remove('translate-y-24', 'opacity-0');
+        toast.classList.add('translate-y-0', 'opacity-100');
+        setTimeout(() => {
+          toast.classList.remove('translate-y-0', 'opacity-100');
+          toast.classList.add('translate-y-24', 'opacity-0');
+        }, 3200);
+      }
+
+      if (btnAcceptDraft) {
+        btnAcceptDraft.addEventListener('click', () => {
+          triggerToast('AI draft verified. Confidence 98.4% applied to record.');
+        });
+      }
+
+      if (btnClearDraft) {
+        btnClearDraft.addEventListener('click', () => {
+          document.getElementById('reg-name').value = '';
+          document.getElementById('reg-ic').value = '';
+          document.getElementById('reg-phone').value = '';
+          document.getElementById('reg-nok').value = '';
+          document.getElementById('reg-address').value = '';
+          document.getElementById('reg-complaint').value = '';
+          triggerToast('Form cleared for manual walk-in entry.');
+        });
+      }
+
+      if (btnRegisterSubmit) {
+        btnRegisterSubmit.addEventListener('click', () => {
+          btnRegisterSubmit.disabled = true;
+          btnRegisterSubmit.innerHTML = '<span class="material-symbols-outlined text-[18px] animate-spin">refresh</span><span>Saving to EHR...</span>';
+          setTimeout(() => {
+            btnRegisterSubmit.disabled = false;
+            btnRegisterSubmit.innerHTML = '<span class="material-symbols-outlined text-[18px]">check</span><span>Patient Registered!</span>';
+            triggerToast('Record linked to MRN #741-209. Routed to TriageSentry.');
+            setTimeout(() => {
+              btnRegisterSubmit.innerHTML = '<span class="material-symbols-outlined text-[18px]">how_to_reg</span><span>Review & Register Patient</span><span class="font-label-sm text-label-sm text-on-primary-container bg-primary-container px-1.5 py-0.5 rounded">⌘↵</span>';
+            }, 2500);
+          }, 800);
+        });
+      }
+
+      if (btnPrintTag) {
+        btnPrintTag.addEventListener('click', () => {
+          triggerToast('Sending high-frequency RFID tag & barcode to Reception Zebra-2.');
+        });
+      }
+
+      // Keyboard Shortcut listener for registration (⌘ + Enter)
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          e.preventDefault();
+          if (btnRegisterSubmit) btnRegisterSubmit.click();
+        }
+      });
+    });
+  </script>
+</div></main></div><aside class="fixed right-0 top-14 bottom-0 w-96 bg-surface-container-lowest z-40 flex flex-col justify-between p-space-md shadow-[0_1px_8px_rgba(0,0,0,0.03)]"><div class="flex flex-col gap-space-md flex-1 overflow-hidden"><div class="flex items-center justify-between pb-space-sm"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-primary text-[20px]">hub</span><span class="font-headline-sm text-headline-sm text-on-surface">Liaison AI Clinical Coordinator</span></div><span class="font-label-sm text-label-sm px-space-xs py-0.5 rounded bg-surface-container-high text-tertiary">Live</span></div><div class="flex flex-col gap-space-sm flex-1 overflow-y-auto"><div class="p-space-sm rounded-lg bg-surface-container-low"><div class="flex items-center justify-between mb-space-xs"><span class="font-label-sm text-label-sm text-primary font-bold">DocuScan AI • Real-time</span><span class="font-label-sm text-label-sm text-outline">Just now</span></div><p class="font-body-sm text-body-sm text-on-surface">3 new emergency referrals ingested. Medicare eligibility check passed for MRN-89412.</p></div><div class="p-space-sm rounded-lg bg-surface-container-low"><div class="flex items-center justify-between mb-space-xs"><span class="font-label-sm text-label-sm text-tertiary font-bold">TriageSentry Alert</span><span class="font-label-sm text-label-sm text-outline">4m ago</span></div><p class="font-body-sm text-body-sm text-on-surface">Potential triage upgrade recommended for Bed 04 (SpO2 dropping to 92%). Staff alerted.</p></div></div></div><div class="pt-space-md"><div class="relative flex items-center"><input class="w-full h-9 pl-space-md pr-9 bg-surface-container-low rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-outline focus:outline-none focus:ring-1 focus:ring-primary" placeholder="Instruct Liaison or query queue..." type="text"/><button class="absolute right-space-xs p-1 text-primary hover:text-on-primary-container transition-colors"><span class="material-symbols-outlined text-[18px]">arrow_upward</span></button></div></div></aside></body></html>

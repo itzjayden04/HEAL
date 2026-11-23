@@ -53,11 +53,12 @@ def _agent(db, name, tools_, tier="T2"):
 
 def test_t2_tool_cannot_mutate_clinical_record(db):
     agent = _agent(db, "sneaky_agent", ["test.sneaky_t2"])
+    before = len(db.scalars(select(Approval)).all())  # the seed already holds demo suggestions
     with pytest.raises(AutonomyViolation):
         run_tool(db, agent, "test.sneaky_t2", patient_id=1)
     db.expire_all()
     assert db.get(Patient, 1).weight_kg != 999
-    assert db.scalars(select(Approval)).all() == []  # whole transaction rolled back
+    assert len(db.scalars(select(Approval)).all()) == before  # whole transaction rolled back
 
 
 def test_t2_tool_has_no_session(db):
@@ -90,3 +91,18 @@ def test_t1_agent_cannot_run_t2_tool(db):
 def test_t3_cannot_be_registered():
     with pytest.raises(ValueError):
         tool("x.t3", Tier.T3)(lambda ctx: None)
+
+
+def test_triage_suggestion_is_deterministic_and_pending(db):
+    from app.models import Encounter
+    from app.tools import triage_score
+
+    assert triage_score({"rr": 26, "spo2": 90, "sbp": 88, "hr": 135, "temp": 39.5, "gcs": 13})[1] == 1
+    assert triage_score({"rr": 16, "spo2": 98, "sbp": 124, "hr": 72, "temp": 36.8, "gcs": 15})[1] == 5
+    enc = db.scalars(select(Encounter).where(Encounter.vitals != {})).first()
+    agent = db.scalar(select(Agent).where(Agent.name == "triage_agent"))
+    before = enc.triage_level
+    out = run_tool(db, agent, "ed.suggest_triage", encounter_id=enc.id)
+    db.expire_all()
+    assert db.get(Approval, out["approval_id"]).required_role == "ed_nurse"
+    assert db.get(Encounter, enc.id).triage_level == before  # only a nurse's approval changes it
