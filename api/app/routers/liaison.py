@@ -60,6 +60,8 @@ BRANCHES = [
     ("triage", "Triage", "monitor_heart"),
     ("imaging", "Imaging", "radiology"),
     ("medication", "Medication", "medication"),
+    ("orders", "Tests and blood", "science"),
+    ("notes", "Notes and documents", "description"),
     ("tasks", "Tasks and hand-offs", "checklist"),
     ("liaison", "Liaison requests", "hub"),
 ]
@@ -87,21 +89,29 @@ def case_folder(encounter_id: int, db: Session = Depends(get_db)):
                                  "detail": ", ".join(f"{k.upper()} {v}" for k, v in enc.vitals.items()),
                                  "status": "done", "tier": "T1", "at": enc.updated_at})
 
-    branch_for = {"triage_level": "triage", "imaging_order": "imaging", "medication_order": "medication"}
+    branch_for = {"triage_level": "triage", "imaging_order": "imaging", "medication_order": "medication",
+                  "report_draft": "imaging", "bed_assignment": "intake", "lab_order": "orders", "blood_request": "orders"}
     for a in db.scalars(select(Approval).where(Approval.encounter_id == enc.id).order_by(Approval.created_at)):
         pl = a.payload or {}
         title = {"triage_level": f"Triage level {pl.get('level')}", "imaging_order": pl.get("study") or "Imaging",
-                 "medication_order": f"{pl.get('drug')} {pl.get('dose') or ''} {pl.get('unit') or ''}".strip()}.get(a.action, a.action)
+                 "medication_order": f"{pl.get('drug')} {pl.get('dose') or ''} {pl.get('unit') or ''}".strip(),
+                 "report_draft": f"Report draft: {pl.get('study')}", "bed_assignment": f"Bed {pl.get('bed')} ({pl.get('ward')})",
+                 }.get(a.action) or pl.get("title") or a.action.replace("_", " ").capitalize()
         status = a.status
         if a.action == "medication_order" and pl.get("verified_by"):
             status = "verified"
         if a.action == "imaging_order" and pl.get("report"):
             status = "reported"
-        leaves[branch_for.get(a.action, "tasks")].append({
+        leaves[branch_for.get(a.action, "notes" if pl.get("kit") else "tasks")].append({
             "kind": "approval", "id": f"apr-{a.id}", "ref": a.id, "title": title, "detail": a.rationale,
             "status": status, "tier": "T2", "by": a.decided_by or a.requested_by_agent, "at": a.decided_at or a.created_at,
             "flag": bool(pl.get("contraindicated")),
         })
+    from app.models import ClinicalNote
+
+    for n in db.scalars(select(ClinicalNote).where(ClinicalNote.encounter_id == enc.id).order_by(ClinicalNote.created_at)):
+        leaves["notes"].append({"kind": "note", "id": f"note-{n.id}", "ref": n.id, "title": n.title, "detail": n.body[:160],
+                                "status": n.status, "tier": "T1", "by": n.signed_by or n.drafted_by_agent, "at": n.signed_at or n.created_at})
     for t in db.scalars(select(Task).where(Task.encounter_id == enc.id).order_by(Task.id)):
         leaves["tasks"].append({"kind": "task", "id": f"task-{t.id}", "ref": t.id, "title": t.title,
                                 "detail": (t.assigned_role or t.assigned_agent or "").replace("_", " "),

@@ -4,7 +4,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import audit
-from app.auth import check_password, current_user, end_session, hash_password, require_admin, start_session
+from app.auth import (check_password, current_role, current_user, end_session, hash_password, require_admin,
+                      session_of, start_session, work_types_of)
 from app.db import get_db
 from app.models import RoleManifest, User
 
@@ -14,6 +15,11 @@ router = APIRouter(tags=["auth"])
 class LoginIn(BaseModel):
     username: str
     password: str
+    work_type: str | None = None
+
+
+class WorkTypeIn(BaseModel):
+    work_type: str
 
 
 class UserIn(BaseModel):
@@ -21,6 +27,7 @@ class UserIn(BaseModel):
     display_name: str = Field(min_length=2, max_length=120)
     title: str | None = None
     role: str
+    work_types: list[str] = []
     password: str = Field(min_length=6, max_length=128)
 
 
@@ -28,6 +35,7 @@ class UserPatch(BaseModel):
     display_name: str | None = None
     title: str | None = None
     role: str | None = None
+    work_types: list[str] | None = None
     active: bool | None = None
     password: str | None = Field(default=None, min_length=5, max_length=128)
 
@@ -37,9 +45,20 @@ class PasswordIn(BaseModel):
     new: str = Field(min_length=6, max_length=128)
 
 
-def out(u: User) -> dict:
-    return {"id": u.id, "username": u.username, "display_name": u.display_name, "title": u.title, "role": u.role,
-            "active": u.active, "last_login_at": u.last_login_at}
+def out(u: User, db: Session | None = None) -> dict:
+    d = {"id": u.id, "username": u.username, "display_name": u.display_name, "title": u.title, "role": u.role,
+         "work_types": list(dict.fromkeys([u.role, *(u.work_types or [])])), "active": u.active, "last_login_at": u.last_login_at}
+    if db is not None:
+        d["allowed_work_types"] = work_types_of(db, u)
+    return d
+
+
+def _work_type_label(db: Session, role: str) -> dict:
+    m = db.scalar(select(RoleManifest).where(RoleManifest.role == role))
+    return {"role": role, "display_name": m.display_name if m else role.replace("_", " ").title(),
+            "department": m.department if m else "admin", "summary": (m.manifest or {}).get("summary") if m else None,
+            "group": (m.manifest or {}).get("group") if m else "Administration",
+            "icon": (m.manifest or {}).get("icon") if m else "person", "color": m.color if m else "slate"}
 
 
 @router.post("/auth/login")
@@ -47,10 +66,30 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
     u = db.scalar(select(User).where(func.lower(User.username) == body.username.strip().lower()))
     if u is None or not u.active or not check_password(body.password, u.password_hash):
         raise HTTPException(401, "Wrong username or password")
-    token = start_session(db, u)
-    audit.record(db, actor=u.display_name, actor_type="human", role=u.role, action="user.signed_in", entity="user", entity_id=u.id)
+    allowed = work_types_of(db, u)
+    if body.work_type and body.work_type not in allowed:
+        raise HTTPException(403, "You don't have that work type. Ask an administrator to add it.")
+    role = body.work_type or (allowed[0] if len(allowed) == 1 else None)
+    token = start_session(db, u, role)
+    audit.record(db, actor=u.display_name, actor_type="human", role=role, action="user.signed_in", entity="user",
+                 entity_id=u.id, details={"work_type": role})
     db.commit()
-    return {"token": token, "user": out(u)}
+    return {"token": token, "user": out(u, db), "work_type": role,
+            "work_types": [_work_type_label(db, r) for r in allowed]}
+
+
+@router.post("/auth/work-type")
+def choose_work_type(body: WorkTypeIn, authorization: str | None = Header(None), user: User = Depends(current_user),
+                     db: Session = Depends(get_db)):
+    """Pick (or switch) the work type for this session. Your agent and workspace follow it."""
+    if body.work_type not in work_types_of(db, user):
+        raise HTTPException(403, "You don't have that work type")
+    s = session_of(db, authorization)
+    s.role = body.work_type
+    audit.record(db, actor=user.display_name, actor_type="human", role=body.work_type, action="user.work_type",
+                 entity="user", entity_id=user.id, details={"work_type": body.work_type})
+    db.commit()
+    return {"work_type": s.role}
 
 
 @router.post("/auth/logout", status_code=204)
@@ -60,8 +99,9 @@ def logout(authorization: str | None = Header(None), db: Session = Depends(get_d
 
 
 @router.get("/auth/me")
-def me(user: User = Depends(current_user)):
-    return out(user)
+def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return {**out(user, db), "work_type": current_role(),
+            "work_types": [_work_type_label(db, r) for r in work_types_of(db, user)]}
 
 
 @router.post("/auth/password", status_code=204)
@@ -83,13 +123,19 @@ def list_users(_: User = Depends(require_admin), db: Session = Depends(get_db)):
     return [out(u) for u in db.scalars(select(User).order_by(User.role, User.display_name))]
 
 
+@router.get("/work-types")
+def list_work_types(_: User = Depends(current_user), db: Session = Depends(get_db)):
+    return [_work_type_label(db, r) for r in db.scalars(select(RoleManifest.role).order_by(RoleManifest.id))]
+
+
 @router.post("/users", status_code=201)
 def create_user(body: UserIn, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
-    _check_role(db, body.role)
+    for r in [body.role, *body.work_types]:
+        _check_role(db, r)
     if db.scalar(select(User.id).where(func.lower(User.username) == body.username.lower())):
         raise HTTPException(409, "That username is taken")
     u = User(username=body.username, display_name=body.display_name.strip(), title=body.title, role=body.role,
-             password_hash=hash_password(body.password))
+             work_types=list(dict.fromkeys([body.role, *body.work_types])), password_hash=hash_password(body.password))
     db.add(u)
     db.flush()
     audit.record(db, actor=admin.display_name, actor_type="human", role="admin", action="user.created", entity="user",
@@ -103,14 +149,16 @@ def update_user(user_id: int, body: UserPatch, admin: User = Depends(require_adm
     u = db.get(User, user_id)
     if u is None:
         raise HTTPException(404, "No such user")
-    if body.role:
-        _check_role(db, body.role)
+    for r in [*([body.role] if body.role else []), *(body.work_types or [])]:
+        _check_role(db, r)
     if u.id == admin.id and (body.active is False or (body.role and body.role != "admin")):
         raise HTTPException(400, "You can't lock yourself out")
     for k in ("display_name", "title", "role", "active"):
         v = getattr(body, k)
         if v is not None:
             setattr(u, k, v)
+    if body.work_types is not None or body.role:
+        u.work_types = list(dict.fromkeys([u.role, *(body.work_types if body.work_types is not None else u.work_types or [])]))
     if body.password:
         u.password_hash = hash_password(body.password)
     audit.record(db, actor=admin.display_name, actor_type="human", role="admin", action="user.updated", entity="user",

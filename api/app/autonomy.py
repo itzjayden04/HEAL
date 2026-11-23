@@ -80,10 +80,11 @@ def tool(name: str, tier: Tier, approver_role: str | None = None):
 class ReadContext:
     """What T0 tools get. Reads only."""
 
-    def __init__(self, db: Session, agent: Agent, spec: ToolSpec):
+    def __init__(self, db: Session, agent: Agent, spec: ToolSpec, agent_for: str | None = None):
         self._db = db
         self.agent = agent
         self.spec = spec
+        self.agent_for = agent_for  # the person this agent is working for, from the session
 
     def get(self, model: type, ident: Any):
         return self._db.get(model, ident)
@@ -96,6 +97,17 @@ class ReadContext:
 
 class SuggestContext(ReadContext):
     """What T2 tools get: reads, plus `propose`. No session, no way to write clinical data."""
+
+    def approver(self) -> str:
+        """Who must sign. Doctor suggestions go to the doctor whose agent made them: a physician's dose
+        suggestion waits for that physician, not for the ED. Everything else goes to the named role."""
+        from app.auth import _role
+        from app.hospital import DOCTOR_ROLES
+
+        role = _role.get()
+        if self.spec.approver_role in DOCTOR_ROLES and role in DOCTOR_ROLES:
+            return role
+        return self.spec.approver_role
 
     def propose(
         self,
@@ -114,7 +126,7 @@ class SuggestContext(ReadContext):
             action=action,
             payload=payload,
             rationale=rationale,
-            required_role=self.spec.approver_role,
+            required_role=self.approver(),
             status="pending",
         )
         self._db.add(approval)
@@ -150,7 +162,10 @@ def run_tool(db: Session, agent: Agent, tool_name: str, **kwargs) -> Any:
         raise AutonomyViolation(f"Agent '{agent.name}' (max {agent.max_tier}) cannot run {spec.tier} tool '{tool_name}'.")
 
     ctx_cls = {Tier.T0.value: ReadContext, Tier.T1.value: WriteContext, Tier.T2.value: SuggestContext}[spec.tier]
-    ctx = ctx_cls(db, agent, spec)
+    from app.auth import _current  # the signed-in person, if any (tests and the seed run without one)
+
+    person = _current.get()
+    ctx = ctx_cls(db, agent, spec, person.display_name if person else None)
 
     previous = dict(db.info)
     db.info.update(write_allowlist=WRITE_ALLOWLIST[spec.tier], tier=spec.tier, tool=tool_name)
@@ -162,7 +177,8 @@ def run_tool(db: Session, agent: Agent, tool_name: str, **kwargs) -> Any:
             actor_type="agent",
             action=f"tool.{tool_name}",
             tier=spec.tier,
-            details={"args": {k: v for k, v in kwargs.items() if isinstance(v, (str, int, float, bool))}},
+            details={"args": {k: v for k, v in kwargs.items() if isinstance(v, (str, int, float, bool))},
+                     "for": ctx.agent_for},
         )
         db.commit()
         return result

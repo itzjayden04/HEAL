@@ -26,3 +26,12 @@ def init_db() -> None:
     from app import models  # noqa: F401  (registers tables on Base.metadata)
 
     Base.metadata.create_all(bind=engine)
+    # create_all never alters an existing table: add columns that arrived after the first deploy.
+    from sqlalchemy import text
+
+    with engine.begin() as c:
+        for stmt in (
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS work_types VARCHAR[] DEFAULT '{}'",
+            "ALTER TABLE auth_sessions ADD COLUMN IF NOT EXISTS role VARCHAR(32)",
+        ):
+            c.execute(text(stmt))

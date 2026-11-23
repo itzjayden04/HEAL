@@ -161,3 +161,192 @@ def suggest_triage(ctx, encounter_id: int) -> dict:
         encounter_id=encounter_id,
     )
     return {"approval_id": approval.id, "level": level, "score": score}
+
+
+# ---------- drafting helpers ----------
+def _patient_line(p: Patient) -> str:
+    age = (date.today() - p.date_of_birth).days // 365 if p.date_of_birth else "?"
+    allergies = ", ".join(p.allergies or []) or "none known"
+    return f"{p.full_name}, {age}{p.sex}, {p.mrn}. Weight {p.weight_kg or '?'} kg, eGFR {p.egfr or '?'}. Allergies: {allergies}."
+
+
+def _vitals_line(v: dict) -> str:
+    names = {"hr": "HR", "sbp": "SBP", "dbp": "DBP", "rr": "RR", "spo2": "SpO2", "temp": "Temp", "pain": "Pain", "gcs": "GCS"}
+    return ", ".join(f"{names.get(k, k)} {v[k]}" for k in names if v.get(k) is not None) or "not recorded"
+
+
+def _draft(system: str, facts: str, fallback: str, max_tokens: int = 500) -> str:
+    """The LLM only words the facts it is given. Offline, a plain template is used instead."""
+    text = get_llm().complete(system=system + " Use only the facts given. If a fact is missing write 'not documented'. "
+                              "No diagnosis or drug doses that are not in the facts.", user=facts, max_tokens=max_tokens)
+    return fallback if text.startswith("(Offline draft") else text.strip()
+
+
+def _note(ctx, encounter_id: int, kind: str, title: str, body: str) -> dict:
+    from app.models import ClinicalNote
+
+    n = ClinicalNote(encounter_id=encounter_id, kind=kind, title=title, body=body, drafted_by_agent=ctx.agent.name,
+                     requested_by=ctx.agent_for, status="draft")
+    ctx.db.add(n)
+    ctx.db.flush()
+    return {"note_id": n.id, "title": title, "body": body}
+
+
+def _enc(ctx, encounter_id: int) -> tuple[Encounter, Patient]:
+    enc = ctx.get(Encounter, encounter_id)
+    if enc is None:
+        raise ValueError(f"No visit {encounter_id}.")
+    return enc, ctx.get(Patient, enc.patient_id)
+
+
+# ---------- reception ----------
+@tool("reception.queue", Tier.T1)
+def queue_returning(ctx, patient_id: int, chief_complaint: str) -> dict:
+    """Open a new ED visit for a patient who is already on file."""
+    p = ctx.get(Patient, patient_id)
+    if p is None:
+        raise ValueError(f"No patient {patient_id}.")
+    open_visit = ctx.select(select(Encounter).where(Encounter.patient_id == p.id, Encounter.status != "discharged"))
+    if open_visit:
+        raise ValueError(f"{p.full_name} already has an open visit.")
+    enc = Encounter(patient_id=p.id, encounter_type="ED", department="ed", status="waiting", chief_complaint=chief_complaint.strip())
+    ctx.db.add(enc)
+    ctx.db.flush()
+    return {"encounter_id": enc.id, "patient_id": p.id}
+
+
+# ---------- ED ----------
+@tool("ed.triage_note", Tier.T1)
+def triage_note(ctx, encounter_id: int) -> dict:
+    enc, p = _enc(ctx, encounter_id)
+    score, level, reasons = triage_score(enc.vitals or {})
+    facts = (f"Patient: {_patient_line(p)}\nComplaint: {enc.chief_complaint}\nVitals: {_vitals_line(enc.vitals or {})}\n"
+             f"Early warning score {score}" + (f" ({'; '.join(reasons)})" if reasons else "") +
+             (f"; triage level {enc.triage_level} confirmed" if enc.triage_level else "; triage level not yet confirmed"))
+    fallback = f"TRIAGE NOTE\n{facts}\nPlan: for clinician review."
+    body = _draft("You are an ED triage nurse assistant. Write a short triage note (4-6 lines).", facts, fallback)
+    return _note(ctx, enc.id, "triage_note", f"Triage note: {p.full_name}", body)
+
+
+@tool("ed.scribe", Tier.T1)
+def scribe_note(ctx, encounter_id: int, dictation: str = "") -> dict:
+    """Turn the clinician's own words into a structured note (history, examination, assessment, plan)."""
+    enc, p = _enc(ctx, encounter_id)
+    facts = (f"Patient: {_patient_line(p)}\nComplaint: {enc.chief_complaint}\nVitals: {_vitals_line(enc.vitals or {})}\n"
+             f"Clinician dictation: {dictation or 'none'}")
+    fallback = (f"HISTORY: {enc.chief_complaint}. {dictation}\nEXAMINATION: vitals {_vitals_line(enc.vitals or {})}.\n"
+                "ASSESSMENT: not documented.\nPLAN: not documented.")
+    body = _draft("You are a clinical scribe. Write HISTORY, EXAMINATION, ASSESSMENT and PLAN headings from the "
+                  "dictation. Keep the clinician's words; never add findings.", facts, fallback, 700)
+    return _note(ctx, enc.id, "scribe_note", f"ED note: {p.full_name}", body)
+
+
+# ---------- radiology ----------
+@tool("radiology.draft_report", Tier.T2, approver_role="radiologist")
+def draft_report(ctx, imaging_approval_id: int, observations: str) -> dict:
+    """Structure the radiologist's own observations into findings and impression. The radiologist signs it."""
+    from app.models import Approval
+
+    order = ctx.get(Approval, imaging_approval_id)
+    if order is None or order.action != "imaging_order" or order.status != "approved":
+        raise ValueError("Pick an imaging order a physician has approved.")
+    if (order.payload or {}).get("report"):
+        raise ValueError("That study is already reported.")
+    study = order.payload.get("study")
+    facts = f"Study: {study}. Clinical question: {order.payload.get('reason')}. Radiologist's observations: {observations}"
+    text = _draft("You are a radiology reporting assistant. Return two sections, 'FINDINGS:' and 'IMPRESSION:', "
+                  "built only from the radiologist's observations.", facts,
+                  f"FINDINGS: {observations}\nIMPRESSION: see findings.")
+    findings, _, impression = text.partition("IMPRESSION:")
+    approval = ctx.propose(action="report_draft", payload={
+        "study": study, "imaging_approval_id": order.id,
+        "findings": findings.replace("FINDINGS:", "").strip(), "impression": impression.strip() or "See findings.",
+    }, rationale=f"Draft report for {study}, from your observations.", patient_id=order.patient_id, encounter_id=order.encounter_id)
+    return {"approval_id": approval.id}
+
+
+# ---------- pharmacy ----------
+@tool("pharmacy.verify_queue", Tier.T0)
+def verify_queue(ctx) -> list[dict]:
+    from app.models import Approval
+
+    rows = ctx.select(select(Approval).where(Approval.action == "medication_order", Approval.status == "approved"))
+    return [{"approval_id": a.id, "patient_id": a.patient_id, "drug": a.payload.get("drug"), "dose": a.payload.get("dose"),
+             "unit": a.payload.get("unit")} for a in rows if not a.payload.get("verified_by")]
+
+
+# ---------- ward ----------
+@tool("ward.handover", Tier.T1)
+def handover(ctx, encounter_id: int) -> dict:
+    enc, p = _enc(ctx, encounter_id)
+    open_tasks = ctx.db.scalars(select(Task).where(Task.encounter_id == enc.id, Task.status != "done")).all()
+    facts = (f"Patient: {_patient_line(p)}\nReason: {enc.chief_complaint}\nStatus: {enc.status}, triage {enc.triage_level or 'n/a'}\n"
+             f"Vitals: {_vitals_line(enc.vitals or {})}\nOpen tasks: {'; '.join(t.title for t in open_tasks) or 'none'}")
+    fallback = (f"S: {p.full_name}, {enc.chief_complaint}.\nB: {_patient_line(p)}\nA: vitals {_vitals_line(enc.vitals or {})}.\n"
+                f"R: {'; '.join(t.title for t in open_tasks) or 'no open tasks'}.")
+    body = _draft("You are a ward nurse assistant. Write an SBAR handover (Situation, Background, Assessment, "
+                  "Recommendation), one or two lines each.", facts, fallback)
+    return _note(ctx, enc.id, "handover", f"Handover: {p.full_name}", body)
+
+
+@tool("ward.suggest_bed", Tier.T2, approver_role="ward_nurse")
+def suggest_bed(ctx, encounter_id: int, ward: str | None = None) -> dict:
+    """Suggest a free bed. Isolation for infection risks, otherwise the requested ward. A nurse confirms."""
+    enc, p = _enc(ctx, encounter_id)
+    if enc.bed_id and enc.encounter_type == "inpatient":
+        raise ValueError(f"{p.full_name} already has a ward bed.")
+    text = (enc.chief_complaint or "").lower()
+    want = "isolation" if any(w in text for w in ("tb", "tuberculosis", "covid", "measles", "chickenpox", "isolation")) else None
+    stmt = select(Bed).where(Bed.status == "free", Bed.ward != "ED Cubicles")
+    if want:
+        stmt = stmt.where(Bed.bed_type == want)
+    elif ward:
+        stmt = stmt.where(Bed.ward == ward)
+    beds = ctx.select(stmt.order_by(Bed.ward, Bed.label))
+    if not beds:
+        raise ValueError("No matching free bed right now.")
+    b = beds[0]
+    why = "isolation needed for the presenting complaint" if want else f"first free bed in {b.ward}"
+    approval = ctx.propose(action="bed_assignment", payload={"bed_id": b.id, "bed": b.label, "ward": b.ward, "why": why},
+                           rationale=f"{b.label} in {b.ward}: {why}.", patient_id=p.id, encounter_id=enc.id)
+    return {"approval_id": approval.id, "bed": b.label, "ward": b.ward}
+
+
+@tool("discharge.summary", Tier.T1)
+def discharge_summary(ctx, encounter_id: int) -> dict:
+    from app.models import Approval
+
+    enc, p = _enc(ctx, encounter_id)
+    meds = ctx.select(select(Approval).where(Approval.encounter_id == enc.id, Approval.action == "medication_order",
+                                             Approval.status == "approved"))
+    scans = ctx.select(select(Approval).where(Approval.encounter_id == enc.id, Approval.action == "imaging_order"))
+    med_list = "; ".join(f"{m.payload.get('drug')} {m.payload.get('dose')} {m.payload.get('unit')}" for m in meds) or "none recorded"
+    scan_list = "; ".join(
+        f"{x.payload.get('study')} ({(x.payload.get('report') or {}).get('impression', x.status)})" for x in scans) or "none"
+    facts = f"Patient: {_patient_line(p)}\nPresented with: {enc.chief_complaint}\nMedicines given: {med_list}\nImaging: {scan_list}"
+    fallback = f"DISCHARGE SUMMARY\n{facts}\nFollow-up: not documented."
+    body = _draft("You are a discharge summary assistant. Write: reason for admission, what was done, medicines, "
+                  "results, follow-up. Plain language a GP can read.", facts, fallback, 700)
+    return _note(ctx, enc.id, "discharge_summary", f"Discharge summary: {p.full_name}", body)
+
+
+# ---------- liaison ----------
+@tool("liaison.route", Tier.T1)
+def route_handoff(ctx, title: str, to_department: str, to_role: str | None = None, encounter_id: int | None = None,
+                  after_task_id: int | None = None) -> dict:
+    """Hand work to another team. With after_task_id, it waits until that task is done."""
+    blocked = False
+    if after_task_id:
+        prev = ctx.get(Task, after_task_id)
+        if prev is None:
+            raise ValueError(f"No task {after_task_id}.")
+        blocked = prev.status != "done"
+    t = Task(title=title, department=to_department, encounter_id=encounter_id, assigned_role=to_role,
+             assigned_agent=ctx.agent.name, depends_on=[after_task_id] if after_task_id else [],
+             status="blocked" if blocked else "pending", tier=Tier.T1.value)
+    ctx.db.add(t)
+    ctx.db.flush()
+    return {"task_id": t.id, "status": t.status}
+
+
+from app import kit  # noqa: E402,F401  (registers the department tools built from app/hospital.py)

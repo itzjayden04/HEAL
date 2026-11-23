@@ -6,18 +6,20 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app import tools  # noqa: F401  (registers agent tools)
 from app.config import get_settings
-from app.db import init_db
-from app.auth import current_user, ensure_admin
+from app import hospital
+from app.db import SessionLocal, init_db
+from app.auth import at_work, ensure_admin
 from app.routers import auth, clinical, health, liaison, registry
 
 logging.basicConfig(level=logging.INFO)
-
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
     ensure_admin()
+    with SessionLocal() as db:  # bring work types, agents and tools in line with app/hospital.py
+        logging.getLogger("heal").info("Hospital catalogue synced: %s new", hospital.sync(db))
     yield
 
 
@@ -33,7 +35,7 @@ app.add_middleware(
 
 app.include_router(health.router)
 app.include_router(auth.router, prefix="/api")
-signed_in = [Depends(current_user)]
+signed_in = [Depends(at_work)]
 app.include_router(registry.router, prefix="/api", dependencies=signed_in)
 app.include_router(clinical.router, prefix="/api", dependencies=signed_in)
 app.include_router(liaison.router, prefix="/api", dependencies=signed_in)
