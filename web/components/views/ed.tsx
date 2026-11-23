@@ -186,9 +186,9 @@ export function EdBoard({ mine = false }: { mine?: boolean }) {
     <>
       <PageHeader eyebrow="Emergency department" title={mine ? "My patients" : "ED board"} subtitle="Live census, sorted by acuity then wait." />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="In department" value={ed.length} icon="groups" hint={`${ed.filter((e) => e.bed_id).length} in cubicles`} />
+        <Stat label="In department" value={ed.length} icon="groups" tone="info" ring={ed.length ? ed.filter((e) => e.bed_id).length / ed.length : 0} hint={`${ed.filter((e) => e.bed_id).length} in cubicles`} />
         <Stat label="Waiting for a bed" value={ed.filter((e) => e.status === "waiting").length} icon="chair" tone={ed.some((e) => e.status === "waiting") ? "warn" : undefined} />
-        <Stat label="Untriaged" value={ed.filter((e) => !e.triage_level).length} icon="monitor_heart" tone={ed.some((e) => !e.triage_level) ? "critical" : "ok"} />
+        <Stat label="Untriaged" value={ed.filter((e) => !e.triage_level).length} icon="monitor_heart" tone={ed.some((e) => !e.triage_level) ? "critical" : "ok"} ring={ed.length ? ed.filter((e) => e.triage_level).length / ed.length : 1} hint="Ring shows triaged" />
         <Stat label="Median wait" value={duration(median)} icon="schedule" hint={waits.length ? `Longest ${duration(waits.at(-1)!)}` : undefined} />
       </div>
       <Card bodyClass="">

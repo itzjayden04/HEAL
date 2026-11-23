@@ -45,7 +45,7 @@ export function Ward() {
       <PageHeader eyebrow="Inpatient" title={ward} subtitle="Acute medicine. Tap a bed to open the patient."
         actions={<Segmented value={ward} onChange={setWard} options={WARDS.map((w) => ({ id: w, label: w.replace("Ward ", "") }))} />} />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Occupancy" value={`${occupied.length}/${wardBeds.length}`} icon="bed" hint={`${Math.round((occupied.length / Math.max(1, wardBeds.length)) * 100)}% full`} />
+        <Stat label="Occupancy" value={`${occupied.length}/${wardBeds.length}`} icon="bed" ring={occupied.length / Math.max(1, wardBeds.length)} tone="info" hint={`${Math.round((occupied.length / Math.max(1, wardBeds.length)) * 100)}% full`} />
         <Stat label="Ready beds" value={wardBeds.filter((b) => b.status === "free").length} icon="check_circle" tone="ok" />
         <Stat label="NEWS 5 or more" value={scores.filter((s) => s >= 5).length} icon="emergency" tone={scores.some((s) => s >= 5) ? "critical" : "ok"} />
         <Stat label="Your open tasks" value={mine.length} icon="checklist" tone={mine.length ? "warn" : "ok"} />
@@ -233,7 +233,7 @@ function DischargePlan({ e }: { e: Encounter }) {
               state === "done" ? "border-ok-line bg-ok-bg/50" : state === "blocked" ? "border-dashed border-line-strong bg-canvas" : "border-primary-line bg-surface")}>
               <div className="flex items-center justify-between">
                 <span className={cx("grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold",
-                  state === "done" ? "bg-ok text-white" : state === "blocked" ? "bg-well text-faint" : "bg-primary text-white")}>
+                  state === "done" ? "bg-ok text-white" : state === "blocked" ? "bg-well text-faint" : "bg-primary text-on-primary")}>
                   {state === "done" ? <Icon name="check" size={14} /> : state === "blocked" ? <Icon name="lock" size={13} /> : i + 1}
                 </span>
                 <TierBadge tier={t.tier} short />

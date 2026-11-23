@@ -134,7 +134,7 @@ export function Formulary() {
 
   return (
     <>
-      <PageHeader eyebrow="Pharmacy" title="Formulary" subtitle="The rules every dose is calculated from. Demo values, not for clinical use." />
+      <PageHeader eyebrow="Pharmacy" title="Formulary" subtitle="The rules every dose is calculated from. Your pharmacy owns these values." />
       {error && <ErrorNote error={error} />}
       <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
         <Card bodyClass="">

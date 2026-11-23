@@ -1,4 +1,4 @@
-// Display-only details per role: the demo persona and an icon. Permissions live in the API manifests.
+// Display-only details per role: an icon and a blurb. Permissions live in the API manifests.
 export interface Persona { name: string; title: string; initials: string; icon: string; blurb: string }
 
 export const PERSONAS: Record<string, Persona> = {
@@ -14,7 +14,7 @@ export const PERSONAS: Record<string, Persona> = {
 };
 
 export const persona = (role: string | null): Persona =>
-  (role && PERSONAS[role]) || { name: "Demo user", title: "", initials: "DU", icon: "person", blurb: "" };
+  (role && PERSONAS[role]) || { name: "Staff", title: "", initials: "ST", icon: "person", blurb: "" };
 
 // Manifest icon names -> Material Symbols.
 const NAV_ICON: Record<string, string> = {

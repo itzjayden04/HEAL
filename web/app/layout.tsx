@@ -2,15 +2,19 @@ import type { Metadata } from "next";
 import "@fontsource-variable/inter";
 import "material-symbols/outlined.css";
 import "./globals.css";
+import { THEME_SCRIPT } from "@/lib/theme";
 
 export const metadata: Metadata = {
   title: "HEAL",
-  description: "Role-based, multi-agent hospital operating layer (demo, synthetic data)",
+  description: "Hospital coordination layer: every role sees its own workspace, agents route the paperwork.",
 };
+
+export const viewport = { themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#000000" }, { color: "#f2f2f7" }] };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
       <body className="font-sans">{children}</body>
     </html>
   );

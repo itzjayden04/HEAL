@@ -7,6 +7,7 @@ import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { Drug } from "@/lib/types";
 import { ApprovalCard, PatientBanner, VitalsGrid } from "../clinical";
+import { CaseFolder } from "./folder";
 import { Button, Card, cx, Empty, ErrorNote, Field, Icon, inputCls, KeyValue, StatusPill, TierBadge, TriagePill } from "../ui";
 
 export function PatientDetail() {
@@ -52,6 +53,7 @@ export function PatientDetail() {
         </div>
 
         <div className="space-y-5">
+          {enc && <CaseFolder encounterId={enc.id} />}
           {enc && <AskAgent patientId={p.id} encounterId={enc.id} />}
           <Card title="Tasks and hand-offs" icon="checklist" bodyClass="px-4 pb-3">
             {work.length === 0 && <p className="pt-1 text-muted">No open work for this visit.</p>}

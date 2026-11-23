@@ -114,7 +114,7 @@ export function RadiologyReport() {
           <div className="relative grid aspect-[4/3] place-items-center">
             <div className="h-[62%] aspect-[4/5] rounded-[48%] bg-[radial-gradient(ellipse_at_center,#4b5563_0%,#374151_40%,#1f2937_62%,#e5e7eb_64%,#9ca3af_67%,#0b0f14_70%)] opacity-80" />
             <span className="absolute bottom-3 left-4 font-mono text-[11px] text-slate-500">{a.payload.study} · W:80 L:40</span>
-            <span className="absolute top-3 right-4 font-mono text-[11px] text-slate-500">Synthetic preview · no real imaging</span>
+            <span className="absolute top-3 right-4 font-mono text-[11px] text-slate-500">Preview · connect PACS for real images</span>
           </div>
         </div>
 

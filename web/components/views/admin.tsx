@@ -10,8 +10,8 @@ import { Avatar, Card, cx, ErrorNote, Icon, PageHeader, Pill, Stat, Tabs, TierBa
 function Toggle({ on, onChange, disabled }: { on: boolean; onChange: () => void; disabled?: boolean }) {
   return (
     <button role="switch" aria-checked={on} disabled={disabled} onClick={onChange}
-      className={cx("relative h-5 w-9 rounded-full transition-colors", on ? "bg-primary" : "bg-line-strong")}>
-      <span className={cx("absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all", on ? "left-[18px]" : "left-0.5")} />
+      className={cx("relative h-6 w-10 rounded-full transition-colors", on ? "bg-sys-green" : "bg-line-strong")}>
+      <span className={cx("absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-all", on ? "left-[18px]" : "left-0.5")} />
     </button>
   );
 }
@@ -122,10 +122,10 @@ export function StubDepartment() {
   return (
     <div className="mx-auto max-w-4xl">
       <PageHeader eyebrow={`${DEPARTMENT_LABEL[manifest.department] ?? manifest.department} · MVP stub`} title={manifest.display_name} subtitle={m.summary} />
-      <div className="mb-6 flex items-start gap-3 rounded-xl border border-line bg-surface p-4">
+      <div className="mb-6 flex items-start gap-3 rounded-card bg-surface shadow-card p-4">
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-well text-muted"><Icon name="deployed_code" size={19} /></span>
         <div>
-          <p>Configured, not active in this demo</p>
+          <p>Configured, not switched on yet</p>
           <p className="mt-0.5 text-muted">
             This department exists only as a manifest. Adding it took no new screens: the shell, navigation and agents below come straight from config.
           </p>

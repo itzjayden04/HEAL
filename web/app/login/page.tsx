@@ -2,93 +2,84 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Logo } from "@/components/shell/Header";
-import { Avatar, cx, ErrorNote, Icon, Pill, Skeleton } from "@/components/ui";
-import { api } from "@/lib/api";
-import { PERSONAS } from "@/lib/roles";
-import { ROLE_KEY } from "@/lib/store";
-import type { ManifestSummary } from "@/lib/types";
-
-const STUBS = new Set(["lab_tech", "surgeon"]);
+import { cx, ErrorNote, Icon } from "@/components/ui";
+import { api, TOKEN_KEY, VIEW_AS_KEY } from "@/lib/api";
+import type { StaffUser } from "@/lib/types";
 
 export default function Login() {
   const router = useRouter();
-  const [roles, setRoles] = useState<ManifestSummary[] | null>(null);
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api<ManifestSummary[]>("/api/manifests").then(setRoles).catch((e) => setError(e.message));
-  }, []);
+    let token: string | null = null;
+    try { token = localStorage.getItem(TOKEN_KEY); } catch {}
+    if (token) api<StaffUser>("/api/auth/me").then(() => router.replace("/")).catch(() => {});
+  }, [router]);
 
-  function enter(role: string) {
-    try { localStorage.setItem(ROLE_KEY, role); } catch {}
-    router.push("/");
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setError(null);
+    try {
+      const r = await api<{ token: string; user: StaffUser }>("/api/auth/login", {
+        method: "POST", body: JSON.stringify({ username, password }),
+      });
+      try { localStorage.setItem(TOKEN_KEY, r.token); localStorage.removeItem(VIEW_AS_KEY); } catch {}
+      router.replace("/");
+    } catch (x) {
+      setError((x as Error).message);
+      setBusy(false);
+    }
   }
 
-  const live = roles?.filter((r) => !STUBS.has(r.role)) ?? [];
-  const stubs = roles?.filter((r) => STUBS.has(r.role)) ?? [];
-
+  const field = "h-12 w-full bg-transparent px-4 text-[15px] text-ink outline-none placeholder:text-faint";
   return (
-    <div className="min-h-dvh bg-[radial-gradient(1200px_600px_at_50%_-10%,#ccfbf1_0%,transparent_60%)]">
-      <header className="mx-auto flex max-w-5xl items-center justify-between px-6 py-6">
-        <Logo />
-        <Pill tone="neutral" icon="shield">Demo · synthetic data</Pill>
-      </header>
-
-      <main className="mx-auto max-w-5xl px-6 pt-10 pb-20">
-        <div className="mx-auto max-w-xl text-center">
-          <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.03em]">One layer for the whole hospital.</h1>
-          <p className="mt-3 text-[15px] text-muted">
-            Every role sees its own workspace. Agents draft and route the paperwork. Anything clinical waits for a human.
-          </p>
+    <div className="relative grid min-h-dvh place-items-center overflow-hidden bg-canvas px-4">
+      <div aria-hidden className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full opacity-60 blur-3xl"
+        style={{ background: "radial-gradient(closest-side, color-mix(in srgb, var(--c-primary) 35%, transparent), transparent), radial-gradient(closest-side at 80% 60%, color-mix(in srgb, var(--c-blue) 25%, transparent), transparent)" }} />
+      <main className="relative w-full max-w-[380px] animate-rise">
+        <div className="mb-8 flex flex-col items-center text-center">
+          <span className="grid h-16 w-16 place-items-center rounded-[18px] text-white shadow-float"
+            style={{ background: "linear-gradient(150deg, var(--c-mint), var(--c-primary) 55%, var(--c-blue))" }}>
+            <Icon name="ecg_heart" size={34} fill />
+          </span>
+          <h1 className="mt-5 text-[28px] font-bold tracking-[-0.03em]">Sign in to HEAL</h1>
+          <p className="mt-1 text-muted">One workspace for every team in the hospital.</p>
         </div>
 
-        <h2 className="mt-14 mb-3 text-label font-semibold uppercase text-faint">Sign in as</h2>
-        {error && <ErrorNote error={`${error}. Is the API running?`} />}
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {!roles && !error && [0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-[118px] rounded-xl" />)}
-          {live.map((r) => <RoleCard key={r.role} r={r} onClick={() => enter(r.role)} />)}
-        </div>
+        <form onSubmit={submit} className="space-y-4">
+          <div className="overflow-hidden rounded-card bg-surface shadow-card">
+            <label className="flex items-center border-b border-line">
+              <span className="sr-only">Username</span>
+              <Icon name="person" size={19} className="ml-4 text-faint" />
+              <input autoFocus autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)}
+                placeholder="Username" className={field} />
+            </label>
+            <label className="flex items-center">
+              <span className="sr-only">Password</span>
+              <Icon name="lock" size={19} className="ml-4 text-faint" />
+              <input type={show ? "text" : "password"} autoComplete="current-password" value={password}
+                onChange={(e) => setPassword(e.target.value)} placeholder="Password" className={field} />
+              <button type="button" onClick={() => setShow(!show)} aria-label={show ? "Hide password" : "Show password"} className="mr-3 grid h-8 w-8 place-items-center rounded-full text-faint hover:text-ink">
+                <Icon name={show ? "visibility_off" : "visibility"} size={18} />
+              </button>
+            </label>
+          </div>
+          {error && <ErrorNote error={error} />}
+          <button disabled={busy || !username || !password}
+            className={cx("press flex h-12 w-full items-center justify-center gap-2 rounded-card bg-primary text-[15px] font-semibold text-on-primary shadow-card transition-opacity disabled:opacity-40")}>
+            {busy ? <><Icon name="progress_activity" size={18} className="animate-spin" /> Signing in…</> : "Sign in"}
+          </button>
+        </form>
 
-        {stubs.length > 0 && (
-          <>
-            <h2 className="mt-10 mb-3 text-label font-semibold uppercase text-faint">More departments · configured from manifests</h2>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {stubs.map((r) => <RoleCard key={r.role} r={r} stub onClick={() => enter(r.role)} />)}
-            </div>
-          </>
-        )}
-
-        <p className="mt-12 flex items-center justify-center gap-1.5 text-[12px] text-faint">
-          <Icon name="lock" size={14} /> No passwords in the demo. Pick a role to see its workspace.
+        <p className="mt-8 flex items-center justify-center gap-1.5 text-[12px] text-faint">
+          <Icon name="shield_lock" size={14} /> Accounts are created by your administrator.
         </p>
+        <div className="mt-6 flex justify-center opacity-70"><Logo /></div>
       </main>
     </div>
-  );
-}
-
-function RoleCard({ r, onClick, stub = false }: { r: ManifestSummary; onClick: () => void; stub?: boolean }) {
-  const p = PERSONAS[r.role];
-  return (
-    <button
-      onClick={onClick}
-      className={cx(
-        "group animate-rise rounded-xl border border-line bg-surface p-4 text-left shadow-card transition-all hover:-translate-y-px hover:border-primary-line hover:shadow-float",
-        stub && "bg-surface/60",
-      )}
-    >
-      <div className="flex items-start justify-between">
-        <span className={cx("grid h-9 w-9 place-items-center rounded-lg", stub ? "bg-well text-muted" : "bg-primary-soft text-primary")}>
-          <Icon name={p?.icon ?? "person"} size={20} />
-        </span>
-        {stub ? <Pill>MVP stub</Pill> : <Icon name="arrow_forward" size={18} className="text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />}
-      </div>
-      <p className="mt-3 text-title font-semibold">{r.display_name}</p>
-      <p className="mt-0.5 line-clamp-1 text-[12.5px] text-muted">{p?.blurb}</p>
-      {p && (
-        <div className="mt-3 flex items-center gap-2 border-t border-line pt-3 text-[12px] text-muted">
-          <Avatar name={p.name} size={20} /> {p.name}
-        </div>
-      )}
-    </button>
   );
 }
