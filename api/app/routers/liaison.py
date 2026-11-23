@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.auth import actor
 from app.db import get_db
 from app.liaison import router as liaison
 from app.models import Approval, AuditLog, Bed, Encounter, LiaisonMessage, LiaisonRequest, LiaisonThread, Patient, Task
@@ -13,8 +14,7 @@ router = APIRouter(tags=["liaison"])
 
 
 class ThreadIn(BaseModel):
-    role: str
-    user_name: str
+    role: str | None = None  # administrators can chat from the workspace they are viewing
 
 
 class MessageIn(BaseModel):
@@ -33,7 +33,8 @@ def _thread(db: Session, t: LiaisonThread) -> dict:
 
 @router.post("/liaison/threads", status_code=201)
 def create_thread(body: ThreadIn, db: Session = Depends(get_db)):
-    return _thread(db, liaison.new_thread(db, body.role, body.user_name))
+    name, role = actor(body.role)
+    return _thread(db, liaison.new_thread(db, role, name))
 
 
 @router.get("/liaison/threads/{thread_id}")

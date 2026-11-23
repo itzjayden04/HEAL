@@ -71,8 +71,8 @@ class ApprovalOut(ORM):
 
 
 class DecisionIn(BaseModel):
-    decided_by: str
-    role: str
+    decided_by: str | None = None
+    role: str | None = None
     note: str | None = None
 
 
@@ -143,30 +143,30 @@ class RegisterIn(BaseModel):
     allergies: list[str] = []
     phone: str | None = None
     chief_complaint: str
-    registered_by: str
+    registered_by: str | None = None
 
 
 class VitalsIn(BaseModel):
     vitals: dict[str, float | int | None]
-    recorded_by: str
+    recorded_by: str | None = None
 
 
 class TaskPatch(BaseModel):
     status: str
-    changed_by: str
-    role: str
+    changed_by: str | None = None
+    role: str | None = None
 
 
 class ReportIn(BaseModel):
     findings: str
     impression: str
-    signed_by: str
-    role: str
+    signed_by: str | None = None
+    role: str | None = None
 
 
 class AgentPatch(BaseModel):
     enabled: bool
-    changed_by: str
+    changed_by: str | None = None
 
 
 class RunToolIn(BaseModel):
