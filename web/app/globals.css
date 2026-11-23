@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 /*
  * HEAL design tokens, distilled from the Stitch exports (design/stitch/DESIGN.md).
  * Restyle the whole app from here. Colour meanings are fixed:
@@ -245,7 +247,7 @@
   -webkit-backdrop-filter: saturate(180%) blur(20px);
 }
 @utility material-thick {
-  background: color-mix(in srgb, var(--c-elevated) 88%, transparent);
+  background: color-mix(in srgb, var(--c-elevated) 97%, transparent);
   backdrop-filter: saturate(180%) blur(28px);
   -webkit-backdrop-filter: saturate(180%) blur(28px);
 }

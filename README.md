@@ -11,7 +11,7 @@ One shared shell. Each staff role gets a **manifest** that decides which panels,
 | T2 | Suggest only, a human must confirm | Tool gets **no session**, only `propose()`, which inserts into `approvals`. A `before_flush` guard rolls back any write to another table |
 | T3 | Out of scope | Cannot be registered as a tool |
 
-Dosing is **deterministic** from the formulary (`api/app/dosing.py`). The LLM only writes the plain-language rationale. HEAL never controls machines. All data is synthetic.
+Dosing is **deterministic** from the formulary (`api/app/dosing.py`). The LLM only writes the plain-language rationale. HEAL never controls machines. The seeded patients and formulary are sample records until your own data is loaded.
 
 ## Layout
 
@@ -22,14 +22,17 @@ api/     FastAPI backend (Python 3.12)
   app/tools.py       Agent tools (T0/T1/T2)
   app/dosing.py      Deterministic dose calculation
   app/llm.py         DeepSeek client, with an offline stub when no key is set
-  app/seed.py        Synthetic demo data
+  app/auth.py        Staff sign-in: PBKDF2 passwords, session tokens, identity from the session
+  app/liaison/       Liaison chat: intent catalogue, classifier (keywords + DeepSeek JSON), router
+  app/seed.py        Sample records (patients, beds, formulary, agents, role manifests)
   tests/             pytest
 web/     Next.js 15 + Tailwind 4 frontend
   app/globals.css         Design tokens: colours, type scale, tier and triage colours (restyle here)
-  app/login/              Role picker
+  app/login/              Sign-in (username and password)
   components/ui.tsx       Design system: buttons, cards, tier badges, triage pills, tabs, empty states
   components/clinical.tsx Patient line, vitals grid, agent suggestion card
-  components/shell/       Header, sidebar, notifications, Liaison drawer
+  components/overlay.tsx  Menus and sheets (iOS-style popovers and side or bottom sheets)
+  components/shell/       Header with the status island, sidebar, Liaison chat panel
   components/views/       One file per area (ed, ward, pharmacy, radiology, reception, admin, common)
   lib/store.tsx           One shared, auto-refreshing snapshot of the hospital for every screen
 design/  Google Stitch prompts, and the Stitch exports the UI was built from (design/stitch/)
@@ -41,6 +44,9 @@ design/  Google Stitch prompts, and the Stitch exports the UI was built from (de
 - Icons are [Material Symbols](https://fonts.google.com/icons) (self-hosted from npm). Use `<Icon name="..." />`.
 - Screens live behind the URL hash, so you can link straight to one: `/#ed-board`, `/#patient/3`, `/#approvals/2`.
 - Amber always means "a human must approve", blue means "an agent did this on its own". Keep it that way.
+- Light and dark mode: colours are `--c-*` variables on `:root` and `:root[data-theme="dark"]`. Use the `dark:` variant for one-off tweaks.
+- The **status island** in the header shows the most urgent thing (safety block, sign-offs, tasks) and opens into rings plus everything that needs you. Add new alerts in `components/shell/notifications.ts`.
+- `Stat` takes `ring={0..1}` for a progress ring; `IconTile` gives the coloured iOS-style symbol tiles.
 
 ## Run locally
 
@@ -66,9 +72,25 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000 and pick a role. Click your name in the top right to switch roles.
+Open http://localhost:3000 and sign in as **admin / admin** (created on first start when there are no users). Change that password from the account menu. Add staff from *Staff accounts*; each account's role decides its workspace. Administrators can view any workspace from the account menu (*View workspace as*).
 
-### Demo story (about 3 minutes)
+### Liaison chat
+
+Open the Liaison panel and type what you need, several things at once if you like:
+
+> New patient Ali Hassan, 54M, chest pain. Suggest triage and get a CT head
+
+Liaison (ideas from MyTadbir's intent router):
+1. **Classifies** each part to an intent and department (keyword lexicon first; DeepSeek JSON when a key is set and the keywords aren't sure). Model output is checked against the catalogue and the formulary.
+2. **Splits** bundles into separate requests (`LX-YY-000001`), and **orders** them: open the case folder first, triage before orders.
+3. **Scores confidence**: below 50% it asks one question; 50 to 75% it routes but flags it, and confirms before any write.
+4. **Asks instead of guessing**: missing name, age, drug or study, or an ambiguous patient, and resumes when you answer.
+5. **Keeps context**: "paracetamol for him" means the patient you were just talking about.
+6. Runs every request through the same tier guard as everything else. Anything that acts on a patient or a machine is refused.
+
+Each request is filed into the patient's **case folder** (the visit is the folder, document types are branches, items are leaves), shown on the patient page.
+
+### Walkthrough (about 3 minutes, as admin using *View workspace as*)
 
 1. **Reception**: register a walk-in. They join the triage queue.
 2. **ED Nurse**: open them in Triage, record vitals, press *Suggest triage level*, approve the level.
@@ -80,8 +102,9 @@ Open http://localhost:3000 and pick a role. Click your name in the top right to 
 ### Try the T2 flow
 
 ```bash
-# The Pharmacy Agent suggests a dose. This only creates a pending approval.
-curl -X POST localhost:8000/api/agents/pharmacy_agent/tools/pharmacy.suggest_dose \
+# Sign in, then ask the Pharmacy Agent for a dose. This only creates a pending approval.
+TOKEN=$(curl -s localhost:8000/api/auth/login -H 'content-type: application/json' -d '{"username":"admin","password":"admin"}' | python -c 'import sys,json;print(json.load(sys.stdin)["token"])')
+curl -X POST localhost:8000/api/agents/pharmacy_agent/tools/pharmacy.suggest_dose -H "authorization: Bearer $TOKEN" \
   -H 'content-type: application/json' -d '{"args":{"patient_id":3,"drug_name":"Vancomycin"}}'
 ```
 
@@ -97,6 +120,12 @@ Create the test database once: `docker compose exec db createdb -U heal heal_tes
 
 ## Useful endpoints
 
+Everything under `/api` except `/api/auth/login` needs `Authorization: Bearer <token>`. Who acted is taken from the session, never from the request body.
+
+- `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/auth/password`
+- `GET|POST /api/users`, `PATCH /api/users/{id}` staff accounts (administrators)
+- `POST /api/liaison/threads`, `GET /api/liaison/threads/{id}`, `POST /api/liaison/threads/{id}/messages` Liaison chat
+- `GET /api/encounters/{id}/folder` the case folder tree
 - `GET /health` liveness, `GET /health/ready` database and LLM status
 - `GET /api/manifests`, `GET /api/manifests/{role}`
 - `GET /api/patients`, `/api/encounters`, `/api/beds`, `/api/tasks`, `/api/formulary`, `/api/audit`
@@ -116,5 +145,7 @@ One Railway project with three services, all from this repo:
 1. **Postgres**: add the Railway Postgres plugin.
 2. **api**: root directory `api`. Variables: `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `DEEPSEEK_API_KEY` (optional). `api/railway.json` runs the seed before each deploy (`--if-empty`, so it never wipes data) and checks `/health`.
 3. **web**: root directory `web`. Variable: `API_URL=https://<your api service domain>`. The browser only talks to the web service, which forwards `/api/heal/*` to the API, so no CORS setup is needed.
+
+After the first deploy, sign in with admin / admin and change the password straight away.
 
 Never paste the DeepSeek key into chat or commit it. Put it only in Railway variables or your local `.env`.

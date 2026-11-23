@@ -60,7 +60,7 @@ export function Ward() {
               const s = BED_STYLE[b.status] ?? BED_STYLE.free;
               return (
                 <div key={b.id} className="flex min-h-[132px] flex-col justify-between rounded-xl border border-dashed border-line bg-transparent p-3.5">
-                  <span className="font-mono text-[12px] font-semibold text-muted">{b.label}</span>
+                  <span className="whitespace-nowrap font-mono text-[12px] font-semibold text-muted">{b.label}</span>
                   <span className={cx("flex items-center gap-1.5 text-[12px]", s.cls)}><Icon name={s.icon} size={16} /> {s.label}</span>
                 </div>
               );
@@ -72,7 +72,7 @@ export function Ward() {
                 className={cx("animate-rise flex min-h-[132px] flex-col rounded-xl border bg-surface p-3.5 text-left shadow-card transition-all hover:-translate-y-px hover:shadow-float",
                   score >= 5 ? "border-critical-line" : "border-line")}>
                 <div className="flex items-center justify-between">
-                  <span className="font-mono text-[12px] font-semibold text-ink-2">{b.label}</span>
+                  <span className="whitespace-nowrap font-mono text-[12px] font-semibold text-ink-2">{b.label}</span>
                   <Pill tone={newsTone(score)}>NEWS {score}</Pill>
                 </div>
                 <p className="mt-2 truncate font-semibold">{p.full_name} <span className="font-normal text-muted">{age(p.date_of_birth)}{p.sex}</span></p>

@@ -20,7 +20,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       <span className="grid h-7 w-7 place-items-center rounded-[8px] text-white" style={{ background: "linear-gradient(150deg, var(--c-mint), var(--c-primary) 55%, var(--c-blue))" }}>
         <Icon name="ecg_heart" size={17} fill />
       </span>
-      {!compact && <span className="text-[17px] font-bold tracking-[-0.03em]">HEAL</span>}
+      {!compact && <span className="hidden text-[17px] font-bold tracking-[-0.03em] sm:inline">HEAL</span>}
     </span>
   );
 }
@@ -154,7 +154,7 @@ function Island() {
   return (
     <div ref={ref} className="relative flex justify-center">
       <button onClick={() => { setOpen(!open); if (!open) markRead(); }} aria-expanded={open} aria-label="Status: open what needs you"
-        className="press flex h-9 max-w-[min(420px,60vw)] items-center gap-2.5 rounded-full bg-island py-1 pr-1.5 pl-3 text-white shadow-[0_6px_20px_-6px_rgb(0_0_0/0.5)] transition-all duration-500">
+        className="press flex h-9 max-w-[min(420px,64vw)] items-center gap-2.5 rounded-full bg-island py-1 pr-1.5 pl-3 text-white shadow-[0_6px_20px_-6px_rgb(0_0_0/0.5)] transition-all duration-500 dark:ring-1 dark:ring-white/15">
         <span key={item.text} className="flex min-w-0 items-center gap-2 animate-rise">
           <span className={cx("grid h-5 w-5 shrink-0 place-items-center rounded-full", item.pulse && "animate-pulse-ring")} style={{ color: item.tone }}>
             <Icon name={item.icon} size={17} fill />
@@ -169,7 +169,7 @@ function Island() {
       </button>
 
       {open && (
-        <div className="absolute top-11 z-50 w-[440px] max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-[26px] bg-island text-white shadow-[0_30px_80px_-20px_rgb(0_0_0/0.6)] animate-island">
+        <div className="fixed inset-x-3 top-14 z-50 mx-auto max-w-[440px] overflow-hidden rounded-[26px] bg-island text-white dark:ring-1 dark:ring-white/15 sm:absolute sm:inset-x-auto sm:top-11 sm:w-[440px] shadow-[0_30px_80px_-20px_rgb(0_0_0/0.6)] animate-island">
           <div className="grid grid-cols-4 gap-2 px-4 pt-4 pb-3">
             {glance.map((g) => (
               <div key={g.key} className="flex flex-col items-center gap-1.5 text-center">
