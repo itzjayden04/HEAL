@@ -266,9 +266,21 @@ def list_notes(encounter_id: int, db: Session = Depends(get_db)):
     return [_note_out(n) for n in rows]
 
 
+@router.get("/notes")
+def my_notes(status: str | None = None, db: Session = Depends(get_db)):
+    """Documents your agent drafted for you, newest first. status=draft gives what still needs your signature."""
+    from app.models import ClinicalNote
+
+    who, _ = actor()
+    stmt = select(ClinicalNote).where(ClinicalNote.requested_by == who).order_by(ClinicalNote.created_at.desc()).limit(100)
+    if status:
+        stmt = stmt.where(ClinicalNote.status == status)
+    return [_note_out(n) for n in db.scalars(stmt)]
+
+
 def _note_out(n) -> dict:
     return {"id": n.id, "encounter_id": n.encounter_id, "kind": n.kind, "title": n.title, "body": n.body,
-            "drafted_by_agent": n.drafted_by_agent, "requested_by": n.requested_by, "status": n.status,
+            "department": n.department, "drafted_by_agent": n.drafted_by_agent, "requested_by": n.requested_by, "status": n.status,
             "signed_by": n.signed_by, "signed_at": n.signed_at, "created_at": n.created_at}
 
 

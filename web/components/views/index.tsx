@@ -2,7 +2,8 @@
 // Maps the current view (from the URL hash) to a screen. Home depends on the role's manifest.
 import { useHeal } from "@/lib/store";
 import { Empty } from "../ui";
-import { Governance, StubDepartment } from "./admin";
+import { Governance } from "./admin";
+import { MyAgentView, TeamHome } from "./agent";
 import { Approvals, AuditLog, Notifications, TaskInbox } from "./common";
 import { EdBoard, PhysicianOverview, Triage } from "./ed";
 import { PatientDetail } from "./patient";
@@ -21,13 +22,13 @@ const VIEWS: Record<string, React.ComponentType> = {
   "front-desk": FrontDesk, arrivals: Arrivals, triage: Triage, "ed-board": () => <EdBoard />, "my-patients": () => <EdBoard mine />,
   worklist: RadiologyWorklist, reports: RadiologyReport, verify: PharmacyVerify, formulary: Formulary,
   ward: Ward, handover: Handover, discharges: Discharges, approvals: Approvals, tasks: TaskInbox, beds: BedBoard,
-  audit: AuditLog, notifications: Notifications, patient: PatientDetail, governance: Governance, stub: StubDepartment, staff: Staff,
+  audit: AuditLog, notifications: Notifications, patient: PatientDetail, governance: Governance, staff: Staff, agent: MyAgentView,
 };
 
 export function Views() {
   const { view, role, manifest, go } = useHeal();
   if (!manifest) return null;
-  const Home = manifest.manifest.stub ? StubDepartment : HOME[role];
+  const Home = HOME[role] ?? TeamHome;
   const View = view === "home" ? Home : VIEWS[view];
   if (!View) return <Empty icon="explore_off" title="Nothing here" action={<button className="text-primary" onClick={() => go("home")}>Back to overview</button>}>This page is not part of your workspace.</Empty>;
   return <View key={`${role}-${view}`} />;

@@ -40,18 +40,19 @@ function NavItem({ icon, label, active, count, onClick, urgent }: {
   );
 }
 
-export function Sidebar() {
+export function Sidebar({ side = "left" }: { side?: "left" | "right" }) {
   const { manifest, agents, view, go, user, role } = useHeal();
   const counts = useCounts();
   const mine = agents.filter((a) => manifest?.manifest.agents.includes(a.name));
   const nav = manifest?.manifest.nav ?? [];
 
   return (
-    <aside className="hidden w-[68px] shrink-0 flex-col border-r border-line/70 bg-surface/60 md:flex lg:w-64">
+    <aside className={cx("hidden w-[68px] shrink-0 flex-col border-line/70 bg-surface/60 md:flex lg:w-64", side === "left" ? "border-r" : "border-l")}>
       <nav className="flex-1 overflow-y-auto p-3 scrollbar-thin">
         <p className="hidden px-2 pt-1 pb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint lg:block">{manifest?.display_name ?? "Workspace"}</p>
         <div className="space-y-0.5">
           <NavItem icon="home" label="Overview" active={view === "home"} onClick={() => go("home")} />
+          <NavItem icon="smart_toy" label="My agent" active={view === "agent"} onClick={() => go("agent")} />
           {nav.map((n) => (
             <NavItem key={n.id} icon={navIcon(n.icon)} label={n.label} active={view === n.id} count={counts[n.id]} urgent={n.id === "approvals"} onClick={() => go(n.id)} />
           ))}

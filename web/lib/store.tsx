@@ -1,21 +1,20 @@
 "use client";
 // One shared snapshot of the hospital for every screen, refreshed after each action and every 15 seconds.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { api, TOKEN_KEY, VIEW_AS_KEY } from "./api";
-import { persona, ROLE_LABEL, type Persona } from "./roles";
-import type { Agent, Approval, Bed, Encounter, Manifest, Patient, StaffUser, Task } from "./types";
-
-export const ROLE_KEY = VIEW_AS_KEY;
+import { api, post, TOKEN_KEY, VIEW_AS_KEY } from "./api";
+import { type Layout, liaisonVisible, toggleLiaison, useLayout } from "./layout";
+import { ROLE_ICON, ROLE_LABEL, type Persona } from "./roles";
+import type { Agent, Approval, Bed, Encounter, Manifest, Me, Patient, Task } from "./types";
 
 interface Snapshot {
   patients: Patient[]; encounters: Encounter[]; beds: Bed[]; tasks: Task[]; approvals: Approval[]; agents: Agent[];
 }
 
 export interface Heal extends Snapshot {
-  user: StaffUser;
-  /** The workspace being shown. Staff always see their own; administrators can view any. */
+  user: Me;
+  /** The work type chosen at sign-in. It decides the workspace, the agent and what this person can sign. */
   role: string;
-  viewAs: (role: string | null) => void;
+  switchWorkType: (role: string) => Promise<void>;
   signOut: () => Promise<void>;
   manifest: Manifest | null;
   persona: Persona;
@@ -29,8 +28,11 @@ export interface Heal extends Snapshot {
   view: string;
   param: string | null;
   go: (view: string, param?: string | number) => void;
+  layout: Layout;
+  setLayout: (change: Partial<Layout> | ((l: Layout) => Partial<Layout>)) => void;
+  resetLayout: () => void;
   liaisonOpen: boolean;
-  setLiaisonOpen: (open: boolean) => void;
+  toggleLiaison: () => void;
 }
 
 const Ctx = createContext<Heal | null>(null);
@@ -48,24 +50,13 @@ function readHash(): [string, string | null] {
 
 const EMPTY: Snapshot = { patients: [], encounters: [], beds: [], tasks: [], approvals: [], agents: [] };
 
-export function HealProvider({ user, role, onViewAs, children }: {
-  user: StaffUser; role: string; onViewAs: (role: string | null) => void; children: React.ReactNode;
-}) {
+export function HealProvider({ user, role, children }: { user: Me; role: string; children: React.ReactNode }) {
   const [snap, setSnap] = useState<Snapshot>(EMPTY);
   const [manifest, setManifest] = useState<Manifest | null>(null);
   const [status, setStatus] = useState<Heal["status"]>("loading");
   const [error, setError] = useState<string | null>(null);
   const [[view, param], setRoute] = useState<[string, string | null]>(["home", null]);
-  const [liaisonOpen, setLiaisonOpenState] = useState(false);
-  useEffect(() => {
-    let saved: string | null = null;
-    try { saved = localStorage.getItem("heal.liaison"); } catch {}
-    setLiaisonOpenState(saved ? saved === "1" : window.innerWidth >= 1600);
-  }, []);
-  const setLiaisonOpen = useCallback((open: boolean) => {
-    setLiaisonOpenState(open);
-    try { localStorage.setItem("heal.liaison", open ? "1" : "0"); } catch {}
-  }, []);
+  const { layout, setLayout, reset: resetLayout } = useLayout(user.username);
 
   const reload = useCallback(async () => {
     try {
@@ -113,20 +104,29 @@ export function HealProvider({ user, role, onViewAs, children }: {
     const byId = new Map(snap.patients.map((p) => [p.id, p]));
     const beds = new Map(snap.beds.map((b) => [b.id, b]));
     return {
-      ...snap, user, role, manifest, status, error, reload, viewAs: onViewAs,
+      ...snap, user, role, manifest, status, error, reload,
+      switchWorkType: async (r: string) => {
+        await post("/api/auth/work-type", { work_type: r });
+        window.location.replace("/");
+      },
       signOut: async () => {
         try { await api("/api/auth/logout", { method: "POST" }); } catch {}
         try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(VIEW_AS_KEY); } catch {}
         window.location.replace("/login");
       },
-      persona: { ...persona(role), name: user.display_name, title: user.title || ROLE_LABEL[user.role] || user.role },
+      persona: {
+        name: user.display_name, title: user.title || manifest?.display_name || ROLE_LABEL[role],
+        initials: user.display_name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase(),
+        icon: manifest?.manifest.icon ?? ROLE_ICON[role] ?? "person", blurb: manifest?.manifest.summary ?? "",
+      },
       patient: (id) => (id == null ? undefined : byId.get(id)),
       encounterOf: (pid) => snap.encounters.find((e) => e.patient_id === pid),
       bed: (id) => (id == null ? undefined : beds.get(id)),
       pending: snap.approvals.filter((a) => a.status === "pending" && a.required_role === role),
-      view, param, go, liaisonOpen, setLiaisonOpen,
+      view, param, go, layout, setLayout, resetLayout,
+      liaisonOpen: liaisonVisible(layout), toggleLiaison: () => setLayout(toggleLiaison),
     };
-  }, [snap, user, role, onViewAs, manifest, status, error, reload, view, param, go, liaisonOpen, setLiaisonOpen]);
+  }, [snap, user, role, manifest, status, error, reload, view, param, go, layout, setLayout, resetLayout]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

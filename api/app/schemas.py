@@ -51,6 +51,8 @@ class TaskOut(ORM):
     status: str
     tier: str
     depends_on: list[int]
+    payload: dict = {}
+    created_at: datetime | None = None
 
 
 class ApprovalOut(ORM):

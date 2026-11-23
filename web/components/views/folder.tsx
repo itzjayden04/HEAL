@@ -4,7 +4,8 @@ import { useState } from "react";
 import { ago } from "@/lib/format";
 import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
-import type { Folder, FolderLeaf } from "@/lib/types";
+import type { Folder, FolderLeaf, Note } from "@/lib/types";
+import { NoteSheet } from "../notes";
 import { Card, cx, Icon, IconTile, Skeleton, TierBadge } from "../ui";
 
 const LEAF_COLOR: Record<string, string> = {
@@ -13,9 +14,10 @@ const LEAF_COLOR: Record<string, string> = {
   rejected: "var(--c-red)", refused: "var(--c-red)", failed: "var(--c-red)", queued: "var(--c-gray)",
 };
 
-function LeafRow({ l }: { l: FolderLeaf }) {
+function LeafRow({ l, onNote }: { l: FolderLeaf; onNote: (id: number) => void }) {
   const { go } = useHeal();
-  const click = l.kind === "approval" && l.ref ? () => go("approvals", l.ref!) : undefined;
+  const click = l.kind === "approval" && l.ref ? () => go("approvals", l.ref!)
+    : l.kind === "note" && l.ref ? () => onNote(Number(l.ref)) : undefined;
   const Tag = click ? "button" : "div";
   return (
     <li>
@@ -39,8 +41,10 @@ function LeafRow({ l }: { l: FolderLeaf }) {
 
 export function CaseFolder({ encounterId }: { encounterId: number }) {
   const { approvals, tasks } = useHeal();
-  const { data } = useApi<Folder>(`/api/encounters/${encounterId}/folder?t=${approvals.length}-${tasks.length}`);
+  const { data, reload } = useApi<Folder>(`/api/encounters/${encounterId}/folder?t=${approvals.length}-${tasks.length}`);
+  const { data: notes, reload: reloadNotes } = useApi<Note[]>(`/api/encounters/${encounterId}/notes?t=${approvals.length}-${tasks.length}`);
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [note, setNote] = useState<Note | null>(null);
   if (!data) return <Card title="Case folder" icon="folder_open"><Skeleton className="h-24" /></Card>;
   const total = data.branches.reduce((n, b) => n + b.leaves.length, 0);
   return (
@@ -57,11 +61,12 @@ export function CaseFolder({ encounterId }: { encounterId: number }) {
                 <span className="text-[12px] text-muted tnum">{b.leaves.length || ""}</span>
                 {b.leaves.length > 0 && <Icon name="chevron_right" size={18} className={cx("text-faint transition-transform", isOpen && "rotate-90")} />}
               </button>
-              {isOpen && <ul className="animate-rise">{b.leaves.map((l) => <LeafRow key={l.id} l={l} />)}</ul>}
+              {isOpen && <ul className="animate-rise">{b.leaves.map((l) => <LeafRow key={l.id} l={l} onNote={(id) => setNote(notes?.find((n) => n.id === id) ?? null)} />)}</ul>}
             </li>
           );
         })}
       </ul>
+      <NoteSheet key={note?.id ?? "none"} note={note} onClose={() => setNote(null)} onSigned={() => { reload(); reloadNotes(); }} />
     </Card>
   );
 }

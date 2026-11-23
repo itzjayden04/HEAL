@@ -1,8 +1,8 @@
 // All calls go through the Next.js proxy at /api/heal (see app/api/heal/[...path]/route.ts).
-// The session token rides along as a Bearer header; administrators also send the workspace they view.
+// The session token rides along as a Bearer header. The work type lives in the session on the server.
 const BASE = "/api/heal";
 export const TOKEN_KEY = "heal.token";
-export const VIEW_AS_KEY = "heal.viewAs";
+export const VIEW_AS_KEY = "heal.viewAs"; // legacy, cleared on sign-in
 
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 
@@ -12,13 +12,11 @@ export class ApiError extends Error {
 
 export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const token = read(TOKEN_KEY);
-  const viewAs = read(VIEW_AS_KEY);
   const res = await fetch(`${BASE}${path}`, {
     ...init,
     headers: {
       "content-type": "application/json",
       ...(token ? { authorization: `Bearer ${token}` } : {}),
-      ...(viewAs ? { "x-heal-view-as": viewAs } : {}),
       ...(init?.headers ?? {}),
     },
     cache: "no-store",
@@ -26,6 +24,10 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
   if (res.status === 401 && !path.startsWith("/api/auth/login")) {
     try { localStorage.removeItem(TOKEN_KEY); } catch {}
     if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) window.location.replace("/login");
+  }
+  if (res.status === 409 && typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
+    const body = await res.clone().json().catch(() => ({}));
+    if (body.detail === "Choose a work type first") window.location.replace("/login");
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));

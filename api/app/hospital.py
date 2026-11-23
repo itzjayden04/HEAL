@@ -309,7 +309,6 @@ def tool_rows() -> list[tuple]:
 SHARED = ["patients.lookup", "tasks.worklist", "notes.my_drafts"]
 SHARED_NAV = [("approvals", "Approvals", "check-circle"), ("tasks", "Task inbox", "inbox"),
               ("beds", "Bed board", "bed"), ("audit", "Audit log", "scroll")]
-AGENT_NAV = ("agent", "My agent", "smart_toy")
 
 
 def nav(*items):
@@ -584,8 +583,8 @@ def manifest_rows() -> list[tuple]:
         out.append((r.role, r.label, r.dept, r.color, {
             "group": r.group, "icon": r.icon, "summary": r.summary,
             "department_label": DEPARTMENTS[r.dept][0],
-            "nav": r.nav or nav(AGENT_NAV, *SHARED_NAV),
-            "home_panels": r.home_panels or ["agent", "tasks", "approvals"],
+            "nav": r.nav or nav(*SHARED_NAV),
+            "home_panels": r.home_panels or ["team"],
             "agents": [*team, "liaison"],
             "tools": tools,
             "max_tier": max([_tier_of(t, rows) for t in tools] or ["T0"], key=lambda t: TIER_ORDER[t]),

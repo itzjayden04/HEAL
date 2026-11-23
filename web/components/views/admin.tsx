@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
 import { patch } from "@/lib/api";
-import { DEPARTMENT_LABEL, PERSONAS } from "@/lib/roles";
+import { DEPARTMENT_LABEL, ROLE_ICON, ROLE_LABEL, roleColor } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
-import type { Agent, Tier, Tool } from "@/lib/types";
-import { Avatar, Card, cx, ErrorNote, Icon, PageHeader, Pill, Stat, Tabs, TierBadge, tableCls } from "../ui";
+import type { Agent, ManifestSummary, Tier, Tool } from "@/lib/types";
+import { Card, cx, ErrorNote, Icon, IconTile, PageHeader, Pill, Stat, Tabs, TierBadge, tableCls } from "../ui";
 
 function Toggle({ on, onChange, disabled }: { on: boolean; onChange: () => void; disabled?: boolean }) {
   return (
@@ -19,7 +19,7 @@ function Toggle({ on, onChange, disabled }: { on: boolean; onChange: () => void;
 export function Governance() {
   const { agents, reload, persona } = useHeal();
   const { data: tools } = useApi<Tool[]>("/api/tools");
-  const { data: roles } = useApi<{ role: string; display_name: string; department: string }[]>("/api/manifests");
+  const { data: roles } = useApi<ManifestSummary[]>("/api/manifests");
   const [tab, setTab] = useState<"agents" | "tools" | "roles">("agents");
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export function Governance() {
         <Stat label="Read-only tools" value={tierCount("T0")} icon="visibility" />
       </div>
       <Tabs className="mb-4" value={tab} onChange={setTab} tabs={[
-        { id: "agents", label: "Agents", count: agents.length }, { id: "tools", label: "Tools", count: tools?.length }, { id: "roles", label: "Role manifests", count: roles?.length },
+        { id: "agents", label: "Agents", count: agents.length }, { id: "tools", label: "Tools", count: tools?.length }, { id: "roles", label: "Work types", count: roles?.length },
       ]} />
       {err && <div className="mb-4"><ErrorNote error={err} /></div>}
 
@@ -85,7 +85,7 @@ export function Governance() {
                     <td><p className="font-medium">{t.display_name}</p><p className="font-mono text-[11.5px] text-muted">{t.name}</p></td>
                     <td className="text-ink-2">{DEPARTMENT_LABEL[t.department] ?? t.department}</td>
                     <td><TierBadge tier={t.tier} /></td>
-                    <td className="text-ink-2">{t.approver_role ? t.approver_role.replace("_", " ") : <span className="text-faint">–</span>}</td>
+                    <td className="text-ink-2">{t.approver_role ? ROLE_LABEL[t.approver_role] : <span className="text-faint">–</span>}</td>
                   </tr>
                 ))}
               </tbody>
@@ -99,64 +99,16 @@ export function Governance() {
           {roles?.map((r) => (
             <Card key={r.role} bodyClass="p-4">
               <div className="flex items-center gap-3">
-                <Avatar name={PERSONAS[r.role]?.name ?? r.display_name} size={34} />
+                <IconTile icon={ROLE_ICON[r.role] ?? "person"} color={roleColor(r.color)} size={34} />
                 <div className="min-w-0">
                   <p>{r.display_name}</p>
-                  <p className="font-mono text-[11.5px] text-muted">manifests/{r.role}.json</p>
+                  <p className="text-[12px] text-muted">{DEPARTMENT_LABEL[r.department]}</p>
                 </div>
-                {["lab_tech", "surgeon"].includes(r.role) && <Pill className="ml-auto">Stub</Pill>}
               </div>
             </Card>
           ))}
         </div>
       )}
     </>
-  );
-}
-
-// ---------------------------------------------------------------- stub department
-export function StubDepartment() {
-  const { manifest, go } = useHeal();
-  if (!manifest) return null;
-  const m = manifest.manifest;
-  return (
-    <div className="mx-auto max-w-4xl">
-      <PageHeader eyebrow={`${DEPARTMENT_LABEL[manifest.department] ?? manifest.department} · MVP stub`} title={manifest.display_name} subtitle={m.summary} />
-      <div className="mb-6 flex items-start gap-3 rounded-card bg-surface shadow-card p-4">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-well text-muted"><Icon name="deployed_code" size={19} /></span>
-        <div>
-          <p>Configured, not switched on yet</p>
-          <p className="mt-0.5 text-muted">
-            This department exists only as a manifest. Adding it took no new screens: the shell, navigation and agents below come straight from config.
-          </p>
-        </div>
-      </div>
-      <div className="grid gap-5 md:grid-cols-2">
-        <Card title="Planned agents" icon="smart_toy" bodyClass="px-4 pb-3">
-          <ul className="divide-y divide-line">
-            {m.planned_agents?.map(([name, desc, tier]) => (
-              <li key={name} className="flex items-start gap-3 py-3">
-                <span className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-line-strong" />
-                <div className="min-w-0 flex-1"><p className="font-medium">{name}</p><p className="text-[12.5px] text-muted">{desc}</p></div>
-                <TierBadge tier={tier} short />
-              </li>
-            ))}
-          </ul>
-        </Card>
-        <Card title="Declared tools" icon="build" bodyClass="px-4 pb-3">
-          <ul className="divide-y divide-line">
-            {m.planned_tools?.map(([name, tier]) => (
-              <li key={name} className="flex items-center justify-between py-3">
-                <code className="font-mono text-[12.5px] text-ink-2">{name}</code>
-                <TierBadge tier={tier} />
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </div>
-      <p className="mt-6 text-center text-[12px] text-muted">
-        Shared tools still work here. <button onClick={() => go("tasks")} className="font-medium text-primary hover:underline">Open the task inbox</button>
-      </p>
-    </div>
   );
 }
