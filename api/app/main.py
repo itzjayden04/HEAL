@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import tools  # noqa: F401  (registers agent tools)
 from app.config import get_settings
 from app.db import init_db
-from app.routers import clinical, health, registry
+from app.routers import clinical, health, liaison, registry
 
 logging.basicConfig(level=logging.INFO)
 
@@ -32,3 +32,4 @@ app.add_middleware(
 app.include_router(health.router)
 app.include_router(registry.router, prefix="/api")
 app.include_router(clinical.router, prefix="/api")
+app.include_router(liaison.router, prefix="/api")

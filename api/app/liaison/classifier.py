@@ -1,0 +1,281 @@
+"""Turn one chat message into intents. Never acts on anything.
+
+Two classifiers, same output:
+  keyword   the lexicon in catalog.py plus regex field extraction. Free, offline, always available.
+  deepseek  JSON mode, given the catalog. Used when a key is set and the keyword pass is not already sure.
+Whatever DeepSeek returns is checked against the catalog and the formulary before it is used.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import re
+from dataclasses import dataclass, field
+
+from app.llm import get_llm
+from app.liaison.catalog import INTENTS, SPLITTERS
+
+log = logging.getLogger(__name__)
+
+FAST_PATH = 0.85  # every keyword guess at or above this: skip the LLM
+
+
+@dataclass
+class Guess:
+    intent: str
+    text: str
+    confidence: float
+    fields: dict = field(default_factory=dict)
+    patient_ref: str | None = None
+    reason: str = ""
+
+
+@dataclass
+class Classified:
+    guesses: list[Guess]
+    classifier: str
+    question: str | None = None
+
+
+# ---------------------------------------------------------------- keyword
+def _hit(phrase: str, t: str) -> bool:
+    if phrase.endswith("*"):
+        return re.search(r"(?<![a-z])" + re.escape(phrase[:-1]), t) is not None
+    return re.search(r"(?<![a-z])" + re.escape(phrase) + r"(?![a-z])", t) is not None
+
+
+def _scores(text: str, drugs: list[str]) -> dict[str, float]:
+    t = " " + re.sub(r"\s+", " ", text.lower()) + " "
+    out: dict[str, float] = {}
+    for key, it in INTENTS.items():
+        s = sum(1 + 0.5 * (len(p.split()) - 1) for p in it.phrases if _hit(p, t))
+        if key == "medication":
+            s += 1.5 if match_drugs(text, drugs) else 0
+        if s:
+            out[key] = s
+    return out
+
+
+def _guess(segment: str, drugs: list[str]) -> Guess | None:
+    scores = _scores(segment, drugs)
+    if not scores:
+        return None
+    if "out_of_scope" in scores:  # the safety guard always wins
+        return Guess("out_of_scope", segment.strip(), 0.95, reason="matches an action HEAL never takes")
+    ranked = sorted(scores.items(), key=lambda kv: -kv[1])
+    key, s1 = ranked[0]
+    s2 = ranked[1][1] if len(ranked) > 1 else 0.0
+    conf = min(0.95, 0.55 + 0.2 * s1)
+    if s2:
+        conf *= s1 / (s1 + s2) + 0.25  # a close second lowers confidence, but a lone runner-up should not sink it
+        conf = min(conf, 0.95)
+    return Guess(key, segment.strip(), round(conf, 2), reason=f"keyword match ({s1:g})")
+
+
+def _segments(text: str) -> list[str]:
+    text = re.sub(r"\b(Mr|Mrs|Ms|Dr|Pn|En)\.\s", r"\1 ", text)
+    parts = [text]
+    for sp in SPLITTERS:
+        nxt: list[str] = []
+        for p in parts:
+            nxt.extend(x for x in re.split(re.escape(sp), " " + p + " ", flags=re.I) if x.strip())
+        parts = nxt
+    return [p.strip(" ,.") for p in parts if p.strip(" ,.")]
+
+
+def keyword_classify(text: str, drugs: list[str]) -> Classified:
+    guesses: list[Guess] = []
+    for seg in _segments(text):
+        g = _guess(seg, drugs)
+        if g is None or (guesses and guesses[-1].intent == g.intent):
+            if guesses:  # a segment with no intent of its own belongs to the one before it
+                guesses[-1].text += " and " + seg
+            continue
+        guesses.append(g)
+    if not guesses:
+        whole = _guess(text, drugs)
+        if whole:
+            guesses = [whole]
+    for g in guesses:
+        g.fields = extract(g.intent, g.text, drugs)
+        g.patient_ref = find_patient_ref(g.text)
+    q = None if guesses else ("What would you like me to do? For example: open a case for a new patient, suggest "
+                              "a triage level, a dose or a scan, find a bed, or hand a task to another team.")
+    return Classified(guesses, "keyword", q)
+
+
+# ---------------------------------------------------------------- field extraction
+_NAME = re.compile(r"(?:patient|pt|case|named|called|name is|for|mr\.?|mrs\.?|ms\.?|encik|puan|cik)\s*[:,\-]?\s*"
+                   r"((?:[A-Z][a-zA-Z'\-]+)(?:\s+(?:bin|binti|bt|a/l|a/p|van|de|[A-Z][a-zA-Z'\-]+)){0,4})")
+_AGE = re.compile(r"\b(\d{1,3})\s*(?:-?\s*(?:y/?o|yo|yrs?|years?(?:\s*old)?|year-old)\b|\s*([mfMF])\b)")
+_AFTER_AGE = re.compile(r"\b\d{1,3}\s*(?:[mfMF]|yo|y/o|yrs?|years?(?: old)?)\b[,\s]+(?:(?:male|female|man|woman)\b[,\s]*)?(.+)$")
+_WEIGHT = re.compile(r"\b(\d{1,3}(?:\.\d)?)\s*kg\b", re.I)
+_COMPLAINT = re.compile(r"\b(?:with|complaining of|c/o|presenting with|presents with|for|due to)\s+(.+)$", re.I)
+_ALLERGY = re.compile(r"\ballerg(?:ic|y|ies)\s*(?:to|:)?\s*([a-z ,/]+?)(?:[.;]|\band\b|$)", re.I)
+_STUDY = re.compile(r"\b((?:ct|mri|x-?ray|xray|cxr|ultrasound|us)\b(?:\s+(?:scan|of|the|pa|ap|lateral|with|without|contrast|"
+                    r"head|brain|chest|abdomen|abdo|pelvis|spine|c-spine|neck|hip|knee|wrist|ankle|leg|arm|shoulder|kub|"
+                    r"renal|cardiac|pulmonary|angiogram|ctpa))*)", re.I)
+_WARD = re.compile(r"\b(ward\s*\d+[a-z]?|icu|isolation|resus)\b", re.I)
+_MRN = re.compile(r"\bHEAL-\d+\b", re.I)
+_STOP = {"The", "A", "An", "He", "She", "They", "His", "Her", "Patient", "New", "With", "And", "Please", "Pt", "Case",
+         "Suggest", "Get", "Find", "Open", "Register", "Triage", "Dose", "CT", "MRI", "ED", "ICU", "Ward", "Bed"}
+
+
+def _sex(text: str) -> str | None:
+    t = text.lower()
+    if re.search(r"\b\d{1,3}\s*m\b|\b(male|man|boy|gentleman|he|him|his|mr|encik)\b", t):
+        return "M"
+    if re.search(r"\b\d{1,3}\s*f\b|\b(female|woman|girl|lady|she|her|mrs|ms|puan|cik)\b", t):
+        return "F"
+    return None
+
+
+ROUTE_WORDS = {"iv": "IV", "intravenous": "IV", "po": "PO", "oral": "PO", "orally": "PO", "tablet": "PO", "im": "IM"}
+
+
+def match_drugs(text: str, drugs: list[str]) -> list[str]:
+    """Formulary names in the text. 'paracetamol' alone matches every paracetamol entry; a route narrows it."""
+    t = " " + text.lower() + " "
+    exact = [d for d in drugs if _hit(d.lower(), t)]
+    if exact:
+        return exact
+    base = [d for d in drugs if _hit(re.sub(r"\s+(iv|po|im|sc)$", "", d.lower()), t)]
+    routes = {v for k, v in ROUTE_WORDS.items() if _hit(k, t)}
+    narrowed = [d for d in base if d.split()[-1].upper() in routes]
+    return narrowed or base
+
+
+def extract(intent: str, text: str, drugs: list[str]) -> dict:
+    f: dict = {}
+    if intent == "new_case":
+        m = _NAME.search(text)
+        if m:
+            words = [w for w in m.group(1).split() if w not in _STOP]
+            if words:
+                f["full_name"] = " ".join(words)
+        if (a := _AGE.search(text)):
+            f["age"] = int(a.group(1))
+        if (s := _sex(text)):
+            f["sex"] = s
+        if (w := _WEIGHT.search(text)):
+            f["weight_kg"] = float(w.group(1))
+        if (al := _ALLERGY.search(text)):
+            f["allergies"] = [x.strip() for x in re.split(r"[,/]| and ", al.group(1)) if x.strip()]
+        if (c := _COMPLAINT.search(text)):
+            complaint = _ALLERGY.sub("", c.group(1)).strip(" ,.")
+            complaint = re.sub(r",?\s*\b\d{1,3}(\.\d)?\s*kg\b", "", complaint, flags=re.I).strip(" ,.")
+            if complaint:
+                f["chief_complaint"] = complaint[:200]
+        elif (c := _AFTER_AGE.search(text)):  # "Ali Hassan, 54M, chest pain"
+            complaint = _ALLERGY.sub("", c.group(1)).strip(" ,.")
+            if complaint and not _WEIGHT.fullmatch(complaint):
+                f["chief_complaint"] = complaint[:200]
+    elif intent == "medication":
+        found = match_drugs(text, drugs)
+        if len(found) == 1:
+            f["drug"] = found[0]
+        elif found:
+            f["drug_options"] = found[:4]
+    elif intent == "imaging":
+        if (m := _STUDY.search(text)):
+            study = re.sub(r"\s+(of|the)\s*$", "", m.group(1)).strip()
+            f["study"] = study.upper() if len(study) <= 3 else study[0].upper() + study[1:]
+        if (r := re.search(r"(?:\bbecause|\bto rule out|\br/o|\bquery|\bfor (?:suspected|possible|query|\?)|\?)\s*(.+)$", text, re.I)):
+            f["reason"] = r.group(1).strip(" .")
+    elif intent == "beds":
+        if (m := _WARD.search(text)):
+            w = m.group(1)
+            f["ward"] = {"icu": "ICU", "isolation": "Isolation", "resus": "Resus"}.get(w.lower(), "Ward " + w[4:].strip().upper())
+    elif intent in {"task", "discharge"}:
+        f["title"] = text.strip(" .")[:160]
+    return f
+
+
+def find_patient_ref(text: str) -> str | None:
+    if (m := _MRN.search(text)):
+        return m.group(0).upper()
+    return None  # names are matched against the patient list by the router
+
+
+# ---------------------------------------------------------------- DeepSeek
+def _system(drugs: list[str]) -> str:
+    lines = "\n".join(f"- {i.key}: {i.hint}" for i in INTENTS.values())
+    return f"""You are the intent router for HEAL, a hospital coordination layer. You only classify and extract.
+You never answer the clinician, never give medical advice, and never pick doses, levels or diagnoses.
+
+Intents:
+{lines}
+
+Formulary drugs (medication.drug must be one of these, spelled exactly, or null): {", ".join(drugs)}
+
+Return JSON only:
+{{"intents": [{{"intent": "<key>", "text": "<the part of the message it came from, verbatim>",
+  "confidence": <0..1, your honest probability>, "patient_ref": "<name, MRN or bed the clinician used, else null>",
+  "fields": {{...}}}}], "clarifying_question": "<only if nothing can be routed, else null>"}}
+
+fields by intent:
+- new_case: full_name, age (integer years), sex ("M"/"F"/"X"), chief_complaint, weight_kg, allergies (list)
+- imaging: study (e.g. "CT head"), reason
+- medication: drug
+- beds: ward (e.g. "Ward 3A", "ICU") or null
+- task / discharge: title (short imperative), department (reception/ed/radiology/pharmacy/ward), role
+  (reception/ed_nurse/ed_physician/radiologist/pharmacist/ward_nurse) for who should do it
+Rules: split bundled requests into separate intents in the order written; one problem is one intent. Only use
+fields the clinician actually said: leave a field out rather than guess it. Anything that would act on a patient
+or a machine (surgery, procedures, giving a drug, changing a device) is out_of_scope."""
+
+
+def llm_classify(text: str, drugs: list[str], context: str) -> Classified | None:
+    raw = get_llm().complete_json(_system(drugs), f"{context}\n\nMessage: {text}" if context else text)
+    if not raw or not isinstance(raw.get("intents"), list):
+        return None
+    out: list[Guess] = []
+    for g in raw["intents"]:
+        key = g.get("intent")
+        if key not in INTENTS:
+            log.warning("dropping unknown intent %r", key)
+            continue
+        fields = {k: v for k, v in (g.get("fields") or {}).items() if v not in (None, "", [])}
+        if key == "medication" and fields.get("drug"):
+            match = next((d for d in drugs if d.lower() == str(fields["drug"]).lower()), None)
+            fields["drug"] = match or fields["drug"]
+            fields["in_formulary"] = match is not None
+        if key == "new_case" and "age" in fields:
+            try:
+                fields["age"] = int(fields["age"])
+            except (TypeError, ValueError):
+                fields.pop("age")
+        try:
+            conf = max(0.0, min(1.0, float(g.get("confidence", 0.5))))
+        except (TypeError, ValueError):
+            conf = 0.5
+        out.append(Guess(key, str(g.get("text") or text), round(conf, 2), fields, g.get("patient_ref") or None, "deepseek"))
+    # The safety guard does not depend on the model: a keyword hit always marks it out of scope.
+    for g in out:
+        if _scores(g.text, []).get("out_of_scope"):
+            g.intent, g.confidence = "out_of_scope", 0.95
+    q = raw.get("clarifying_question") if not out else None
+    return Classified(out, "deepseek", q if isinstance(q, str) else None)
+
+
+def classify(text: str, drugs: list[str], context: str = "") -> Classified:
+    quick = keyword_classify(text, drugs)
+    complete = all(all(f in g.fields for f in INTENTS[g.intent].required) for g in quick.guesses)
+    if quick.guesses and complete and all(g.confidence >= FAST_PATH for g in quick.guesses):
+        quick.classifier = "keyword fast path"
+        return quick
+    try:
+        smart = llm_classify(text, drugs, context)
+    except Exception as exc:  # noqa: BLE001
+        log.warning("LLM classifier failed: %s", exc)
+        smart = None
+    if smart is None:
+        return quick
+    # Keep anything the regexes found that the model left out.
+    for g in smart.guesses:
+        same = next((q for q in quick.guesses if q.intent == g.intent), None)
+        if same:
+            g.fields = {**same.fields, **g.fields}
+            g.patient_ref = g.patient_ref or same.patient_ref
+    return smart

@@ -199,3 +199,50 @@ class FormularyDrug(TimestampMixin, Base):
     round_to: Mapped[float] = mapped_column(Float, default=1.0)
     allergy_group: Mapped[str | None] = mapped_column(String(40))  # e.g. penicillin, nsaid, sulfa
     notes: Mapped[str | None] = mapped_column(Text)
+
+
+class LiaisonThread(TimestampMixin, Base):
+    """One chat conversation with Liaison. Keeps the context between messages: which case folder is in
+    focus, and a question Liaison is waiting on (asking instead of guessing)."""
+
+    __tablename__ = "liaison_threads"
+
+    id: Mapped[str] = mapped_column(String(16), primary_key=True)  # LT-XXXXXX
+    role: Mapped[str] = mapped_column(String(32))
+    user_name: Mapped[str] = mapped_column(String(120))
+    focus_encounter_id: Mapped[int | None] = mapped_column(ForeignKey("encounters.id"))
+    pending: Mapped[dict | None] = mapped_column(JSONB)  # {intent, fields, missing, question}
+
+
+class LiaisonMessage(TimestampMixin, Base):
+    __tablename__ = "liaison_messages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    thread_id: Mapped[str] = mapped_column(ForeignKey("liaison_threads.id"), index=True)
+    author: Mapped[str] = mapped_column(String(16))  # user / liaison
+    text: Mapped[str] = mapped_column(Text)
+    data: Mapped[dict] = mapped_column(JSONB, default=dict)  # routing decision and the requests it made
+
+
+class LiaisonRequest(TimestampMixin, Base):
+    """One intent split out of a chat message: a leaf in the patient's case folder."""
+
+    __tablename__ = "liaison_requests"
+
+    id: Mapped[str] = mapped_column(String(20), primary_key=True)  # LX-YY-000001
+    thread_id: Mapped[str] = mapped_column(ForeignKey("liaison_threads.id"), index=True)
+    message_id: Mapped[int | None] = mapped_column(ForeignKey("liaison_messages.id"))
+    seq: Mapped[int] = mapped_column(Integer, default=1)
+    intent: Mapped[str] = mapped_column(String(32))
+    text: Mapped[str] = mapped_column(Text)
+    department: Mapped[str] = mapped_column(String(32))
+    agent: Mapped[str | None] = mapped_column(String(64))
+    tool: Mapped[str | None] = mapped_column(String(64))
+    tier: Mapped[str] = mapped_column(String(2))
+    confidence: Mapped[float] = mapped_column(Float, default=0.0)
+    verify_flag: Mapped[bool] = mapped_column(default=False)
+    status: Mapped[str] = mapped_column(String(16))  # done / suggested / waiting / needs_input / refused / failed
+    summary: Mapped[str] = mapped_column(Text, default="")
+    patient_id: Mapped[int | None] = mapped_column(ForeignKey("patients.id"), index=True)
+    encounter_id: Mapped[int | None] = mapped_column(ForeignKey("encounters.id"), index=True)
+    result: Mapped[dict] = mapped_column(JSONB, default=dict)
