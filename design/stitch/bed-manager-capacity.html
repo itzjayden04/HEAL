@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"primary-fixed":"#9cf2e8","inverse-primary":"#80d5cb","on-error":"#ffffff","error":"#ba1a1a","surface-variant":"#d3e4fe","on-secondary-fixed-variant":"#3c475a","on-tertiary-container":"#e6e9ff","surface":"#f8f9ff","secondary":"#545f73","on-primary-fixed":"#00201d","on-primary":"#ffffff","on-tertiary-fixed-variant":"#003ea8","background":"#f8f9ff","tertiary-container":"#1e5fe7","error-container":"#ffdad6","on-secondary":"#ffffff","on-tertiary-fixed":"#00174b","surface-container":"#e5eeff","secondary-fixed-dim":"#bcc7de","surface-container-low":"#eff4ff","on-surface-variant":"#3e4947","primary":"#005c55","surface-bright":"#f8f9ff","inverse-on-surface":"#eaf1ff","on-error-container":"#93000a","tertiary":"#0047bf","outline":"#6e7977","primary-container":"#0f766e","outline-variant":"#bdc9c6","surface-dim":"#cbdbf5","secondary-container":"#d5e0f8","primary-fixed-dim":"#80d5cb","on-surface":"#0b1c30","on-primary-fixed-variant":"#00504a","on-primary-container":"#a3faef","secondary-fixed":"#d8e3fb","surface-tint":"#006a63","on-secondary-fixed":"#111c2d","on-background":"#0b1c30","on-secondary-container":"#586377","surface-container-high":"#dce9ff","tertiary-fixed":"#dbe1ff","tertiary-fixed-dim":"#b4c5ff","surface-container-lowest":"#ffffff","on-tertiary":"#ffffff","inverse-surface":"#213145","surface-container-highest":"#d3e4fe"},borderRadius:{DEFAULT:"0.25rem",lg:"0.5rem",xl:"0.75rem",full:"9999px"},spacing:{margin:"1rem","space-md":"0.75rem","space-xl":"1.5rem","space-lg":"1rem","space-xs":"0.25rem","space-sm":"0.5rem",gutter:"0.75rem"},fontFamily:{"label-sm":["Inter"],"headline-sm":["Inter"],"body-md":["Inter"],"body-lg":["Inter"],"numeric-data":["Inter"],display:["Inter"],"headline-lg":["Inter"],"headline-md":["Inter"],"label-md":["Inter"],"numeric-vital":["Inter"],"body-sm":["Inter"]},fontSize:{"label-sm":["11px",{lineHeight:"14px",letterSpacing:"0.02em",fontWeight:"600"}],"headline-sm":["13px",{lineHeight:"18px",letterSpacing:"-0.005em",fontWeight:"600"}],"body-md":["13px",{lineHeight:"18px",fontWeight:"400"}],"body-lg":["14px",{lineHeight:"20px",fontWeight:"400"}],"numeric-data":["13px",{lineHeight:"16px",letterSpacing:"-0.01em",fontWeight:"500"}],display:["24px",{lineHeight:"32px",letterSpacing:"-0.02em",fontWeight:"600"}],"headline-lg":["18px",{lineHeight:"24px",letterSpacing:"-0.015em",fontWeight:"600"}],"headline-md":["15px",{lineHeight:"20px",letterSpacing:"-0.01em",fontWeight:"600"}],"label-md":["12px",{lineHeight:"16px",letterSpacing:"0.01em",fontWeight:"500"}],"numeric-vital":["18px",{lineHeight:"20px",letterSpacing:"-0.02em",fontWeight:"700"}],"body-sm":["12px",{lineHeight:"16px",fontWeight:"400"}]}}}}</script></head><body class="bg-surface font-body-md text-body-md text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed"><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-lowest z-50 flex flex-col shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-14 px-space-lg flex items-center gap-space-sm bg-surface-container-lowest"><div class="w-7 h-7 rounded bg-primary flex items-center justify-center text-on-primary font-headline-md text-headline-md">H</div><div class="flex flex-col"><span class="font-headline-sm text-headline-sm tracking-tight text-on-surface uppercase">HEAL Core</span><span class="font-label-sm text-label-sm text-on-surface-variant">Hospital Operating Layer</span></div></div><div class="flex-1 overflow-y-auto px-space-sm py-space-md flex flex-col gap-space-lg"><div class="flex flex-col gap-space-xs"><span class="px-space-sm font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Bed Management</span><nav class="flex flex-col gap-space-xs" data-active-classes="bg-surface-container-high text-on-surface font-semibold"><a aria-current="page" class="flex items-center justify-between px-space-sm py-space-xs rounded transition-colors bg-surface-container-high text-on-surface font-semibold" data-path="capacity-overview" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">grid_view</span><span class="font-body-md text-body-md">Capacity Overview</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="bed-board-census" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">single_bed</span><span class="font-body-md text-body-md">Bed Board &amp; Census</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="transfer-orchestration" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">sync_alt</span><span class="font-body-md text-body-md">Transfer Orchestration</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="discharge-tracking" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">output</span><span class="font-body-md text-body-md">Discharge Tracking</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="cleaning-turnover-queue" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">cleaning_services</span><span class="font-body-md text-body-md">Turnover Queue</span></div></a><a class="flex items-center justify-between px-space-sm py-space-xs rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="task-inbox" href="#"><div class="flex items-center gap-space-sm"><span class="material-symbols-outlined text-[18px]">inbox</span><span class="font-body-md text-body-md">Task Inbox</span></div><span class="px-space-xs py-[1px] rounded bg-error-container text-on-error-container font-label-sm text-label-sm">5</span></a></nav></div><div class="flex flex-col gap-space-xs"><div class="px-space-sm flex items-center justify-between"><span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Autonomous Agents</span><span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span></div><div class="flex flex-col gap-space-xs"><div class="p-space-sm rounded bg-surface-container-low flex flex-col gap-space-xs"><div class="flex items-center justify-between"><span class="font-headline-sm text-headline-sm text-on-surface">BedMatch AI</span><span class="px-space-xs py-[1px] rounded bg-secondary-container text-on-secondary-container font-label-sm text-label-sm">T1 Auto</span></div><span class="font-body-sm text-body-sm text-on-surface-variant">Predictive ICU &amp; Step-down pairing</span></div><div class="p-space-sm rounded bg-surface-container-low flex flex-col gap-space-xs"><div class="flex items-center justify-between"><span class="font-headline-sm text-headline-sm text-on-surface">Liaison AI</span><span class="flex items-center gap-[4px] px-space-xs py-[1px] rounded bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm"><span class="w-1.5 h-1.5 rounded-full bg-primary"></span>Live</span></div><span class="font-body-sm text-body-sm text-on-surface-variant">Surgical intake coordination active</span></div><div class="p-space-sm rounded bg-surface-container-low flex flex-col gap-space-xs"><div class="flex items-center justify-between"><span class="font-headline-sm text-headline-sm text-on-surface">TurnaroundSentry</span><span class="px-space-xs py-[1px] rounded bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">T0 Telemetry</span></div><span class="font-body-sm text-body-sm text-on-surface-variant">Environmental telemetry &amp; RFID</span></div></div></div></div><div class="p-space-sm m-space-sm rounded bg-surface-container-low flex items-center justify-between"><div class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-primary text-[18px]">schedule</span><div class="flex flex-col"><span class="font-label-sm text-label-sm text-on-surface">Shift 07:00 - 19:00</span><span class="font-body-sm text-body-sm text-on-surface-variant">Remaining: 4h 12m</span></div></div><span class="w-2 h-2 rounded-full bg-primary"></span></div></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-14 bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 flex items-center justify-between px-space-lg"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs"><span class="font-headline-md text-headline-md text-on-surface tracking-tight font-semibold">HEAL</span><span class="px-space-xs py-[1px] rounded bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm">v2.4 Operating Layer</span></div><div class="flex items-center gap-space-xs px-space-sm py-space-xs rounded-full bg-surface-container"><span class="w-2 h-2 rounded-full bg-primary animate-ping"></span><span class="font-label-md text-label-md text-on-surface font-semibold">Bed Manager</span></div><div class="hidden xl:flex items-center gap-space-xs px-space-sm py-space-xs rounded bg-surface-container-low text-on-surface-variant hover:bg-surface-container hover:text-on-surface cursor-pointer transition-colors"><span class="material-symbols-outlined text-[16px]">search</span><span class="font-body-sm text-body-sm">Search beds, patients, cohorts...</span><span class="ml-space-md px-space-xs py-[1px] rounded bg-surface-container-highest text-on-surface-variant font-label-sm text-label-sm">⌘K</span></div></div><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs px-space-sm py-space-xs rounded bg-error-container text-on-error-container font-headline-sm text-headline-sm cursor-pointer"><span class="material-symbols-outlined text-[18px]">emergency</span><span>4 Critical Bottlenecks</span></div><button class="flex items-center gap-space-xs px-space-sm py-space-xs rounded bg-primary-container text-on-primary-container font-headline-sm text-headline-sm hover:bg-primary hover:text-on-primary transition-colors"><span class="material-symbols-outlined text-[18px]">auto_awesome</span><span>Liaison Copilot</span><span class="px-space-xs py-[1px] rounded bg-primary text-on-primary font-label-sm text-label-sm">⌘J</span></button><div class="flex items-center gap-space-sm pl-space-sm"><div class="flex flex-col text-right"><span class="font-headline-sm text-headline-sm text-on-surface">Marcus Sterling</span><span class="font-body-sm text-body-sm text-on-surface-variant">Patient Placement Director</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></header><main class="w-full pt-14 bg-surface min-h-screen"><div class="flex flex-col w-full">
+<!-- Top Command & Action Bar -->
+<div class="px-space-lg py-space-md bg-surface-container-lowest shadow-sm flex flex-col xl:flex-row xl:items-center xl:justify-between gap-space-md">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center flex-wrap gap-space-sm">
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Hospital Capacity &amp; Patient Flow Command</h1>
+<div class="inline-flex items-center gap-space-xs px-space-sm py-[2px] rounded-full bg-surface-container-low text-on-surface">
+<span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+<span class="font-label-sm text-label-sm">Telemetry Synced</span>
+<span class="text-on-surface-variant font-label-sm text-label-sm">• Refreshing in <span id="telemetry-counter">18</span>s</span>
+</div>
+<span class="px-space-sm py-[2px] rounded bg-error-container text-on-error-container font-label-sm text-label-sm flex items-center gap-[4px]">
+<span class="material-symbols-outlined text-[14px]">warning</span>
+          Level 2 Surge
+        </span>
+</div>
+<div class="flex items-center gap-space-xs text-on-surface-variant font-body-sm text-body-sm">
+<span>Current Hospital Census:</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">284 / 310 Operational Beds</span>
+<span class="font-label-sm text-label-sm px-space-xs py-[1px] rounded bg-secondary-container text-on-secondary-container font-semibold">91.6% Utilized</span>
+<span>•</span>
+<span>26 Unassigned / Clean Buffer</span>
+<span>•</span>
+<span>ED Diversion Alert: Standby</span>
+</div>
+</div>
+<!-- Quick Action Bar -->
+<div class="flex items-center flex-wrap gap-space-sm">
+<button class="h-8 px-space-sm rounded bg-surface-container-low hover:bg-surface-container text-on-surface font-headline-sm text-headline-sm flex items-center gap-space-xs transition-colors shadow-sm" id="btn-surge">
+<span class="material-symbols-outlined text-[16px] text-tertiary">analytics</span>
+<span>Simulate Surge +15%</span>
+</button>
+<button class="h-8 px-space-sm rounded bg-surface-container-low hover:bg-surface-container text-on-surface font-headline-sm text-headline-sm flex items-center gap-space-xs transition-colors shadow-sm">
+<span class="material-symbols-outlined text-[16px]">file_download</span>
+<span>Export Census</span>
+</button>
+<button class="h-8 px-space-md rounded bg-primary-container text-on-primary font-headline-sm text-headline-sm flex items-center gap-space-xs hover:bg-primary transition-all shadow-sm" id="btn-auto-match">
+<span class="material-symbols-outlined text-[16px]">auto_awesome</span>
+<span>Auto-Match All (3 Eligible)</span>
+<span class="px-space-xs py-[1px] rounded bg-primary text-on-primary-container font-label-sm text-label-sm">⌘↵</span>
+</button>
+</div>
+</div>
+<!-- Main View Container -->
+<div class="p-space-lg flex flex-col gap-space-lg">
+<!-- KPI Summary Row (4 Cards) -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
+<!-- KPI 1: Occupancy -->
+<div class="p-space-md rounded-lg bg-surface-container-lowest shadow-sm flex flex-col justify-between">
+<div class="flex items-start justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Hospital Occupancy Rate</span>
+<div class="flex items-baseline gap-space-xs mt-space-xs">
+<span class="font-display text-display text-on-surface">91.6%</span>
+<span class="font-numeric-data text-numeric-data text-error font-semibold">+3.2% vs 06:00</span>
+</div>
+</div>
+<span class="p-space-xs rounded bg-surface-container text-primary">
+<span class="material-symbols-outlined text-[20px]">domain</span>
+</span>
+</div>
+<div class="mt-space-md flex flex-col gap-space-xs">
+<div class="flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>284 / 310 Beds occupied</span>
+<span class="font-label-sm text-label-sm text-on-error-container bg-error-container px-space-xs py-[1px] rounded">Amber Warning</span>
+</div>
+<!-- Mini Progress Meter -->
+<div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full rounded-full bg-primary-container" style="width: 91.6%;"></div>
+</div>
+</div>
+</div>
+<!-- KPI 2: ED Boarders -->
+<div class="p-space-md rounded-lg bg-surface-container-lowest shadow-sm flex flex-col justify-between">
+<div class="flex items-start justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">ED Boarders (Awaiting Bed)</span>
+<div class="flex items-baseline gap-space-xs mt-space-xs">
+<span class="font-display text-display text-on-surface">14</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Patients</span>
+</div>
+</div>
+<span class="p-space-xs rounded bg-error-container text-on-error-container">
+<span class="material-symbols-outlined text-[20px]">local_hospital</span>
+</span>
+</div>
+<div class="mt-space-md flex flex-col gap-space-xs">
+<div class="flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>Avg board time: <strong class="text-on-surface">4h 18m</strong></span>
+<span class="font-label-sm text-label-sm text-on-error px-space-xs py-[1px] rounded bg-error font-semibold">6 STAT / ESI 1-2</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full rounded-full bg-error" style="width: 78%;"></div>
+</div>
+</div>
+</div>
+<!-- KPI 3: Expected Discharges -->
+<div class="p-space-md rounded-lg bg-surface-container-lowest shadow-sm flex flex-col justify-between">
+<div class="flex items-start justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Expected Discharges</span>
+<div class="flex items-baseline gap-space-xs mt-space-xs">
+<span class="font-display text-display text-on-surface">22</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Today</span>
+</div>
+</div>
+<span class="p-space-xs rounded bg-secondary-container text-on-secondary-container">
+<span class="material-symbols-outlined text-[20px]">sensor_door</span>
+</span>
+</div>
+<div class="mt-space-md flex flex-col gap-space-xs">
+<div class="flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>8 Confirmed • 14 Pending</span>
+<span class="font-label-sm text-label-sm text-primary px-space-xs py-[1px] rounded bg-primary-fixed font-semibold">36% Cleared</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full rounded-full bg-primary" style="width: 36.3%;"></div>
+</div>
+</div>
+</div>
+<!-- KPI 4: Cleaning & Turnover -->
+<div class="p-space-md rounded-lg bg-surface-container-lowest shadow-sm flex flex-col justify-between">
+<div class="flex items-start justify-between">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant font-semibold">Cleaning &amp; Turnover Queue</span>
+<div class="flex items-baseline gap-space-xs mt-space-xs">
+<span class="font-display text-display text-on-surface">9</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Active Beds</span>
+</div>
+</div>
+<span class="p-space-xs rounded bg-surface-container-high text-on-surface">
+<span class="material-symbols-outlined text-[20px]">sanitizer</span>
+</span>
+</div>
+<div class="mt-space-md flex flex-col gap-space-xs">
+<div class="flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>Avg turnover: <strong class="text-on-surface">38m</strong> (&lt;45m)</span>
+<span class="font-label-sm text-label-sm text-on-secondary-fixed bg-secondary-fixed px-space-xs py-[1px] rounded font-semibold">3 Expedited ED</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full rounded-full bg-secondary" style="width: 82%;"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Two-Column Operational Workbench -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+<!-- LEFT COLUMN (~58% / 7 cols) -->
+<div class="lg:col-span-7 flex flex-col gap-space-lg">
+<!-- Section A: Ward Occupancy Distribution -->
+<div class="bg-surface-container-lowest rounded-lg p-space-md shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-space-sm pb-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">view_quilt</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">Ward Occupancy &amp; Bed Availability Distribution</h2>
+</div>
+<!-- Category Tabs -->
+<div class="flex items-center p-0.5 rounded bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm">
+<button class="px-space-sm py-[3px] rounded bg-surface-container-lowest text-on-surface shadow-sm font-semibold">All Wards (8)</button>
+<button class="px-space-sm py-[3px] rounded hover:text-on-surface transition-colors">Critical Care</button>
+<button class="px-space-sm py-[3px] rounded hover:text-on-surface transition-colors">Medical</button>
+<button class="px-space-sm py-[3px] rounded hover:text-on-surface transition-colors">Surgical</button>
+</div>
+</div>
+<!-- Ward Capacity Bars List -->
+<div class="flex flex-col gap-space-sm">
+<!-- Ward 3B -->
+<div class="p-space-sm rounded bg-surface-container-low hover:bg-surface-container transition-colors flex flex-col gap-space-xs">
+<div class="flex items-center justify-between text-body-sm">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface">Ward 3B</span>
+<span class="text-on-surface-variant font-body-sm text-body-sm">Acute Medicine &amp; Step-down</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="font-label-sm text-label-sm text-primary px-space-xs py-[1px] rounded bg-primary-fixed">2 Discharges pending</span>
+<span class="font-numeric-data text-numeric-data text-on-surface font-semibold">14 / 16 (88.0%)</span>
+</div>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container overflow-hidden flex">
+<div class="bg-primary-container h-full" style="width: 88%;"></div>
+<div class="bg-surface-dim h-full" style="width: 12%;"></div>
+</div>
+</div>
+<!-- ICU -->
+<div class="p-space-sm rounded bg-surface-container-low hover:bg-surface-container transition-colors flex flex-col gap-space-xs">
+<div class="flex items-center justify-between text-body-sm">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface">ICU</span>
+<span class="text-on-surface-variant font-body-sm text-body-sm">Intensive Care Unit (Level 1)</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="font-label-sm text-label-sm text-on-error-container px-space-xs py-[1px] rounded bg-error-container">1 Bed reserved for ED Resus</span>
+<span class="font-numeric-data text-numeric-data text-error font-semibold">19 / 20 (95.0%)</span>
+</div>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container overflow-hidden flex">
+<div class="bg-error h-full" style="width: 95%;"></div>
+<div class="bg-surface-dim h-full" style="width: 5%;"></div>
+</div>
+</div>
+<!-- Ward 4A -->
+<div class="p-space-sm rounded bg-surface-container-low hover:bg-surface-container transition-colors flex flex-col gap-space-xs">
+<div class="flex items-center justify-between text-body-sm">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface">Ward 4A</span>
+<span class="text-on-surface-variant font-body-sm text-body-sm">General Surgery &amp; Trauma</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="font-label-sm text-label-sm text-on-secondary-container px-space-xs py-[1px] rounded bg-secondary-container">4 Available</span>
+<span class="font-numeric-data text-numeric-data text-on-surface font-semibold">28 / 32 (87.5%)</span>
+</div>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container overflow-hidden flex">
+<div class="bg-primary-container h-full" style="width: 87.5%;"></div>
+<div class="bg-surface-dim h-full" style="width: 12.5%;"></div>
+</div>
+</div>
+<!-- Ward 2C -->
+<div class="p-space-sm rounded bg-surface-container-low hover:bg-surface-container transition-colors flex flex-col gap-space-xs">
+<div class="flex items-center justify-between text-body-sm">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface">Ward 2C</span>
+<span class="text-on-surface-variant font-body-sm text-body-sm">Cardiology &amp; Vascular Step-down</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="font-label-sm text-label-sm text-on-error px-space-xs py-[1px] rounded bg-error font-semibold">Full / 0 Available</span>
+<span class="font-numeric-data text-numeric-data text-error font-semibold">18 / 18 (100%)</span>
+</div>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container overflow-hidden flex">
+<div class="bg-error h-full" style="width: 100%;"></div>
+</div>
+</div>
+<!-- Ward 5B -->
+<div class="p-space-sm rounded bg-surface-container-low hover:bg-surface-container transition-colors flex flex-col gap-space-xs">
+<div class="flex items-center justify-between text-body-sm">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface">Ward 5B</span>
+<span class="text-on-surface-variant font-body-sm text-body-sm">Orthopedics &amp; Reconstructive</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="font-label-sm text-label-sm text-on-secondary-container px-space-xs py-[1px] rounded bg-secondary-container">4 Available</span>
+<span class="font-numeric-data text-numeric-data text-on-surface font-semibold">22 / 26 (84.6%)</span>
+</div>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container overflow-hidden flex">
+<div class="bg-primary-container h-full" style="width: 84.6%;"></div>
+<div class="bg-surface-dim h-full" style="width: 15.4%;"></div>
+</div>
+</div>
+<!-- Ward 1A -->
+<div class="p-space-sm rounded bg-surface-container-low hover:bg-surface-container transition-colors flex flex-col gap-space-xs">
+<div class="flex items-center justify-between text-body-sm">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface">Ward 1A</span>
+<span class="text-on-surface-variant font-body-sm text-body-sm">Pediatric Acute Care</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="font-label-sm text-label-sm text-primary px-space-xs py-[1px] rounded bg-primary-fixed">4 Available</span>
+<span class="font-numeric-data text-numeric-data text-primary font-semibold">12 / 16 (75.0%)</span>
+</div>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container overflow-hidden flex">
+<div class="bg-primary h-full" style="width: 75%;"></div>
+<div class="bg-surface-dim h-full" style="width: 25%;"></div>
+</div>
+</div>
+<!-- CCU -->
+<div class="p-space-sm rounded bg-surface-container-low hover:bg-surface-container transition-colors flex flex-col gap-space-xs">
+<div class="flex items-center justify-between text-body-sm">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface">CCU</span>
+<span class="text-on-surface-variant font-body-sm text-body-sm">Coronary Care Unit</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="font-label-sm text-label-sm text-on-secondary-fixed bg-secondary-fixed px-space-xs py-[1px] rounded font-semibold">1 Available</span>
+<span class="font-numeric-data text-numeric-data text-on-surface font-semibold">9 / 10 (90.0%)</span>
+</div>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container overflow-hidden flex">
+<div class="bg-secondary h-full" style="width: 90%;"></div>
+<div class="bg-surface-dim h-full" style="width: 10%;"></div>
+</div>
+</div>
+<!-- Ward 3A -->
+<div class="p-space-sm rounded bg-surface-container-low hover:bg-surface-container transition-colors flex flex-col gap-space-xs">
+<div class="flex items-center justify-between text-body-sm">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface">Ward 3A</span>
+<span class="text-on-surface-variant font-body-sm text-body-sm">Oncology &amp; Palliative Care</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="font-label-sm text-label-sm text-on-secondary-container px-space-xs py-[1px] rounded bg-secondary-container">2 Available</span>
+<span class="font-numeric-data text-numeric-data text-on-surface font-semibold">16 / 18 (88.9%)</span>
+</div>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container overflow-hidden flex">
+<div class="bg-primary-container h-full" style="width: 88.9%;"></div>
+<div class="bg-surface-dim h-full" style="width: 11.1%;"></div>
+</div>
+</div>
+</div>
+<!-- Total Free Beds Hospital Summary Footer -->
+<div class="p-space-sm rounded bg-surface-container-high flex flex-col sm:flex-row sm:items-center sm:justify-between gap-space-xs font-body-sm text-body-sm">
+<div class="flex items-center gap-space-xs text-on-surface">
+<span class="material-symbols-outlined text-[18px] text-primary">inventory_2</span>
+<span>Total Available Inpatient Beds: <strong class="font-numeric-vital text-numeric-vital text-primary ml-1">26</strong></span>
+</div>
+<div class="flex items-center gap-space-sm text-on-surface-variant font-label-sm text-label-sm">
+<span>Clean &amp; Ready: <strong class="text-on-surface">17</strong></span>
+<span>•</span>
+<span>Terminal Clean: <strong class="text-on-surface">9</strong></span>
+<span>•</span>
+<span>Locked / Isolation: <strong class="text-on-surface">0</strong></span>
+</div>
+</div>
+</div>
+<!-- Section B: Prioritized Patients Waiting for Beds -->
+<div class="bg-surface-container-lowest rounded-lg p-space-md shadow-sm flex flex-col gap-space-md">
+<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-space-xs">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">hourglass_top</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">Patients Awaiting Bed Placement</h2>
+<span class="font-label-sm text-label-sm px-space-xs py-[1px] rounded bg-error-container text-on-error-container font-semibold">14 in Queue</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Ranked by Clinical Priority</span>
+</div>
+<!-- Queue Filter Tabs -->
+<div class="flex items-center gap-space-xs overflow-x-auto pb-1 text-label-sm font-label-sm">
+<button class="px-space-sm py-[4px] rounded bg-surface-container-high text-on-surface font-semibold shrink-0">All (14)</button>
+<button class="px-space-sm py-[4px] rounded bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface shrink-0 transition-colors">STAT / High Acuity (5)</button>
+<button class="px-space-sm py-[4px] rounded bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface shrink-0 transition-colors">ED Transfers (9)</button>
+<button class="px-space-sm py-[4px] rounded bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface shrink-0 transition-colors">Post-Op PACU (3)</button>
+<button class="px-space-sm py-[4px] rounded bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface shrink-0 transition-colors">Ward Transfers (2)</button>
+</div>
+<!-- Patient Queue List -->
+<div class="flex flex-col gap-space-xs">
+<!-- Patient 1: Eleanor Vance -->
+<div class="p-space-sm rounded bg-surface-container-low hover:bg-surface-container transition-colors flex flex-col md:flex-row md:items-center justify-between gap-space-sm">
+<div class="flex items-start gap-space-sm">
+<!-- Triage Pill 1 -->
+<div class="w-6 h-6 rounded-full bg-error text-on-error flex items-center justify-center font-label-sm text-label-sm font-bold shrink-0 shadow-sm">
+                  1
+                </div>
+<div class="flex flex-col gap-[2px]">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold">Eleanor Vance (64F)</span>
+<span class="font-numeric-data text-numeric-data text-on-surface-variant">MRN #741-209</span>
+<span class="font-label-sm text-label-sm px-space-xs py-[1px] rounded bg-error-container text-on-error-container font-semibold">STAT • ED Resus-03</span>
+</div>
+<div class="flex items-center gap-space-xs text-body-sm text-body-sm text-on-surface-variant">
+<span>Dx: <strong>Severe Sepsis / CAP</strong></span>
+<span>•</span>
+<span>Req: <strong>Step-down Telemetry</strong></span>
+<span>•</span>
+<span class="text-error font-medium">Wait: 2h 45m</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-space-sm self-end md:self-center">
+<span class="font-label-sm text-label-sm px-space-sm py-[2px] rounded bg-primary-fixed text-on-primary-fixed flex items-center gap-[3px]">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                  AI Matched: 3B-03
+                </span>
+<button class="h-7 px-space-sm rounded bg-primary-container text-on-primary font-headline-sm text-headline-sm hover:bg-primary transition-colors">
+                  Review
+                </button>
+</div>
+</div>
+<!-- Patient 2: Clara Bennett -->
+<div class="p-space-sm rounded bg-surface-container-low hover:bg-surface-container transition-colors flex flex-col md:flex-row md:items-center justify-between gap-space-sm">
+<div class="flex items-start gap-space-sm">
+<div class="w-6 h-6 rounded-full bg-error text-on-error flex items-center justify-center font-label-sm text-label-sm font-bold shrink-0 shadow-sm">
+                  1
+                </div>
+<div class="flex flex-col gap-[2px]">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold">Clara Bennett (81F)</span>
+<span class="font-numeric-data text-numeric-data text-on-surface-variant">MRN #682-910</span>
+<span class="font-label-sm text-label-sm px-space-xs py-[1px] rounded bg-error text-on-error font-semibold">RRT Alert • Ward 3B Bed 11</span>
+</div>
+<div class="flex items-center gap-space-xs text-body-sm text-body-sm text-on-surface-variant">
+<span>Dx: <strong>Acute Resp Failure</strong></span>
+<span>•</span>
+<span>Req: <strong>ICU Bed (Ventilator)</strong></span>
+<span>•</span>
+<span class="px-space-xs rounded bg-surface-container-high text-on-surface font-label-sm text-label-sm">Contact Iso</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-space-sm self-end md:self-center">
+<span class="font-label-sm text-label-sm px-space-sm py-[2px] rounded bg-error-container text-on-error-container font-semibold">
+                  Queue Priority 1 (48m wait)
+                </span>
+<button class="h-7 px-space-sm rounded bg-surface-container-high text-on-surface font-headline-sm text-headline-sm hover:bg-surface-container transition-colors">
+                  Escalate
+                </button>
+</div>
+</div>
+<!-- Patient 3: Marcus Chen -->
+<div class="p-space-sm rounded bg-surface-container-low hover:bg-surface-container transition-colors flex flex-col md:flex-row md:items-center justify-between gap-space-sm">
+<div class="flex items-start gap-space-sm">
+<!-- Triage Pill 2 -->
+<div class="w-6 h-6 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-label-sm text-label-sm font-bold shrink-0 shadow-sm">
+                  2
+                </div>
+<div class="flex flex-col gap-[2px]">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold">Marcus Chen (58M)</span>
+<span class="font-numeric-data text-numeric-data text-on-surface-variant">MRN #519-823</span>
+<span class="font-label-sm text-label-sm px-space-xs py-[1px] rounded bg-secondary-container text-on-secondary-container">ED Cubicle 02</span>
+</div>
+<div class="flex items-center gap-space-xs text-body-sm text-body-sm text-on-surface-variant">
+<span>Dx: <strong>DKA / Post-ICU Step-down</strong></span>
+<span>•</span>
+<span>Req: <strong>Acute Med Telemetry</strong></span>
+<span>•</span>
+<span class="text-error font-medium">Wait: 3h 15m</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-space-sm self-end md:self-center">
+<span class="font-label-sm text-label-sm px-space-sm py-[2px] rounded bg-primary-fixed text-on-primary-fixed flex items-center gap-[3px]">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                  AI Matched: 4A-14
+                </span>
+<button class="h-7 px-space-sm rounded bg-primary-container text-on-primary font-headline-sm text-headline-sm hover:bg-primary transition-colors">
+                  Review
+                </button>
+</div>
+</div>
+<!-- Patient 4: Aiman Rahimi -->
+<div class="p-space-sm rounded bg-surface-container-low hover:bg-surface-container transition-colors flex flex-col md:flex-row md:items-center justify-between gap-space-sm">
+<div class="flex items-start gap-space-sm">
+<!-- Triage Pill 3 -->
+<div class="w-6 h-6 rounded-full bg-surface-dim text-on-surface flex items-center justify-center font-label-sm text-label-sm font-bold shrink-0 shadow-sm">
+                  3
+                </div>
+<div class="flex flex-col gap-[2px]">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold">Aiman Rahimi (31M)</span>
+<span class="font-numeric-data text-numeric-data text-on-surface-variant">MRN #890-412</span>
+<span class="font-label-sm text-label-sm px-space-xs py-[1px] rounded bg-surface-container text-on-surface">ED Bed 04</span>
+</div>
+<div class="flex items-center gap-space-xs text-body-sm text-body-sm text-on-surface-variant">
+<span>Dx: <strong>Concussion / Obs</strong></span>
+<span>•</span>
+<span>Req: <strong>General Med Bed</strong></span>
+<span>•</span>
+<span>Wait: 1h 20m</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-space-sm self-end md:self-center">
+<span class="font-label-sm text-label-sm px-space-sm py-[2px] rounded bg-primary-fixed text-on-primary-fixed flex items-center gap-[3px]">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+                  AI Matched: 3B-12
+                </span>
+<button class="h-7 px-space-sm rounded bg-primary-container text-on-primary font-headline-sm text-headline-sm hover:bg-primary transition-colors">
+                  Review
+                </button>
+</div>
+</div>
+<!-- Patient 5: David Wu -->
+<div class="p-space-sm rounded bg-surface-container-low hover:bg-surface-container transition-colors flex flex-col md:flex-row md:items-center justify-between gap-space-sm">
+<div class="flex items-start gap-space-sm">
+<div class="w-6 h-6 rounded-full bg-secondary text-on-secondary flex items-center justify-center font-label-sm text-label-sm font-bold shrink-0 shadow-sm">
+                  2
+                </div>
+<div class="flex flex-col gap-[2px]">
+<div class="flex items-center gap-space-xs flex-wrap">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold">David Wu (67M)</span>
+<span class="font-numeric-data text-numeric-data text-on-surface-variant">MRN #334-118</span>
+<span class="font-label-sm text-label-sm px-space-xs py-[1px] rounded bg-secondary-container text-on-secondary-container">PACU Bay 06</span>
+</div>
+<div class="flex items-center gap-space-xs text-body-sm text-body-sm text-on-surface-variant">
+<span>Dx: <strong>Post-CABG recovery</strong></span>
+<span>•</span>
+<span>Req: <strong>CCU / Cardiac Stepdown</strong></span>
+<span>•</span>
+<span>Wait: 1h 05m</span>
+</div>
+</div>
+</div>
+<div class="flex items-center gap-space-sm self-end md:self-center">
+<span class="font-label-sm text-label-sm px-space-sm py-[2px] rounded bg-surface-container-high text-on-surface-variant">
+                  Awaiting CCU-01 Clean
+                </span>
+<button class="h-7 px-space-sm rounded bg-surface-container-high text-on-surface font-headline-sm text-headline-sm hover:bg-surface-container transition-colors">
+                  Details
+                </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- RIGHT COLUMN (~42% / 5 cols) -->
+<div class="lg:col-span-5 flex flex-col gap-space-lg">
+<!-- Section C: AI Bed Placement Recommendations -->
+<div class="bg-surface-container-lowest rounded-lg p-space-md shadow-sm flex flex-col gap-space-md">
+<!-- AI Copilot Header Banner -->
+<div class="p-space-sm rounded bg-surface-container-low flex items-start justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded bg-primary-container text-on-primary flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[18px]">neurology</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold">BedMatch AI Orchestrator</span>
+<span class="px-space-xs py-[1px] rounded bg-primary-fixed text-on-primary-fixed font-label-sm text-label-sm">T1 Auto</span>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Placement Accuracy Score: <strong class="text-primary font-semibold">98.7%</strong></span>
+</div>
+</div>
+<span class="material-symbols-outlined text-primary text-[20px]">smart_toy</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant -mt-1">
+            Heuristic optimization balancing clinical acuity, nurse-patient ratios, infection control, and transit time. 3 pending approvals require Bed Manager validation:
+          </p>
+<!-- AI Proposal Cards Container -->
+<div class="flex flex-col gap-space-md" id="ai-proposals-group">
+<!-- Proposal 1: Eleanor Vance -->
+<div class="p-space-md rounded-lg bg-surface-container-low shadow-sm flex flex-col gap-space-sm transition-all hover:shadow-md" id="rec-card-1">
+<div class="flex items-start justify-between">
+<div class="flex flex-col gap-[2px]">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm px-space-xs py-[1px] rounded bg-error-container text-on-error-container font-semibold">High Priority</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Match Score: 99.2%</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mt-1">Assign Eleanor Vance (64F) → Ward 3B Bed 03</h3>
+</div>
+<span class="material-symbols-outlined text-primary text-[18px]">verified</span>
+</div>
+<!-- Context Details Table -->
+<div class="p-space-sm rounded bg-surface-container-lowest flex flex-col gap-space-xs font-body-sm text-body-sm">
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Patient Profile:</span>
+<span class="text-on-surface font-medium">Severe Sepsis • Penicillin Allergy Flag</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Target Bed:</span>
+<span class="text-on-surface font-medium">Ward 3B-03 (Acute Telemetry)</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Nurse Coverage:</span>
+<span class="text-on-surface font-medium">Sarah Cho, RN (Ratio 1:4 • On Protocol)</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Bed Status:</span>
+<span class="text-primary font-semibold">Sanitized &amp; Ready in 8m</span>
+</div>
+</div>
+<!-- AI Rationale -->
+<div class="p-space-xs rounded bg-surface-container text-body-sm text-body-sm text-on-surface flex items-start gap-space-xs">
+<span class="material-symbols-outlined text-[16px] text-primary shrink-0 mt-0.5">psychology</span>
+<span>Matches telemetry requirement. Ward 3B nursing shift has sepsis stepdown protocol active. Proximity to station 3B-East minimizes fall hazard.</span>
+</div>
+<!-- Action Group -->
+<div class="flex items-center justify-between pt-space-xs">
+<button class="font-label-sm text-label-sm text-on-surface-variant hover:text-on-surface underline">
+                  Alternate Wards (2)
+                </button>
+<div class="flex items-center gap-space-xs">
+<button class="h-8 px-space-sm rounded bg-surface-container text-on-surface font-headline-sm text-headline-sm hover:bg-surface-container-high transition-colors" onclick="dismissRec('rec-card-1')">
+                    Reject
+                  </button>
+<button class="h-8 px-space-md rounded bg-primary text-on-primary font-headline-sm text-headline-sm hover:bg-primary-container transition-colors shadow-sm flex items-center gap-space-xs" onclick="approveRec('rec-card-1')">
+<span class="material-symbols-outlined text-[16px]">check</span>
+<span>Approve Placement</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Proposal 2: Marcus Chen -->
+<div class="p-space-md rounded-lg bg-surface-container-low shadow-sm flex flex-col gap-space-sm transition-all hover:shadow-md" id="rec-card-2">
+<div class="flex items-start justify-between">
+<div class="flex flex-col gap-[2px]">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm px-space-xs py-[1px] rounded bg-secondary-container text-on-secondary-container font-semibold">Urgent Priority</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Match Score: 96.8%</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mt-1">Assign Marcus Chen (58M) → Ward 4A Bed 14</h3>
+</div>
+<span class="material-symbols-outlined text-primary text-[18px]">verified</span>
+</div>
+<!-- Context Details Table -->
+<div class="p-space-sm rounded bg-surface-container-lowest flex flex-col gap-space-xs font-body-sm text-body-sm">
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Patient Profile:</span>
+<span class="text-on-surface font-medium">DKA Stepdown • Insulin IV Titration</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Target Bed:</span>
+<span class="text-on-surface font-medium">Ward 4A-14 (Stepdown Bay)</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Nurse Coverage:</span>
+<span class="text-on-surface font-medium">Optimal Nurse Load (Ratio 1:3)</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Turnover State:</span>
+<span class="text-secondary font-medium">Terminal Clean In Progress (ETA 12m)</span>
+</div>
+</div>
+<div class="p-space-xs rounded bg-surface-container text-body-sm text-body-sm text-on-surface flex items-start gap-space-xs">
+<span class="material-symbols-outlined text-[16px] text-primary shrink-0 mt-0.5">psychology</span>
+<span>Endocrine protocol pre-configured on 4A. Placing Marcus now averts ED boarding SLA breach (&lt;4h limit) by 45 minutes.</span>
+</div>
+<!-- Action Group -->
+<div class="flex items-center justify-end gap-space-xs pt-space-xs">
+<button class="h-8 px-space-sm rounded bg-surface-container text-on-surface font-headline-sm text-headline-sm hover:bg-surface-container-high transition-colors" onclick="dismissRec('rec-card-2')">
+                  Reject
+                </button>
+<button class="h-8 px-space-md rounded bg-primary text-on-primary font-headline-sm text-headline-sm hover:bg-primary-container transition-colors shadow-sm flex items-center gap-space-xs" onclick="approveRec('rec-card-2')">
+<span class="material-symbols-outlined text-[16px]">check</span>
+<span>Approve Placement</span>
+</button>
+</div>
+</div>
+<!-- Proposal 3: Aiman Rahimi -->
+<div class="p-space-md rounded-lg bg-surface-container-low shadow-sm flex flex-col gap-space-sm transition-all hover:shadow-md" id="rec-card-3">
+<div class="flex items-start justify-between">
+<div class="flex flex-col gap-[2px]">
+<div class="flex items-center gap-space-xs">
+<span class="font-label-sm text-label-sm px-space-xs py-[1px] rounded bg-surface-container-high text-on-surface-variant font-semibold">Routine Placement</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Match Score: 94.1%</span>
+</div>
+<h3 class="font-headline-md text-headline-md text-on-surface mt-1">Assign Aiman Rahimi (31M) → Ward 3B Bed 12</h3>
+</div>
+<span class="material-symbols-outlined text-primary text-[18px]">verified</span>
+</div>
+<div class="p-space-sm rounded bg-surface-container-lowest flex flex-col gap-space-xs font-body-sm text-body-sm">
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Patient Profile:</span>
+<span class="text-on-surface font-medium">Mild Concussion • 24h Neuro Observation</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Target Bed:</span>
+<span class="text-on-surface font-medium">Ward 3B-12 (General Medical)</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Bed Status:</span>
+<span class="text-primary font-semibold">Vacant &amp; Inspected Clean</span>
+</div>
+</div>
+<div class="p-space-xs rounded bg-surface-container text-body-sm text-body-sm text-on-surface flex items-start gap-space-xs">
+<span class="material-symbols-outlined text-[16px] text-primary shrink-0 mt-0.5">psychology</span>
+<span>Low-acuity bed aligns with expected &lt;18h length of stay. Frees acute ED Bed 04 for incoming EMS ambulance en route.</span>
+</div>
+<div class="flex items-center justify-end gap-space-xs pt-space-xs">
+<button class="h-8 px-space-sm rounded bg-surface-container text-on-surface font-headline-sm text-headline-sm hover:bg-surface-container-high transition-colors" onclick="dismissRec('rec-card-3')">
+                  Reject
+                </button>
+<button class="h-8 px-space-md rounded bg-primary text-on-primary font-headline-sm text-headline-sm hover:bg-primary-container transition-colors shadow-sm flex items-center gap-space-xs" onclick="approveRec('rec-card-3')">
+<span class="material-symbols-outlined text-[16px]">check</span>
+<span>Approve Placement</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Section D: Real-Time Turnover & Cleaning Telemetry -->
+<div class="bg-surface-container-lowest rounded-lg p-space-md shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-[20px]">cleaning_services</span>
+<h2 class="font-headline-md text-headline-md text-on-surface">Live Bed Turnover &amp; Sanitization</h2>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">EVS Squad: 12 Active</span>
+</div>
+<!-- Turnover Cards -->
+<div class="flex flex-col gap-space-sm">
+<!-- Bed 03 Ward 3B -->
+<div class="p-space-sm rounded bg-surface-container-low flex flex-col gap-space-xs">
+<div class="flex items-center justify-between text-body-sm">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface">Ward 3B • Bed 03</span>
+<span class="text-on-surface-variant font-label-sm text-label-sm">Tech: Ray M.</span>
+</div>
+<span class="font-label-sm text-label-sm text-primary px-space-xs py-[1px] rounded bg-primary-fixed font-semibold">4m Remaining</span>
+</div>
+<div class="flex items-center justify-between text-body-sm text-body-sm text-on-surface-variant">
+<span>Phase: <strong>Final Nursing Inspection</strong></span>
+<span>Priority: Expedited for ED Resus</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full rounded-full bg-primary" style="width: 85%;"></div>
+</div>
+</div>
+<!-- Bed 14 Ward 4A -->
+<div class="p-space-sm rounded bg-surface-container-low flex flex-col gap-space-xs">
+<div class="flex items-center justify-between text-body-sm">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface">Ward 4A • Bed 14</span>
+<span class="text-on-surface-variant font-label-sm text-label-sm">Tech: Elena T.</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-secondary-fixed bg-secondary-fixed px-space-xs py-[1px] rounded font-semibold">11m Remaining</span>
+</div>
+<div class="flex items-center justify-between text-body-sm text-body-sm text-on-surface-variant">
+<span>Phase: <strong>UV Disinfection Cycle #2</strong></span>
+<span>Clean Type: Terminal</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full rounded-full bg-secondary" style="width: 55%;"></div>
+</div>
+</div>
+<!-- Bed 08 Ward 2C -->
+<div class="p-space-sm rounded bg-surface-container-low flex flex-col gap-space-xs">
+<div class="flex items-center justify-between text-body-sm">
+<div class="flex items-center gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-on-surface">Ward 2C • Bed 08</span>
+<span class="text-on-surface-variant font-label-sm text-label-sm">Dispatch: Pending</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-error-container bg-error-container px-space-xs py-[1px] rounded font-semibold">STAT Cardiac Queue</span>
+</div>
+<div class="flex items-center justify-between text-body-sm text-body-sm text-on-surface-variant">
+<span>Phase: <strong>Dirty / Awaiting Linen Strip</strong></span>
+<span>Discharged: 14m ago</span>
+</div>
+<div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+<div class="h-full rounded-full bg-error" style="width: 10%;"></div>
+</div>
+</div>
+</div>
+<!-- Quick Action: Expedite Broadcast -->
+<button class="w-full h-8 px-space-md rounded bg-surface-container hover:bg-surface-container-high text-on-surface font-headline-sm text-headline-sm flex items-center justify-center gap-space-xs transition-colors" id="btn-broadcast-pager">
+<span class="material-symbols-outlined text-[16px] text-error">campaign</span>
+<span>Broadcast Expedite Pager to Housekeeping</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+</div>
+<script>
+  // Simple countdown timer for live telemetry synchronization
+  let countdown = 20;
+  const counterEl = document.getElementById('telemetry-counter');
+  setInterval(() => {
+    countdown = countdown <= 1 ? 20 : countdown - 1;
+    if (counterEl) counterEl.textContent = countdown;
+  }, 1000);
+
+  // Approval interaction
+  function approveRec(cardId) {
+    const card = document.getElementById(cardId);
+    if (!card) return;
+    card.classList.add('opacity-40', 'pointer-events-none');
+    card.style.transform = 'scale(0.98)';
+    setTimeout(() => {
+      card.innerHTML = `
+        <div class="p-space-sm rounded bg-primary-fixed text-on-primary-fixed flex items-center justify-between font-label-md text-label-md">
+          <span class="flex items-center gap-space-xs font-semibold">
+            <span class="material-symbols-outlined text-[18px]">task_alt</span>
+            Placement Approved • EHR Bed Order Issued & Transport Dispatched
+          </span>
+          <span class="font-label-sm text-label-sm opacity-75">Just now</span>
+        </div>
+      `;
+      card.classList.remove('opacity-40');
+    }, 280);
+  }
+
+  // Dismiss / Reject interaction
+  function dismissRec(cardId) {
+    const card = document.getElementById(cardId);
+    if (!card) return;
+    card.classList.add('opacity-20');
+    setTimeout(() => {
+      card.remove();
+    }, 250);
+  }
+
+  // Auto-Match All interaction
+  document.getElementById('btn-auto-match')?.addEventListener('click', () => {
+    ['rec-card-1', 'rec-card-2', 'rec-card-3'].forEach((id, idx) => {
+      setTimeout(() => approveRec(id), idx * 180);
+    });
+  });
+
+  // Surge simulation toggle
+  document.getElementById('btn-surge')?.addEventListener('click', function() {
+    this.classList.toggle('bg-error-container');
+    this.classList.toggle('text-on-error-container');
+    const label = this.querySelector('span:last-child');
+    if (label) {
+      label.textContent = label.textContent.includes('Active') ? 'Simulate Surge +15%' : 'Surge Active (+15% Load)';
+    }
+  });
+
+  // Broadcast expedite pager
+  document.getElementById('btn-broadcast-pager')?.addEventListener('click', function() {
+    const originalText = this.innerHTML;
+    this.innerHTML = `
+      <span class="material-symbols-outlined text-[16px] text-primary">check_circle</span>
+      <span class="text-primary font-semibold">Priority Pager Sent to 12 On-Duty Housekeepers</span>
+    `;
+    setTimeout(() => {
+      this.innerHTML = originalText;
+    }, 3500);
+  });
+</script></main></div></body></html>

@@ -201,7 +201,62 @@ ROLE_MANIFESTS = [
         "max_tier": "T2",
         "can_approve": ["ward.suggest_bed"],
     }),
+    ("admin", "Administrator", "admin", "slate", {
+        "nav": nav(("governance", "Agent governance", "shield"), *SHARED_NAV[1:]),
+        "home_panels": ["governance"],
+        "agents": ["liaison"],
+        "tools": [],
+        "max_tier": "T0",
+        "can_approve": [],
+    }),
+    # MVP stubs: configured from the manifest alone, no bespoke screens yet.
+    ("lab_tech", "Lab Technician", "lab", "indigo", {
+        "stub": True,
+        "summary": "Specimen worklist, analyser results and critical value alerts.",
+        "nav": nav(("stub", "Worklist", "science"), *SHARED_NAV[1:2]),
+        "home_panels": ["stub"],
+        "agents": ["liaison"],
+        "planned_agents": [("Lab Agent", "Delta checks and critical value flags", "T1"),
+                           ("Result Agent", "Drafts result comments for sign-off", "T2")],
+        "planned_tools": [("lab.delta_check", "T1"), ("lab.flag_critical", "T1"), ("lab.draft_comment", "T2")],
+        "max_tier": "T1",
+        "can_approve": [],
+    }),
+    ("surgeon", "Surgery", "surgery", "amber", {
+        "stub": True,
+        "summary": "Theatre schedule, pre-op checks and recovery hand-offs.",
+        "nav": nav(("stub", "OR schedule", "content_cut"), *SHARED_NAV[1:2]),
+        "home_panels": ["stub"],
+        "agents": ["liaison"],
+        "planned_agents": [("Theatre Agent", "Builds the theatre list and turnover estimates", "T1"),
+                           ("Pre-op Agent", "Checks consent, fasting and bloods", "T1"),
+                           ("Anaesthesia Agent", "Suggests anaesthetic plans for sign-off", "T2")],
+        "planned_tools": [("or.schedule", "T1"), ("preop.checklist", "T1"), ("anaesthesia.suggest_plan", "T2")],
+        "max_tier": "T2",
+        "can_approve": [],
+    }),
 ]
+
+
+WARD_REASONS = [
+    "Community-acquired pneumonia", "Cellulitis of left leg", "Heart failure exacerbation", "Pyelonephritis",
+    "COPD exacerbation", "Post-op day 2, bowel resection", "Diabetic foot infection",
+]
+
+
+def vitals_for(level: int) -> dict:
+    """Plausible vitals for a triage level. Lower level = sicker."""
+    sick = (5 - level) / 4  # 0 (well) .. 1 (resus)
+    return {
+        "hr": round(78 + sick * 45 + RNG.uniform(-6, 6)),
+        "sbp": round(128 - sick * 38 + RNG.uniform(-8, 8)),
+        "dbp": round(80 - sick * 22 + RNG.uniform(-5, 5)),
+        "rr": round(15 + sick * 11 + RNG.uniform(-2, 2)),
+        "spo2": round(98 - sick * 8 + RNG.uniform(-1, 1)),
+        "temp": round(36.8 + sick * 1.6 + RNG.uniform(-0.3, 0.3), 1),
+        "pain": max(0, min(10, round(2 + sick * 6 + RNG.uniform(-1, 1)))),
+        "gcs": 15 if level > 2 else 15 - RNG.randint(0, 2),
+    }
 
 COMPLAINTS = [
     ("Chest pain radiating to left arm", 2), ("Fever and productive cough for 3 days", 3),
@@ -250,8 +305,11 @@ def seed(db) -> None:
         if bed:
             bed.status, bed.patient_id = "occupied", p.id
         encounters.append(Encounter(
-            patient_id=p.id, encounter_type="ED", department="ed", chief_complaint=complaint, triage_level=level,
+            patient_id=p.id, encounter_type="ED", department="ed", chief_complaint=complaint,
+            triage_level=level if bed else None,
             status="in_treatment" if bed else "waiting", bed_id=bed.id if bed else None,
+            vitals=vitals_for(level) if bed else {},  # waiting patients have not been triaged yet
+            
             arrived_at=now - timedelta(minutes=RNG.randint(10, 300)),
         ))
     for idx, p in enumerate(patients[9:16]):
@@ -259,7 +317,8 @@ def seed(db) -> None:
         bed.status, bed.patient_id = "occupied", p.id
         encounters.append(Encounter(
             patient_id=p.id, encounter_type="inpatient", department="ward", status="admitted", bed_id=bed.id,
-            chief_complaint="Admitted from ED", arrived_at=now - timedelta(days=RNG.randint(1, 6)),
+            chief_complaint=WARD_REASONS[idx], arrived_at=now - timedelta(days=RNG.randint(1, 6)),
+            vitals=vitals_for(4),
         ))
     for b in RNG.sample([b for b in beds if b.status == "free"], 5):
         b.status = RNG.choice(["cleaning", "cleaning", "blocked"])
@@ -285,6 +344,26 @@ def seed(db) -> None:
     db.add(AuditLog(actor="seed", actor_type="system", action="seed.completed",
                     details={"patients": len(patients), "beds": len(beds), "drugs": len(FORMULARY)}))
     db.commit()
+    seed_suggestions(db, encounters)
+
+
+def seed_suggestions(db, encounters) -> None:
+    """Run the real T2 tools so the demo starts with suggestions waiting for a human."""
+    from app import tools  # noqa: F401  (registers the tools)
+    from app.autonomy import run_tool
+
+    agents = {a.name: a for a in db.scalars(select(Agent)).all()}
+    head_injury = encounters[2]  # fall on warfarin
+    run_tool(db, agents["ed_scribe"], "imaging.suggest_order", encounter_id=head_injury.id,
+             study="CT head without contrast", reason="Head injury in a patient on warfarin: rule out intracranial bleed.")
+    sickest = encounters[8]  # sudden weakness, still waiting for a cubicle
+    sickest.vitals = {"hr": 118, "sbp": 186, "dbp": 104, "rr": 22, "spo2": 94, "temp": 37.1, "pain": 3, "gcs": 13}
+    db.commit()
+    run_tool(db, agents["triage_agent"], "ed.suggest_triage", encounter_id=sickest.id)
+    run_tool(db, agents["pharmacy_agent"], "pharmacy.suggest_dose", patient_id=encounters[1].patient_id,
+             drug_name="Paracetamol IV", encounter_id=encounters[1].id)
+    run_tool(db, agents["pharmacy_agent"], "pharmacy.suggest_dose", patient_id=encounters[0].patient_id,
+             drug_name="Amoxicillin", encounter_id=encounters[0].id)
 
 
 def main() -> None:

@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"outline":"#6e7977","surface-tint":"#006a63","tertiary":"#0047bf","surface-container-lowest":"#ffffff","secondary":"#545f73","primary-fixed":"#9cf2e8","inverse-surface":"#213145","primary-container":"#0f766e","secondary-fixed":"#d8e3fb","secondary-container":"#d5e0f8","primary-fixed-dim":"#80d5cb","error":"#ba1a1a","tertiary-fixed":"#dbe1ff","primary":"#005c55","surface":"#f8f9ff","on-surface":"#0b1c30","on-tertiary-fixed":"#00174b","inverse-on-surface":"#eaf1ff","on-surface-variant":"#3e4947","background":"#f8f9ff","on-primary-container":"#a3faef","surface-container-highest":"#d3e4fe","on-primary-fixed-variant":"#00504a","tertiary-container":"#1e5fe7","on-tertiary":"#ffffff","surface-container-low":"#eff4ff","on-secondary-fixed":"#111c2d","tertiary-fixed-dim":"#b4c5ff","on-secondary":"#ffffff","on-primary-fixed":"#00201d","surface-dim":"#cbdbf5","on-background":"#0b1c30","surface-bright":"#f8f9ff","on-secondary-fixed-variant":"#3c475a","on-secondary-container":"#586377","surface-variant":"#d3e4fe","on-tertiary-container":"#e6e9ff","surface-container":"#e5eeff","error-container":"#ffdad6","on-tertiary-fixed-variant":"#003ea8","inverse-primary":"#80d5cb","on-error-container":"#93000a","surface-container-high":"#dce9ff","secondary-fixed-dim":"#bcc7de","on-primary":"#ffffff","on-error":"#ffffff","outline-variant":"#bdc9c6"},borderRadius:{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},spacing:{"margin":"1rem","space-xl":"1.5rem","space-md":"0.75rem","space-sm":"0.5rem","space-xs":"0.25rem","space-lg":"1rem","gutter":"0.75rem"},fontFamily:{"label-sm":["Inter"],"headline-lg":["Inter"],"numeric-data":["Inter"],"body-sm":["Inter"],"headline-md":["Inter"],"label-md":["Inter"],"display":["Inter"],"body-lg":["Inter"],"numeric-vital":["Inter"],"headline-sm":["Inter"],"body-md":["Inter"]},fontSize:{"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.02em","fontWeight":"600"}],"headline-lg":["18px",{"lineHeight":"24px","letterSpacing":"-0.015em","fontWeight":"600"}],"numeric-data":["13px",{"lineHeight":"16px","letterSpacing":"-0.01em","fontWeight":"500"}],"body-sm":["12px",{"lineHeight":"16px","fontWeight":"400"}],"headline-md":["15px",{"lineHeight":"20px","letterSpacing":"-0.01em","fontWeight":"600"}],"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.01em","fontWeight":"500"}],"display":["24px",{"lineHeight":"32px","letterSpacing":"-0.02em","fontWeight":"600"}],"body-lg":["14px",{"lineHeight":"20px","fontWeight":"400"}],"numeric-vital":["18px",{"lineHeight":"20px","letterSpacing":"-0.02em","fontWeight":"700"}],"headline-sm":["13px",{"lineHeight":"18px","letterSpacing":"-0.005em","fontWeight":"600"}],"body-md":["13px",{"lineHeight":"18px","fontWeight":"400"}]}}}};</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 h-16 bg-surface-container-lowest border-b border-outline-variant/30 z-50 px-space-lg flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><img alt="HEAL Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrA2wuA-jdR3udviUd-CrL9RVNl9rmdeX9CAVdndeXAhXfwux1DSMbGihOfSEWWAkpfQShF9eoyYQreMfmUNcQm8uTgzh_WY5sz9sgcZ-eWA1AQ0i73-VetIffXC9EBt1-flaSmtbOtU3XsZDyVQORc6dOWh4G5pFhPYsS-N3khwpu0vJvkTEfFEMNPPvI7Kw5VVSbeBDJxL1yFwNxqCnSouoXnbnCNr66SqfR02-Ioyrg"/><div class="flex flex-col"><div class="flex items-center gap-1.5"><span class="font-headline-lg text-headline-lg text-primary tracking-tight font-bold">HEAL</span><span class="font-label-sm text-label-sm bg-surface-container text-secondary px-1.5 py-0.5 rounded">v2.4</span></div><span class="font-label-sm text-label-sm text-on-surface-variant">Operating Layer</span></div></div><div class="h-6 w-px bg-outline-variant/40 hidden md:block"></div><div class="relative flex items-center bg-surface-container-low rounded-lg px-2.5 py-1.5 w-80 text-on-surface-variant"><span class="material-symbols-outlined text-outline text-[18px] mr-2">search</span><span class="font-body-sm text-body-sm flex-1 text-outline">Search patients, MRN, beds...</span><kbd class="font-label-sm text-label-sm bg-surface-container-lowest text-secondary px-1.5 py-0.5 rounded border border-outline-variant/40 shadow-xs">⌘K</kbd></div><div class="relative hidden xl:flex items-center gap-2 bg-primary-container/10 border border-primary-container/20 rounded-lg px-2.5 py-1 text-primary-container"><span class="w-2 h-2 rounded-full bg-primary-container"></span><span class="font-headline-sm text-headline-sm font-semibold">ED Physician</span><span class="material-symbols-outlined text-[16px]">expand_more</span></div></div><div class="flex items-center gap-space-md"><button class="flex items-center gap-1.5 bg-[#fef3c7] hover:bg-[#fde68a] text-[#b45309] px-2.5 py-1 rounded-lg border border-[#fde68a] transition-colors" type="button"><span class="material-symbols-outlined text-[18px]">assignment_late</span><span class="font-headline-sm text-headline-sm font-medium">3 Pending (T2)</span></button><button class="p-1.5 rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors relative" type="button"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-tertiary-container"></span></button><div class="h-6 w-px bg-outline-variant/40"></div><div class="flex items-center gap-2.5 pl-1"><img alt="Profile" class="w-8 h-8 rounded-full object-cover ring-1 ring-outline-variant/40" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCdoEKLKVQD4ssjdX2JIl0kh6HJjEJfzSiBTYtNxzKamcX-L_PF9CKZQcacmG1QbU7-scLzECRG6bTk0PId_l4YqbEpTASTnEG-PKV-Sq0tqJnyTn-4vsLX5LcwsE4eqTKl5NQ6qwi2AhyNlpfYbtMdlz6BBsZnrJ8A_MADF6KUZXBIUXstOAhD9A1PvhQ1jtLgnsNBbmgpnztqzpW_Ldsb5uHPm36VxDYRcS6L474b"/><div class="flex flex-col text-left"><span class="font-headline-sm text-headline-sm text-on-surface font-semibold leading-tight">Dr. Aisha Rao, MD</span><span class="font-label-sm text-label-sm text-secondary leading-tight">ED Attending • Shift 07:00 - 19:00</span></div></div></div></header><aside class="fixed left-0 top-16 bottom-0 w-60 bg-surface-container-lowest border-r border-outline-variant/30 z-40 flex flex-col justify-between p-space-sm"><div class="flex flex-col gap-space-md"><div class="px-2 pt-1"><span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Clinical Navigation</span></div><nav class="flex flex-col gap-0.5" data-active-classes="bg-primary-container text-on-primary font-bold shadow-xs"><a class="flex items-center justify-between px-2.5 py-2 rounded-lg font-headline-sm text-headline-sm text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="overview" href="#"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">dashboard</span><span>Overview</span></div></a><a class="flex items-center justify-between px-2.5 py-2 rounded-lg font-headline-sm text-headline-sm text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="triage-queue" href="#"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">emergency</span><span>Triage Queue</span></div><span class="font-label-sm text-label-sm bg-[#dc2626] text-on-error px-1.5 py-0.5 rounded-full font-bold">5</span></a><a class="flex items-center justify-between px-2.5 py-2 rounded-lg font-headline-sm text-headline-sm text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="active-patients" href="#"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">airline_seat_flat</span><span>Active Patients</span></div><span class="font-label-sm text-label-sm bg-surface-container text-secondary px-1.5 py-0.5 rounded-full font-medium">14</span></a><a class="flex items-center justify-between px-2.5 py-2 rounded-lg font-headline-sm text-headline-sm text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="orders-and-labs" href="#"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">biotech</span><span>Orders &amp; Labs</span></div></a><a class="flex items-center justify-between px-2.5 py-2 rounded-lg font-headline-sm text-headline-sm text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="clinical-approvals" href="#"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">rule</span><span>Approvals</span></div><span class="font-label-sm text-label-sm bg-[#fef3c7] text-[#b45309] px-1.5 py-0.5 rounded-full font-semibold border border-[#fde68a]">3</span></a><a class="flex items-center justify-between px-2.5 py-2 rounded-lg font-headline-sm text-headline-sm text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-colors" data-path="discharge-prep" href="#"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">output</span><span>Discharge Prep</span></div></a></nav><div class="pt-2 border-t border-outline-variant/30"><div class="px-2 mb-1.5 flex items-center justify-between"><span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold">Your Agents</span><span class="material-symbols-outlined text-[14px] text-outline">smart_toy</span></div><div class="flex flex-col gap-1"><div class="flex items-center justify-between px-2 py-1.5 rounded-lg bg-surface-container-low/60"><div class="flex items-center gap-2"><span class="relative flex h-2 w-2"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span><span class="relative inline-flex rounded-full h-2 w-2 bg-primary"></span></span><span class="font-headline-sm text-headline-sm text-on-surface">TriageSentry</span></div><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe]">T1 Auto</span></div><div class="flex items-center justify-between px-2 py-1.5 rounded-lg bg-surface-container-low/60"><div class="flex items-center gap-2"><span class="inline-flex rounded-full h-2 w-2 bg-[#ca8a04]"></span><span class="font-headline-sm text-headline-sm text-on-surface">PharmGuard</span></div><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#b45309] border border-[#fde68a]">T2 Approval</span></div><div class="flex items-center justify-between px-2 py-1.5 rounded-lg"><div class="flex items-center gap-2"><span class="inline-flex rounded-full h-2 w-2 bg-outline"></span><span class="font-headline-sm text-headline-sm text-on-surface-variant">RadLiaison</span></div><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe]">T1 Auto</span></div><div class="flex items-center justify-between px-2 py-1.5 rounded-lg"><div class="flex items-center gap-2"><span class="inline-flex rounded-full h-2 w-2 bg-outline"></span><span class="font-headline-sm text-headline-sm text-on-surface-variant">NoteCraft</span></div><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#f1f5f9] text-[#475569] border border-[#cbd5e1]">T0 Read</span></div><div class="flex items-center justify-between px-2 py-1.5 rounded-lg"><div class="flex items-center gap-2"><span class="inline-flex rounded-full h-2 w-2 bg-[#0f172a]"></span><span class="font-headline-sm text-headline-sm text-on-surface-variant">SurgiRoute</span></div><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#0f172a] text-[#f8fafc]">T3 Human</span></div></div></div></div><div class="border-t border-outline-variant/30 pt-2"><button class="flex items-center justify-between w-full px-2 py-1.5 rounded-lg text-secondary hover:bg-surface-container-low transition-colors font-headline-sm text-headline-sm" type="button"><div class="flex items-center gap-2"><span class="material-symbols-outlined text-[18px]">keyboard_double_arrow_left</span><span>Collapse Sidebar</span></div><kbd class="font-label-sm text-label-sm bg-surface-container px-1 py-0.5 rounded text-outline">[</kbd></button></div></aside><aside class="fixed right-0 top-16 bottom-0 w-[380px] bg-surface-container-lowest border-l border-outline-variant/30 z-40 flex flex-col justify-between"><div class="flex items-center justify-between px-4 py-3 border-b border-outline-variant/30 bg-surface-container-low/40"><div class="flex items-center gap-2.5"><div class="relative flex h-2.5 w-2.5"><span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#16a34a] opacity-75"></span><span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#16a34a]"></span></div><div><span class="font-headline-sm text-headline-sm font-semibold text-on-surface">Liaison</span><span class="font-label-sm text-label-sm text-secondary ml-1.5">AI Clinical Coordinator</span></div></div><div class="flex items-center gap-1"><button class="p-1 text-on-surface-variant hover:bg-surface-container rounded" type="button"><span class="material-symbols-outlined text-[18px]">tune</span></button><button class="p-1 text-on-surface-variant hover:bg-surface-container rounded" type="button"><span class="material-symbols-outlined text-[18px]">dock_to_right</span></button></div></div><div class="flex-1 overflow-y-auto p-4 flex flex-col gap-3"><div class="p-3 rounded-lg bg-surface border border-outline-variant/40 shadow-xs flex flex-col gap-2"><div class="flex items-center justify-between"><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px] text-tertiary-container">radiology</span><span class="font-headline-sm text-headline-sm font-semibold text-on-surface">Radiology Cross-Alert</span></div><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#eff6ff] text-[#1d4ed8] border border-[#bfdbfe]">T1 Auto</span></div><p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">CT Head non-contrast completed for <strong class="text-on-surface">Aiman R. (Bed 04)</strong>. AI initial scan: No acute intracranial hemorrhage detected.</p><div class="flex items-center justify-between pt-1 text-outline"><span class="font-label-sm text-label-sm">2 min ago • RadLiaison Agent</span><span class="font-label-sm text-label-sm font-medium text-primary cursor-pointer hover:underline">View Slice →</span></div></div><div class="p-3 rounded-lg bg-[#fffbeb] border border-[#f59e0b]/50 shadow-xs flex flex-col gap-2.5"><div class="flex items-center justify-between"><div class="flex items-center gap-1.5"><span class="material-symbols-outlined text-[16px] text-[#b45309]">bolt</span><span class="font-headline-sm text-headline-sm font-semibold text-[#b45309]">Suggested Next Action</span></div><span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#b45309] border border-[#fde68a]">Confidence 96%</span></div><p class="font-body-sm text-body-sm text-on-surface-variant">Aiman R. vitals stable. Recommend initiating concussion clinical observation pathway and advance diet.</p><div class="flex items-center gap-2 pt-1"><button class="flex-1 bg-primary-container hover:bg-primary text-on-primary py-1 px-2.5 rounded font-headline-sm text-headline-sm transition-colors flex items-center justify-center gap-1" type="button"><span>Approve Order</span><kbd class="text-[10px] bg-black/20 px-1 rounded">⌘A</kbd></button><button class="px-2.5 py-1 rounded border border-outline-variant/50 text-secondary hover:bg-surface-container font-headline-sm text-headline-sm transition-colors" type="button">Dismiss</button></div></div></div><div class="p-3 border-t border-outline-variant/30 bg-surface-container-lowest"><div class="flex items-center gap-2 bg-surface-container-low rounded-lg px-2.5 py-2 border border-outline-variant/40"><input class="bg-transparent w-full text-on-surface placeholder:text-outline font-body-sm text-body-sm focus:outline-none" placeholder="Message Liaison or trigger agent..." type="text"/><button class="p-1 rounded text-primary hover:bg-surface-container" type="button"><span class="material-symbols-outlined text-[18px]">send</span></button></div><div class="flex items-center gap-1.5 mt-2 px-1 text-outline"><span class="font-label-sm text-label-sm">Shortcut:</span><kbd class="font-label-sm text-label-sm bg-surface-container px-1 py-0.2 rounded">@</kbd><span class="font-label-sm text-label-sm">target agent</span><kbd class="font-label-sm text-label-sm bg-surface-container px-1 py-0.2 rounded ml-1">/</kbd><span class="font-label-sm text-label-sm">clinical protocol</span></div></div></aside><div class="pl-60 pr-[380px]"><main class="relative pt-16 min-h-screen bg-surface"><div class="flex flex-col w-full">
+<!-- Sub-header & Real-time Telemetry Bar -->
+<section class="p-space-lg flex flex-col gap-space-md">
+<!-- Top Action & Stream Status Header -->
+<div class="flex flex-wrap items-center justify-between gap-space-md">
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-2.5">
+<h1 class="font-display text-display text-on-surface tracking-tight">Emergency Department Board</h1>
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-primary-container/10 text-primary-container font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container animate-pulse"></span>
+            Live Sync • 18 Patients Monitored • Zone A &amp; B
+          </span>
+</div>
+<p class="font-body-sm text-body-sm text-secondary">
+          Active clinical tracking, human-in-the-loop agent triggers, and inpatient transfer logistics.
+        </p>
+</div>
+<!-- Quick Action Group -->
+<div class="flex items-center gap-2 flex-wrap">
+<button class="inline-flex items-center gap-1.5 bg-primary-container hover:bg-primary text-on-primary px-3 py-1.5 rounded font-headline-sm text-headline-sm transition-colors shadow-xs" type="button">
+<span class="material-symbols-outlined text-[18px]">person_add</span>
+<span>Intake / Walk-in</span>
+<kbd class="font-label-sm text-label-sm bg-black/20 text-on-primary px-1 rounded ml-1">⌘N</kbd>
+</button>
+<button class="inline-flex items-center gap-1.5 bg-surface-container-lowest hover:bg-surface-container text-on-surface px-3 py-1.5 rounded font-headline-sm text-headline-sm transition-colors shadow-xs" type="button">
+<span class="material-symbols-outlined text-[18px] text-secondary">swap_calls</span>
+<span>Bed Turnover</span>
+</button>
+<button class="inline-flex items-center gap-1.5 bg-surface-container-lowest hover:bg-surface-container text-on-surface px-2.5 py-1.5 rounded font-headline-sm text-headline-sm transition-colors shadow-xs" title="Export CSV" type="button">
+<span class="material-symbols-outlined text-[18px] text-secondary">download</span>
+<span class="hidden sm:inline">Export Census</span>
+</button>
+</div>
+</div>
+<!-- Real-time Summary KPI Cards -->
+<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-space-md">
+<!-- KPI 1: ED Capacity -->
+<div class="bg-surface-container-lowest p-space-md rounded-lg shadow-sm flex flex-col justify-between gap-2">
+<div class="flex items-center justify-between text-secondary">
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-semibold">ED Census &amp; Capacity</span>
+<span class="material-symbols-outlined text-[18px] text-primary">local_hospital</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-numeric-vital text-numeric-vital text-on-surface">18</span>
+<span class="font-body-sm text-body-sm text-secondary">/ 22 Staffed Beds</span>
+</div>
+<div class="flex flex-col gap-1">
+<div class="w-full bg-surface-container h-1.5 rounded-full overflow-hidden">
+<div class="bg-primary-container h-full rounded-full" style="width: 82%;"></div>
+</div>
+<div class="flex justify-between items-center font-label-sm text-label-sm text-secondary pt-0.5">
+<span>14 Bedded • 4 In Triage</span>
+<span class="font-semibold text-primary">82% Load</span>
+</div>
+</div>
+</div>
+<!-- KPI 2: Waiting to be Seen -->
+<div class="bg-surface-container-lowest p-space-md rounded-lg shadow-sm flex flex-col justify-between gap-2">
+<div class="flex items-center justify-between text-secondary">
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-semibold">Waiting to be Seen</span>
+<span class="material-symbols-outlined text-[18px] text-[#ca8a04]">timer</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-numeric-vital text-numeric-vital text-on-surface">4</span>
+<span class="font-body-sm text-body-sm text-secondary">Patients in WR</span>
+</div>
+<div class="flex items-center justify-between font-label-sm text-label-sm pt-0.5">
+<span class="text-secondary">Avg triage wait: <strong class="text-on-surface font-semibold">19m</strong></span>
+<span class="px-1.5 py-0.2 rounded bg-error-container text-on-error-container font-semibold">1 Over SLA</span>
+</div>
+</div>
+<!-- KPI 3: Boarding / Bedcast -->
+<div class="bg-surface-container-lowest p-space-md rounded-lg shadow-sm flex flex-col justify-between gap-2">
+<div class="flex items-center justify-between text-secondary">
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-semibold">Inpatient Boarding</span>
+<span class="material-symbols-outlined text-[18px] text-[#b45309]">hotel</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-numeric-vital text-numeric-vital text-[#b45309]">3</span>
+<span class="font-body-sm text-body-sm text-secondary">Awaiting floor transfer</span>
+</div>
+<div class="flex items-center justify-between font-label-sm text-label-sm pt-0.5">
+<span class="text-secondary">Avg hold: <strong class="text-on-surface font-semibold">1h 45m</strong></span>
+<span class="px-1.5 py-0.2 rounded bg-secondary-container text-on-secondary-container font-semibold">BedCast Active</span>
+</div>
+</div>
+<!-- KPI 4: ED Length of Stay -->
+<div class="bg-surface-container-lowest p-space-md rounded-lg shadow-sm flex flex-col justify-between gap-2">
+<div class="flex items-center justify-between text-secondary">
+<span class="font-label-sm text-label-sm uppercase tracking-wider font-semibold">Median LOS (Shift)</span>
+<span class="material-symbols-outlined text-[18px] text-tertiary-container">schedule</span>
+</div>
+<div class="flex items-baseline gap-2">
+<span class="font-numeric-vital text-numeric-vital text-on-surface">2h 14m</span>
+<span class="font-body-sm text-body-sm text-secondary">target &lt; 3h</span>
+</div>
+<div class="flex items-center justify-between font-label-sm text-label-sm text-secondary pt-0.5">
+<span>Door-to-Doc: <strong class="text-on-surface font-semibold">26m</strong></span>
+<span>Disposition: <strong class="text-on-surface font-semibold">3h 10m</strong></span>
+</div>
+</div>
+</div>
+<!-- Filter & View Controls -->
+<div class="bg-surface-container-lowest p-space-md rounded-lg shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+<!-- Left Filters -->
+<div class="flex items-center gap-2 flex-wrap">
+<!-- Zone segmented pill -->
+<div class="inline-flex p-0.5 rounded-lg bg-surface-container font-headline-sm text-headline-sm text-secondary">
+<button class="px-2.5 py-1 rounded bg-surface-container-lowest text-on-surface font-semibold shadow-xs" type="button">All Beds (18)</button>
+<button class="px-2.5 py-1 rounded hover:text-on-surface transition-colors" type="button">Resus (4)</button>
+<button class="px-2.5 py-1 rounded hover:text-on-surface transition-colors" type="button">Acute (8)</button>
+<button class="px-2.5 py-1 rounded hover:text-on-surface transition-colors" type="button">Fast Track (3)</button>
+<button class="px-2.5 py-1 rounded hover:text-on-surface transition-colors" type="button">Waiting (3)</button>
+</div>
+<div class="h-5 w-px bg-outline-variant/50 hidden md:block"></div>
+<!-- Provider Dropdown Button -->
+<button class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container-low hover:bg-surface-container text-on-surface font-headline-sm text-headline-sm transition-colors" type="button">
+<span class="text-secondary">MD:</span>
+<span>My Patients (Dr. Rao)</span>
+<span class="material-symbols-outlined text-[16px] text-secondary">arrow_drop_down</span>
+</button>
+<!-- Acuity Quick Filter -->
+<button class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container-low hover:bg-surface-container text-on-surface font-headline-sm text-headline-sm transition-colors" type="button">
+<span class="text-secondary">Acuity:</span>
+<span>All ESI 1–5</span>
+<span class="material-symbols-outlined text-[16px] text-secondary">arrow_drop_down</span>
+</button>
+<!-- Disposition Filter -->
+<button class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-container-low hover:bg-surface-container text-on-surface font-headline-sm text-headline-sm transition-colors" type="button">
+<span class="text-secondary">Dispo:</span>
+<span>All Statuses</span>
+<span class="material-symbols-outlined text-[16px] text-secondary">arrow_drop_down</span>
+</button>
+</div>
+<!-- Right Search & Toggle -->
+<div class="flex items-center gap-3">
+<label class="flex items-center gap-2 cursor-pointer select-none">
+<input checked="" class="accent-primary-container rounded w-3.5 h-3.5 cursor-pointer" type="checkbox"/>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Highlight Long Stay (&gt;2h)</span>
+</label>
+<div class="relative flex items-center bg-surface-container-low rounded px-2 py-1 text-on-surface w-48 sm:w-56">
+<span class="material-symbols-outlined text-outline text-[16px] mr-1.5">filter_alt</span>
+<input class="bg-transparent w-full text-on-surface placeholder:text-outline font-body-sm text-body-sm focus:outline-none" placeholder="Filter patient or bed..." type="text"/>
+</div>
+</div>
+</div>
+<!-- Main Table Container -->
+<div class="bg-surface-container-lowest rounded-lg shadow-sm overflow-hidden flex flex-col">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low/60 text-secondary font-label-sm text-label-sm uppercase tracking-wider">
+<th class="py-2.5 px-3 font-semibold">Bed</th>
+<th class="py-2.5 px-3 font-semibold">Patient &amp; Flags</th>
+<th class="py-2.5 px-2 font-semibold">Age/Sex</th>
+<th class="py-2.5 px-3 font-semibold">ESI Acuity</th>
+<th class="py-2.5 px-3 font-semibold min-w-[200px]">Chief Complaint &amp; Trajectory</th>
+<th class="py-2.5 px-3 font-semibold">ED Stay</th>
+<th class="py-2.5 px-3 font-semibold">Care Team</th>
+<th class="py-2.5 px-3 font-semibold min-w-[240px]">Diagnostics &amp; Interventions</th>
+<th class="py-2.5 px-3 font-semibold">Disposition</th>
+<th class="py-2.5 px-3 font-semibold text-right">Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container font-body-sm text-body-sm">
+<!-- ROW 1: RESUS-01 (Marcus Chen - Critical Sepsis/Shock) -->
+<tr class="hover:bg-surface-container-low/40 transition-colors cursor-pointer group">
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<div class="flex items-center gap-1.5">
+<span class="px-2 py-0.5 rounded font-numeric-data text-numeric-data font-bold bg-[#dc2626] text-on-error">RESUS-01</span>
+<span class="material-symbols-outlined text-[16px] text-error" title="Continuous Cardiac Telemetry">ecg_heart</span>
+</div>
+</td>
+<td class="py-2 px-3 align-top">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-semibold text-on-surface group-hover:text-primary transition-colors">Marcus Chen</span>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="font-numeric-data text-numeric-data text-secondary">#782-411</span>
+<span class="px-1 rounded bg-error-container text-on-error-container font-label-sm text-label-sm font-bold">FALL RISK</span>
+</div>
+</div>
+</td>
+<td class="py-2 px-2 align-top whitespace-nowrap font-numeric-data text-numeric-data text-on-surface">58M</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#dc2626] text-on-error font-label-sm text-label-sm font-bold">
+<span class="w-1.5 h-1.5 rounded-full bg-white animate-ping"></span>
+                  ESI 1 • Immediate
+                </span>
+</td>
+<td class="py-2 px-3 align-top">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Severe septic shock, hypotensive</span>
+<span class="font-label-sm text-label-sm text-secondary">BP 78/42 • HR 128 • Lactate 4.8</span>
+</div>
+</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-numeric-data text-numeric-data">
+<span class="material-symbols-outlined text-[13px] text-secondary">schedule</span>
+                  48m
+                </span>
+</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Dr. A. Rao</span>
+<span class="font-label-sm text-label-sm text-secondary">J. Miller, RN</span>
+</div>
+</td>
+<td class="py-2 px-3 align-top">
+<div class="flex flex-wrap gap-1.5 max-w-[280px]">
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#b45309] font-label-sm text-label-sm border border-[#fde68a]">
+<span class="material-symbols-outlined text-[13px]">science</span>
+                    Lactate repeat: Due 12m
+                  </span>
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#eff6ff] text-[#1d4ed8] font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px]">medication</span>
+                    Norepi IV: 12 mcg/min
+                  </span>
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-secondary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px] text-primary">check_circle</span>
+                    Blood Cx Drawn
+                  </span>
+</div>
+</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed font-headline-sm text-headline-sm font-semibold">
+<span class="material-symbols-outlined text-[14px]">bed</span>
+                  Admit: MICU Bed Req
+                </span>
+</td>
+<td class="py-2 px-3 align-top text-right whitespace-nowrap">
+<div class="inline-flex items-center gap-1">
+<button class="p-1 rounded hover:bg-surface-container text-secondary hover:text-on-surface" title="Open Chart" type="button">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-secondary hover:text-on-surface" title="More Actions" type="button">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- ROW 2: RESUS-03 (Eleanor Vance - SELECTED ROW) -->
+<tr class="bg-primary-container/[0.04] hover:bg-primary-container/[0.07] transition-colors cursor-pointer group shadow-xs">
+<td class="py-2.5 px-3 align-top whitespace-nowrap">
+<div class="flex items-center gap-1.5">
+<div class="w-1 h-8 rounded-full bg-primary-container -ml-2 mr-1"></div>
+<span class="px-2 py-0.5 rounded font-numeric-data text-numeric-data font-bold bg-[#ea580c] text-on-error">RESUS-03</span>
+<span class="material-symbols-outlined text-[16px] text-[#ea580c]" title="Cardiac Telemetry">ecg_heart</span>
+<span class="material-symbols-outlined text-[16px] text-tertiary-container" title="Airborne Precautions">masks</span>
+</div>
+</td>
+<td class="py-2.5 px-3 align-top">
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm font-bold text-primary">Eleanor Vance</span>
+<span class="font-label-sm text-label-sm px-1.5 py-0.2 rounded bg-primary-container text-on-primary font-semibold">Selected</span>
+</div>
+<div class="flex items-center gap-1.5 mt-0.5">
+<span class="font-numeric-data text-numeric-data text-secondary">#741-209</span>
+<span class="px-1 rounded bg-error-container text-on-error-container font-label-sm text-label-sm font-bold">PENICILLIN ALLERGY</span>
+</div>
+</div>
+</td>
+<td class="py-2.5 px-2 align-top whitespace-nowrap font-numeric-data text-numeric-data text-on-surface font-semibold">64F</td>
+<td class="py-2.5 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#ea580c] text-on-error font-label-sm text-label-sm font-bold">
+                  ESI 2 • Emergent
+                </span>
+</td>
+<td class="py-2.5 px-3 align-top">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface font-medium">Severe dyspnea, suspected urosepsis</span>
+<span class="font-label-sm text-label-sm text-secondary">RR 26 • SpO2 93% on 4L NC • Bilateral crackles</span>
+</div>
+</td>
+<!-- Stay with Amber Warning (>2h) -->
+<td class="py-2.5 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#fef3c7] text-[#b45309] font-numeric-data text-numeric-data font-bold border border-[#fde68a]">
+<span class="material-symbols-outlined text-[14px]">warning</span>
+                  2h 28m
+                </span>
+</td>
+<td class="py-2.5 px-3 align-top whitespace-nowrap">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold">Dr. A. Rao</span>
+<span class="font-label-sm text-label-sm text-secondary">M. Chen, RN</span>
+</div>
+</td>
+<td class="py-2.5 px-3 align-top">
+<div class="flex flex-wrap gap-1.5 max-w-[300px]">
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px] text-primary">check_circle</span>
+                    CXR: Verified (RadLiaison)
+                  </span>
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#eff6ff] text-[#1d4ed8] font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px]">science</span>
+                    Blood Cx (Pending 25m)
+                  </span>
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#b45309] font-label-sm text-label-sm font-semibold border border-[#fde68a]">
+<span class="material-symbols-outlined text-[13px]">rule</span>
+                    1 Approval Needed (T2)
+                  </span>
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-secondary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px]">vaccines</span>
+                    Ceftriaxone IV active
+                  </span>
+</div>
+</td>
+<td class="py-2.5 px-3 align-top whitespace-nowrap">
+<div class="flex flex-col">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#dbe1ff] text-[#00174b] font-headline-sm text-headline-sm font-bold">
+<span class="material-symbols-outlined text-[14px]">local_hotel</span>
+                    Admit: Ward 3B
+                  </span>
+<span class="font-label-sm text-label-sm text-primary font-semibold mt-0.5">Bed 3B-12 (Held)</span>
+</div>
+</td>
+<td class="py-2.5 px-3 align-top text-right whitespace-nowrap">
+<div class="inline-flex items-center gap-1">
+<button class="px-2 py-1 rounded bg-primary-container text-on-primary font-headline-sm text-headline-sm flex items-center gap-1 shadow-xs hover:bg-primary transition-colors" type="button">
+<span>Chart</span>
+<kbd class="font-label-sm text-label-sm bg-black/20 px-1 rounded">⌘→</kbd>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-secondary hover:text-on-surface" type="button">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- ROW 3: CUB-04 (Aiman Rahimi - Head strike) -->
+<tr class="hover:bg-surface-container-low/40 transition-colors cursor-pointer group">
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="px-2 py-0.5 rounded font-numeric-data text-numeric-data font-semibold bg-surface-container-high text-on-surface">CUB-04</span>
+</td>
+<td class="py-2 px-3 align-top">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-semibold text-on-surface group-hover:text-primary transition-colors">Aiman Rahimi</span>
+<span class="font-numeric-data text-numeric-data text-secondary mt-0.5">#519-840</span>
+</div>
+</td>
+<td class="py-2 px-2 align-top whitespace-nowrap font-numeric-data text-numeric-data text-on-surface">31M</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#ca8a04] text-on-error font-label-sm text-label-sm font-bold">
+                  ESI 3 • Urgent
+                </span>
+</td>
+<td class="py-2 px-3 align-top">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Head strike, mild contusion, post-concussive</span>
+<span class="font-label-sm text-label-sm text-secondary">GCS 15 • Nausea resolved • Cleared C-Spine</span>
+</div>
+</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-numeric-data text-numeric-data">
+<span class="material-symbols-outlined text-[13px] text-secondary">schedule</span>
+                  1h 12m
+                </span>
+</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Dr. A. Rao</span>
+<span class="font-label-sm text-label-sm text-secondary">K. Patel, RN</span>
+</div>
+</td>
+<td class="py-2 px-3 align-top">
+<div class="flex flex-wrap gap-1.5 max-w-[280px]">
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#eff6ff] text-[#1d4ed8] font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px]">radiology</span>
+                    CT Head: Neg ✓ (RadLiaison)
+                  </span>
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-secondary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px] text-primary">check_circle</span>
+                    Analgesia administered
+                  </span>
+</div>
+</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#dcfce7] text-[#15803d] font-headline-sm text-headline-sm font-semibold">
+<span class="material-symbols-outlined text-[14px]">output</span>
+                  Discharge Ready
+                </span>
+</td>
+<td class="py-2 px-3 align-top text-right whitespace-nowrap">
+<div class="inline-flex items-center gap-1">
+<button class="p-1 rounded hover:bg-surface-container text-secondary hover:text-on-surface" type="button">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-secondary hover:text-on-surface" type="button">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- ROW 4: CUB-05 (David Wu - Hypoxia & Crackles) -->
+<tr class="hover:bg-surface-container-low/40 transition-colors cursor-pointer group">
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<div class="flex items-center gap-1">
+<span class="px-2 py-0.5 rounded font-numeric-data text-numeric-data font-semibold bg-surface-container-high text-on-surface">CUB-05</span>
+<span class="material-symbols-outlined text-[16px] text-secondary" title="Oxygen Dependent">air</span>
+</div>
+</td>
+<td class="py-2 px-3 align-top">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-semibold text-on-surface group-hover:text-primary transition-colors">David Wu</span>
+<span class="font-numeric-data text-numeric-data text-secondary mt-0.5">#632-119</span>
+</div>
+</td>
+<td class="py-2 px-2 align-top whitespace-nowrap font-numeric-data text-numeric-data text-on-surface">67M</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#ea580c] text-on-error font-label-sm text-label-sm font-bold">
+                  ESI 2 • Emergent
+                </span>
+</td>
+<td class="py-2 px-3 align-top">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Hypoxia, bilateral crackles, fluid overload</span>
+<span class="font-label-sm text-label-sm text-secondary">SpO2 94% on 3L • BNP pending • Afib rate controlled</span>
+</div>
+</td>
+<!-- RED SLA BREACH (>4h) -->
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-error-container text-on-error-container font-numeric-data text-numeric-data font-bold animate-pulse">
+<span class="material-symbols-outlined text-[14px]">error</span>
+                  4h 12m (SLA Breach)
+                </span>
+</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Dr. M. Vance</span>
+<span class="font-label-sm text-label-sm text-secondary">L. Ortiz, RN</span>
+</div>
+</td>
+<td class="py-2 px-3 align-top">
+<div class="flex flex-wrap gap-1.5 max-w-[280px]">
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px] text-primary">check_circle</span>
+                    CXR Complete (6m ago)
+                  </span>
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#fef3c7] text-[#b45309] font-label-sm text-label-sm border border-[#fde68a]">
+<span class="material-symbols-outlined text-[13px]">science</span>
+                    BNP Pending 40m
+                  </span>
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-secondary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px]">medication</span>
+                    Furosemide 40mg IV given
+                  </span>
+</div>
+</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container text-secondary font-headline-sm text-headline-sm">
+<span class="material-symbols-outlined text-[14px]">pending</span>
+                  Workup in Progress
+                </span>
+</td>
+<td class="py-2 px-3 align-top text-right whitespace-nowrap">
+<div class="inline-flex items-center gap-1">
+<button class="p-1 rounded hover:bg-surface-container text-secondary hover:text-on-surface" type="button">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-secondary hover:text-on-surface" type="button">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- ROW 5: CUB-08 (Sarah Jenkins - Pleuritic Chest Pain) -->
+<tr class="hover:bg-surface-container-low/40 transition-colors cursor-pointer group">
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="px-2 py-0.5 rounded font-numeric-data text-numeric-data font-semibold bg-surface-container-high text-on-surface">CUB-08</span>
+</td>
+<td class="py-2 px-3 align-top">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-semibold text-on-surface group-hover:text-primary transition-colors">Sarah Jenkins</span>
+<span class="font-numeric-data text-numeric-data text-secondary mt-0.5">#402-985</span>
+</div>
+</td>
+<td class="py-2 px-2 align-top whitespace-nowrap font-numeric-data text-numeric-data text-on-surface">49F</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#ca8a04] text-on-error font-label-sm text-label-sm font-bold">
+                  ESI 3 • Urgent
+                </span>
+</td>
+<td class="py-2 px-3 align-top">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Pleuritic chest pain, tachypnea, low-risk PE</span>
+<span class="font-label-sm text-label-sm text-secondary">Wells Score: 1.5 • D-dimer negative • EKG sinus tach</span>
+</div>
+</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-numeric-data text-numeric-data">
+<span class="material-symbols-outlined text-[13px] text-secondary">schedule</span>
+                  1h 40m
+                </span>
+</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Dr. S. Gomez</span>
+<span class="font-label-sm text-label-sm text-secondary">M. Chen, RN</span>
+</div>
+</td>
+<td class="py-2 px-3 align-top">
+<div class="flex flex-wrap gap-1.5 max-w-[280px]">
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px] text-primary">check_circle</span>
+                    D-Dimer: &lt; 0.20 (Normal)
+                  </span>
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px] text-primary">check_circle</span>
+                    EKG: No acute ischemic ST
+                  </span>
+</div>
+</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#dcfce7] text-[#15803d] font-headline-sm text-headline-sm font-semibold">
+<span class="material-symbols-outlined text-[14px]">output</span>
+                  Pending Scripts &amp; Ride
+                </span>
+</td>
+<td class="py-2 px-3 align-top text-right whitespace-nowrap">
+<div class="inline-flex items-center gap-1">
+<button class="p-1 rounded hover:bg-surface-container text-secondary hover:text-on-surface" type="button">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-secondary hover:text-on-surface" type="button">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- ROW 6: FAST-02 (Maria Santos - Pyelonephritis) -->
+<tr class="hover:bg-surface-container-low/40 transition-colors cursor-pointer group">
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="px-2 py-0.5 rounded font-numeric-data text-numeric-data font-semibold bg-surface-container text-secondary">FAST-02</span>
+</td>
+<td class="py-2 px-3 align-top">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-semibold text-on-surface group-hover:text-primary transition-colors">Maria Santos</span>
+<span class="font-numeric-data text-numeric-data text-secondary mt-0.5">#890-312</span>
+</div>
+</td>
+<td class="py-2 px-2 align-top whitespace-nowrap font-numeric-data text-numeric-data text-on-surface">55F</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#16a34a] text-on-error font-label-sm text-label-sm font-bold">
+                  ESI 4 • Less Urgent
+                </span>
+</td>
+<td class="py-2 px-3 align-top">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Right flank pain, dysuria, low-grade fever</span>
+<span class="font-label-sm text-label-sm text-secondary">UA +Leuks, +Nitrites • PO tolerated</span>
+</div>
+</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-numeric-data text-numeric-data">
+<span class="material-symbols-outlined text-[13px] text-secondary">schedule</span>
+                  55m
+                </span>
+</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Dr. S. Gomez</span>
+<span class="font-label-sm text-label-sm text-secondary">J. Miller, RN</span>
+</div>
+</td>
+<td class="py-2 px-3 align-top">
+<div class="flex flex-wrap gap-1.5 max-w-[280px]">
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px] text-primary">check_circle</span>
+                    Urine Cx plated
+                  </span>
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-secondary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px]">medication</span>
+                    Cipro PO rx ready
+                  </span>
+</div>
+</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#dcfce7] text-[#15803d] font-headline-sm text-headline-sm font-semibold">
+<span class="material-symbols-outlined text-[14px]">output</span>
+                  Discharge Ready
+                </span>
+</td>
+<td class="py-2 px-3 align-top text-right whitespace-nowrap">
+<div class="inline-flex items-center gap-1">
+<button class="p-1 rounded hover:bg-surface-container text-secondary hover:text-on-surface" type="button">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+</button>
+<button class="p-1 rounded hover:bg-surface-container text-secondary hover:text-on-surface" type="button">
+<span class="material-symbols-outlined text-[18px]">more_vert</span>
+</button>
+</div>
+</td>
+</tr>
+<!-- ROW 7: WR-01 (Waiting Room - Unassigned Intake) -->
+<tr class="hover:bg-surface-container-low/40 transition-colors cursor-pointer group bg-surface-container-low/20">
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="px-2 py-0.5 rounded font-numeric-data text-numeric-data font-semibold bg-[#2563eb] text-white">WR-01</span>
+</td>
+<td class="py-2 px-3 align-top">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-semibold text-on-surface group-hover:text-primary transition-colors">Triage Intake #14</span>
+<span class="font-numeric-data text-numeric-data text-secondary mt-0.5">#992-004</span>
+</div>
+</td>
+<td class="py-2 px-2 align-top whitespace-nowrap font-numeric-data text-numeric-data text-on-surface">42M</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#2563eb] text-white font-label-sm text-label-sm font-bold">
+                  ESI 3 • Urgent
+                </span>
+</td>
+<td class="py-2 px-3 align-top">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Right lower quadrant abdominal pain, nausea</span>
+<span class="font-label-sm text-label-sm text-secondary">Triage RN assessment complete • Vitals stable</span>
+</div>
+</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-on-surface font-numeric-data text-numeric-data">
+<span class="material-symbols-outlined text-[13px] text-secondary">schedule</span>
+                  22m
+                </span>
+</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<button class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-primary-container/10 text-primary-container hover:bg-primary-container hover:text-on-primary font-headline-sm text-headline-sm transition-colors" type="button">
+<span class="material-symbols-outlined text-[14px]">add</span>
+<span>Claim Patient</span>
+</button>
+</td>
+<td class="py-2 px-3 align-top">
+<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-surface-container text-secondary font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px]">pending</span>
+                  Bed Assignment Needed
+                </span>
+</td>
+<td class="py-2 px-3 align-top whitespace-nowrap">
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-surface-container text-secondary font-headline-sm text-headline-sm">
+                  Triage Queue
+                </span>
+</td>
+<td class="py-2 px-3 align-top text-right whitespace-nowrap">
+<div class="inline-flex items-center gap-1">
+<button class="p-1 rounded hover:bg-surface-container text-secondary hover:text-on-surface" type="button">
+<span class="material-symbols-outlined text-[18px]">open_in_new</span>
+</button>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footer / Census Summary -->
+<div class="px-space-md py-2.5 bg-surface-container-low/40 flex flex-wrap items-center justify-between text-secondary font-label-sm text-label-sm gap-2">
+<div class="flex items-center gap-3">
+<span>Showing <strong>6</strong> of 18 tracked patients</span>
+<span>•</span>
+<span class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-[#dc2626]"></span> ESI 1: 1
+          </span>
+<span class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-[#ea580c]"></span> ESI 2: 4
+          </span>
+<span class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-[#ca8a04]"></span> ESI 3: 8
+          </span>
+<span class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-[#16a34a]"></span> ESI 4: 5
+          </span>
+</div>
+<div class="flex items-center gap-3">
+<span class="flex items-center gap-1">
+<kbd class="font-numeric-data text-numeric-data bg-surface-container px-1 py-0.5 rounded">J</kbd>
+<kbd class="font-numeric-data text-numeric-data bg-surface-container px-1 py-0.5 rounded">K</kbd>
+            Navigate Rows
+          </span>
+<span>•</span>
+<span class="flex items-center gap-1">
+<kbd class="font-numeric-data text-numeric-data bg-surface-container px-1 py-0.5 rounded">Enter</kbd>
+            Open Chart
+          </span>
+<span>•</span>
+<span class="flex items-center gap-1">
+<kbd class="font-numeric-data text-numeric-data bg-surface-container px-1 py-0.5 rounded">⌘A</kbd>
+            Quick Approve
+          </span>
+</div>
+</div>
+</div>
+<!-- Active Patient Inspector Preview & Context Subcard (Bottom Tile) -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-space-md mt-1">
+<!-- Eleanor Vance Quick Clinical Snapshot (Focused Record) -->
+<div class="lg:col-span-2 bg-surface-container-lowest p-space-md rounded-lg shadow-sm flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<span class="px-2 py-0.5 rounded font-numeric-data text-numeric-data font-bold bg-[#ea580c] text-on-error">RESUS-03</span>
+<span class="font-headline-md text-headline-md font-semibold text-on-surface">Eleanor Vance (64F) • Bed Detail View</span>
+</div>
+<span class="font-label-sm text-label-sm text-secondary">Attending: Dr. Aisha Rao, MD</span>
+</div>
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-surface-container-low/50 p-2.5 rounded-lg">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-secondary">Heart Rate</span>
+<div class="flex items-baseline gap-1">
+<span class="font-numeric-vital text-numeric-vital text-on-surface">112</span>
+<span class="font-label-sm text-label-sm text-secondary">bpm (Sinus Tach)</span>
+</div>
+</div>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-secondary">Blood Pressure</span>
+<div class="flex items-baseline gap-1">
+<span class="font-numeric-vital text-numeric-vital text-[#b45309]">88/54</span>
+<span class="font-label-sm text-label-sm text-secondary">MAP 65</span>
+</div>
+</div>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-secondary">Oxygenation</span>
+<div class="flex items-baseline gap-1">
+<span class="font-numeric-vital text-numeric-vital text-on-surface">93%</span>
+<span class="font-label-sm text-label-sm text-secondary">4L NC</span>
+</div>
+</div>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-secondary">Serum Lactate</span>
+<div class="flex items-baseline gap-1">
+<span class="font-numeric-vital text-numeric-vital text-error">3.1</span>
+<span class="font-label-sm text-label-sm text-error font-semibold">Elevated ⚠️</span>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between text-secondary font-body-sm text-body-sm pt-1">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-primary">verified</span>
+<span>TriageSentry &amp; PharmGuard autonomous cross-checks verified • No drug clashes detected.</span>
+</div>
+<button class="text-primary hover:underline font-headline-sm text-headline-sm flex items-center gap-1" type="button">
+<span>Full Patient Flowchart</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+</button>
+</div>
+</div>
+<!-- Floor Transfer & Inpatient Logistics Card -->
+<div class="bg-surface-container-lowest p-space-md rounded-lg shadow-sm flex flex-col justify-between gap-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px] text-tertiary-container">hub</span>
+<span class="font-headline-sm text-headline-sm font-semibold text-on-surface">Floor Dispatch Status</span>
+</div>
+<span class="font-label-sm text-label-sm px-1.5 py-0.5 rounded bg-primary-container/10 text-primary-container font-semibold">Ready for Push</span>
+</div>
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<span class="text-secondary">Destination</span>
+<strong class="text-on-surface">Ward 3B • Room 12</strong>
+</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<span class="text-secondary">Receiving RN</span>
+<span class="text-on-surface">Sarah Cho, BSN (Report Called)</span>
+</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm">
+<span class="text-secondary">Porter Logistics</span>
+<span class="inline-flex items-center gap-1 text-[#16a34a] font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-[#16a34a] animate-ping"></span>
+              Porter Dispatched (ETA 4m)
+            </span>
+</div>
+</div>
+<button class="w-full bg-primary-container hover:bg-primary text-on-primary py-1.5 px-3 rounded font-headline-sm text-headline-sm transition-colors flex items-center justify-center gap-1.5 shadow-xs" type="button">
+<span class="material-symbols-outlined text-[18px]">departure_board</span>
+<span>Acknowledge Transfer Departure</span>
+</button>
+</div>
+</div>
+</section>
+</div></main></div></body></html>

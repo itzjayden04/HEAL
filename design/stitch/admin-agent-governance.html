@@ -1,0 +1,1616 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com" rel="preconnect"/><link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      "colors": {
+        "on-tertiary-fixed": "#00174b",
+        "secondary-fixed": "#d8e3fb",
+        "surface-bright": "#f8f9ff",
+        "primary-fixed": "#9cf2e8",
+        "error-container": "#ffdad6",
+        "surface": "#f8f9ff",
+        "primary-fixed-dim": "#80d5cb",
+        "on-error": "#ffffff",
+        "tertiary-fixed": "#dbe1ff",
+        "on-secondary-container": "#586377",
+        "outline": "#6e7977",
+        "tertiary-fixed-dim": "#b4c5ff",
+        "surface-container-lowest": "#ffffff",
+        "on-secondary-fixed": "#111c2d",
+        "on-secondary": "#ffffff",
+        "tertiary-container": "#1e5fe7",
+        "secondary": "#545f73",
+        "primary": "#005c55",
+        "surface-dim": "#cbdbf5",
+        "on-secondary-fixed-variant": "#3c475a",
+        "inverse-surface": "#213145",
+        "on-tertiary-container": "#e6e9ff",
+        "inverse-on-surface": "#eaf1ff",
+        "on-primary-fixed": "#00201d",
+        "on-primary": "#ffffff",
+        "on-tertiary": "#ffffff",
+        "secondary-fixed-dim": "#bcc7de",
+        "on-error-container": "#93000a",
+        "error": "#ba1a1a",
+        "inverse-primary": "#80d5cb",
+        "secondary-container": "#d5e0f8",
+        "tertiary": "#0047bf",
+        "surface-variant": "#d3e4fe",
+        "background": "#f8f9ff",
+        "surface-container-highest": "#d3e4fe",
+        "on-primary-fixed-variant": "#00504a",
+        "surface-container-high": "#dce9ff",
+        "on-primary-container": "#a3faef",
+        "surface-tint": "#006a63",
+        "surface-container": "#e5eeff",
+        "on-surface-variant": "#3e4947",
+        "primary-container": "#0f766e",
+        "surface-container-low": "#eff4ff",
+        "on-tertiary-fixed-variant": "#003ea8",
+        "outline-variant": "#bdc9c6",
+        "on-surface": "#0b1c30",
+        "on-background": "#0b1c30"
+      },
+      "borderRadius": {
+        "DEFAULT": "0.25rem",
+        "lg": "0.5rem",
+        "xl": "0.75rem",
+        "full": "9999px"
+      },
+      "spacing": {
+        "gutter": "0.75rem",
+        "space-lg": "1rem",
+        "space-sm": "0.5rem",
+        "margin": "1rem",
+        "space-xl": "1.5rem",
+        "space-xs": "0.25rem",
+        "space-md": "0.75rem"
+      },
+      "fontFamily": {
+        "numeric-data": [
+          "Inter"
+        ],
+        "headline-lg": [
+          "Inter"
+        ],
+        "body-md": [
+          "Inter"
+        ],
+        "headline-md": [
+          "Inter"
+        ],
+        "body-sm": [
+          "Inter"
+        ],
+        "label-md": [
+          "Inter"
+        ],
+        "numeric-vital": [
+          "Inter"
+        ],
+        "display": [
+          "Inter"
+        ],
+        "label-sm": [
+          "Inter"
+        ],
+        "body-lg": [
+          "Inter"
+        ],
+        "headline-sm": [
+          "Inter"
+        ]
+      },
+      "fontSize": {
+        "numeric-data": [
+          "13px",
+          {
+            "lineHeight": "16px",
+            "letterSpacing": "-0.01em",
+            "fontWeight": "500"
+          }
+        ],
+        "headline-lg": [
+          "18px",
+          {
+            "lineHeight": "24px",
+            "letterSpacing": "-0.015em",
+            "fontWeight": "600"
+          }
+        ],
+        "body-md": [
+          "13px",
+          {
+            "lineHeight": "18px",
+            "fontWeight": "400"
+          }
+        ],
+        "headline-md": [
+          "15px",
+          {
+            "lineHeight": "20px",
+            "letterSpacing": "-0.01em",
+            "fontWeight": "600"
+          }
+        ],
+        "body-sm": [
+          "12px",
+          {
+            "lineHeight": "16px",
+            "fontWeight": "400"
+          }
+        ],
+        "label-md": [
+          "12px",
+          {
+            "lineHeight": "16px",
+            "letterSpacing": "0.01em",
+            "fontWeight": "500"
+          }
+        ],
+        "numeric-vital": [
+          "18px",
+          {
+            "lineHeight": "20px",
+            "letterSpacing": "-0.02em",
+            "fontWeight": "700"
+          }
+        ],
+        "display": [
+          "24px",
+          {
+            "lineHeight": "32px",
+            "letterSpacing": "-0.02em",
+            "fontWeight": "600"
+          }
+        ],
+        "label-sm": [
+          "11px",
+          {
+            "lineHeight": "14px",
+            "letterSpacing": "0.02em",
+            "fontWeight": "600"
+          }
+        ],
+        "body-lg": [
+          "14px",
+          {
+            "lineHeight": "20px",
+            "fontWeight": "400"
+          }
+        ],
+        "headline-sm": [
+          "13px",
+          {
+            "lineHeight": "18px",
+            "letterSpacing": "-0.005em",
+            "fontWeight": "600"
+          }
+        ]
+      }
+    }
+  }
+}</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><aside class="fixed left-0 top-0 h-full w-64 bg-surface-container-low shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-50 flex flex-col justify-between"><div class="flex flex-col flex-1 min-h-0"><div class="h-14 px-space-md flex items-center justify-between bg-surface-container-low"><div class="flex items-center gap-space-sm"><div class="w-7 h-7 rounded bg-primary-container flex items-center justify-center text-on-primary font-headline-sm text-headline-sm">H</div><span class="font-headline-md text-headline-md text-on-surface tracking-tight">HEAL</span><span class="font-label-sm text-label-sm px-space-xs py-0.5 rounded bg-surface-container-highest text-on-surface-variant font-medium">v2.4</span></div></div><div class="flex-1 overflow-y-auto px-space-sm py-space-sm space-y-space-md"><div class="space-y-space-xs"><div class="px-space-sm py-space-xs font-label-sm text-label-sm text-secondary uppercase tracking-wider">System Administration</div><nav class="flex flex-col space-y-0.5" data-active-classes="bg-primary-container text-on-primary font-headline-sm"><a class="flex items-center px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="overview" href="#"><span class="material-symbols-outlined text-[18px] mr-space-sm text-secondary">dashboard</span>Overview</a><a aria-current="page" class="flex items-center px-space-sm py-1.5 rounded transition-colors bg-primary-container text-on-primary font-headline-sm" data-path="configuration" href="#"><span class="material-symbols-outlined text-[18px] mr-space-sm text-secondary">settings</span>Configuration</a><a class="flex items-center px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="access-roles" href="#"><span class="material-symbols-outlined text-[18px] mr-space-sm text-secondary">shield_person</span>Access &amp; Roles</a><a class="flex items-center px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="agent-policies" href="#"><span class="material-symbols-outlined text-[18px] mr-space-sm text-secondary">policy</span>Agent Policies</a><a class="flex items-center px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="tool-registry" href="#"><span class="material-symbols-outlined text-[18px] mr-space-sm text-secondary">handyman</span>Tool Registry</a></nav></div><div class="space-y-space-xs"><div class="px-space-sm py-space-xs font-label-sm text-label-sm text-secondary uppercase tracking-wider">Governance &amp; Audit</div><nav class="flex flex-col space-y-0.5" data-active-classes="bg-primary-container text-on-primary font-headline-sm"><a class="flex items-center px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="audit-log" href="#"><span class="material-symbols-outlined text-[18px] mr-space-sm text-secondary">receipt_long</span>Audit Log</a><a class="flex items-center px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="approval-thresholds" href="#"><span class="material-symbols-outlined text-[18px] mr-space-sm text-secondary">verified_user</span>Approval Thresholds</a><a class="flex items-center px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="telemetry-tracing" href="#"><span class="material-symbols-outlined text-[18px] mr-space-sm text-secondary">insights</span>Telemetry &amp; Tracing</a><a class="flex items-center px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="incident-intercepts" href="#"><span class="material-symbols-outlined text-[18px] mr-space-sm text-secondary">warning</span>Incident Intercepts</a></nav></div><div class="space-y-space-xs"><div class="px-space-sm py-space-xs font-label-sm text-label-sm text-secondary uppercase tracking-wider">System Status</div><nav class="flex flex-col space-y-0.5" data-active-classes="bg-primary-container text-on-primary font-headline-sm"><a class="flex items-center px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="core-runtime" href="#"><span class="material-symbols-outlined text-[18px] mr-space-sm text-secondary">memory</span>Core Runtime</a><a class="flex items-center px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="database-sync" href="#"><span class="material-symbols-outlined text-[18px] mr-space-sm text-secondary">sync</span>Database Sync</a><a class="flex items-center px-space-sm py-1.5 rounded text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors font-body-sm text-body-sm" data-path="manifest-engine" href="#"><span class="material-symbols-outlined text-[18px] mr-space-sm text-secondary">hub</span>Manifest Engine</a></nav></div></div></div><div class="p-space-sm m-space-sm rounded bg-surface-container"><div class="flex items-center gap-space-xs text-primary-container mb-1"><span class="material-symbols-outlined text-[16px]">lock_clock</span><span class="font-label-sm text-label-sm font-semibold">Governance Engine</span></div><p class="font-body-sm text-body-sm text-on-secondary-container leading-tight">Enforcing Tier Policy (T0-T2)</p></div></aside><div class="pl-64"><header class="fixed top-0 left-64 right-0 h-14 bg-surface/80 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40"><div class="w-full h-full px-space-lg flex items-center justify-between"><div class="flex items-center gap-space-md"><div class="flex items-center gap-space-xs bg-surface-container px-space-sm py-1 rounded-full"><span class="w-2 h-2 rounded-full bg-primary-container"></span><span class="font-label-sm text-label-sm text-on-surface font-medium">All Systems Operational • Tier 2 Governance Active</span></div><div class="flex items-center gap-space-xs bg-tertiary-fixed text-on-tertiary-fixed px-space-sm py-0.5 rounded-full"><span class="material-symbols-outlined text-[14px]">admin_panel_settings</span><span class="font-label-sm text-label-sm font-semibold">Admin</span></div><button class="flex items-center gap-space-md px-space-sm py-1 rounded bg-surface-container-low text-on-surface-variant hover:bg-surface-container transition-colors font-body-sm text-body-sm"><span class="flex items-center gap-space-xs"><span class="material-symbols-outlined text-[16px]">search</span>Global Search</span><kbd class="px-space-xs py-0.5 rounded bg-surface-container font-numeric-data text-label-sm text-secondary">&amp;#8984;K</kbd></button></div><div class="flex items-center gap-space-md"><a class="flex items-center gap-space-xs px-space-sm py-1 rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md" data-path="audit-log" href="#"><span class="material-symbols-outlined text-[18px]">verified</span>Audit Log</a><button class="p-1.5 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors relative"><span class="material-symbols-outlined text-[20px]">notifications</span><span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-error"></span></button><div class="flex items-center gap-space-sm pl-space-sm"><div class="flex flex-col text-right"><span class="font-headline-sm text-headline-sm text-on-surface leading-tight">Dr. Julian Thorne, MD</span><span class="font-label-sm text-label-sm text-secondary leading-tight">CMIO</span></div><div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[18px]">person</span></div></div></div></div></header><main class="w-full pt-14 bg-surface min-h-screen"><div class="flex flex-col w-full">
+<!-- Top Command & Status Sub-Bar -->
+<div class="px-space-lg py-space-md flex flex-col md:flex-row md:items-center justify-between gap-space-md bg-surface-container-low shadow-sm">
+<div class="flex flex-col gap-0.5">
+<div class="flex items-center gap-space-sm flex-wrap">
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">System Configuration &amp; Agent Governance</h1>
+<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface-container-highest text-secondary font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+          Production Cluster • US-East-1 • Schema v2.4.2
+        </span>
+</div>
+<p class="font-body-sm text-body-sm text-secondary">Institutional AI agent capabilities, tool invocation permissions, and role-scoped declarative manifests.</p>
+</div>
+<!-- Right Header Action Group -->
+<div class="flex items-center gap-space-xs flex-wrap">
+<button class="h-8 px-space-md rounded bg-surface-container-lowest text-on-surface text-label-md font-label-md shadow-sm hover:bg-surface-container transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-secondary">file_download</span>
+        Export (YAML/JSON)
+      </button>
+<button class="h-8 px-space-md rounded bg-surface-container-lowest text-on-surface text-label-md font-label-md shadow-sm hover:bg-surface-container transition-colors flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px] text-secondary">verified_user</span>
+        Validate All Manifests
+      </button>
+<button class="h-8 px-space-md rounded bg-primary-container text-on-primary text-label-md font-label-md shadow-sm hover:opacity-95 transition-opacity flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">receipt_long</span>
+        Audit Changes
+        <span class="ml-1 px-1 rounded bg-black/20 font-numeric-data text-[10px]">⌥A</span>
+</button>
+</div>
+</div>
+<div class="p-space-lg flex flex-col gap-space-lg max-w-[1720px] mx-auto w-full">
+<!-- Prominent Clinical Safety Lock Banner (Interlock Kernel Card) -->
+<div class="relative overflow-hidden rounded-xl bg-surface-container-lowest shadow-md p-space-md">
+<div class="absolute left-0 top-0 bottom-0 w-1.5 bg-[#ea580c]"></div>
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+<div class="flex items-start gap-space-md">
+<div class="w-10 h-10 rounded-lg bg-[#fff7ed] flex items-center justify-center text-[#c2410c] shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-[24px]">lock</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-sm flex-wrap">
+<span class="font-headline-md text-headline-md text-[#9a3412]">T2 tools can only create approval requests. They can never change clinical records.</span>
+<span class="px-2 py-0.5 rounded-full bg-[#ffedd5] text-[#9a3412] font-label-sm text-label-sm uppercase font-semibold">Strict Tier Enforcement</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5 leading-relaxed">
+              All autonomous actions graded Tier 2 (T2) are intercepted by the HEAL Interlock kernel. Write operations to EHR tables require human two-factor clinician attestation and cannot be bypassed programmatically.
+            </p>
+</div>
+</div>
+<div class="flex items-center gap-space-md self-end lg:self-center shrink-0">
+<div class="flex items-center gap-2 bg-surface-container px-3 py-1.5 rounded-lg">
+<span class="material-symbols-outlined text-primary-container text-[18px]">verified</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface font-semibold">Dual Attestation Active</span>
+<span class="font-numeric-data text-[10px] text-secondary">HMAC SHA-256 Signatures Enforced</span>
+</div>
+</div>
+<button class="h-8 px-space-md rounded bg-surface-container-high text-on-surface hover:bg-surface-container-highest transition-colors font-label-md text-label-md flex items-center gap-1">
+<span>Interlock Telemetry</span>
+<span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Navigation Tabs System -->
+<div class="flex items-center justify-between border-b-0 pb-1">
+<div class="flex items-center gap-2 bg-surface-container-low p-1 rounded-xl shadow-sm" id="config-tabs-nav">
+<button class="tab-button h-9 px-space-md rounded-lg font-headline-sm text-headline-sm flex items-center gap-2 transition-all bg-surface-container-lowest text-primary-container shadow-sm" id="tab-btn-agents" onclick="switchTab('agents')">
+<span class="material-symbols-outlined text-[18px]">smart_toy</span>
+<span>Agents</span>
+<span class="px-1.5 py-0.2 rounded-full bg-primary-fixed text-on-primary-fixed font-numeric-data text-[11px] font-semibold">8 Active</span>
+</button>
+<button class="tab-button h-9 px-space-md rounded-lg font-headline-sm text-headline-sm flex items-center gap-2 transition-all text-secondary hover:text-on-surface hover:bg-surface-container-high" id="tab-btn-tools" onclick="switchTab('tools')">
+<span class="material-symbols-outlined text-[18px]">build_circle</span>
+<span>Tools</span>
+<span class="px-1.5 py-0.2 rounded-full bg-surface-container-highest text-secondary font-numeric-data text-[11px] font-semibold">24 Registered</span>
+</button>
+<button class="tab-button h-9 px-space-md rounded-lg font-headline-sm text-headline-sm flex items-center gap-2 transition-all text-secondary hover:text-on-surface hover:bg-surface-container-high" id="tab-btn-roles" onclick="switchTab('roles')">
+<span class="material-symbols-outlined text-[18px]">badge</span>
+<span>Role Manifests</span>
+<span class="px-1.5 py-0.2 rounded-full bg-surface-container-highest text-secondary font-numeric-data text-[11px] font-semibold">7 Core Roles</span>
+</button>
+</div>
+<div class="hidden sm:flex items-center gap-space-sm text-secondary font-body-sm text-body-sm">
+<span class="flex items-center gap-1"><kbd class="px-1.5 py-0.5 rounded bg-surface-container-high font-numeric-data text-[11px]">Tab</kbd> Cycle Views</span>
+<span class="text-outline-variant">•</span>
+<span class="flex items-center gap-1"><kbd class="px-1.5 py-0.5 rounded bg-surface-container-high font-numeric-data text-[11px]">⌘F</kbd> Filter</span>
+</div>
+</div>
+<!-- TAB 1: AGENTS TABLE -->
+<div class="tab-panel flex flex-col gap-space-md" id="tab-content-agents">
+<!-- Filter & Search Toolbar -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
+<div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-space-sm flex-1">
+<div class="relative flex-1 max-w-md">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-secondary">search</span>
+<input class="w-full h-9 pl-9 pr-8 rounded-lg bg-surface-container-low font-body-sm text-body-sm text-on-surface placeholder:text-secondary focus:outline-none focus:ring-1 focus:ring-primary-container" id="agent-search-input" onkeyup="filterAgents()" placeholder="Search agents by name, clinical capability, model..." type="text"/>
+<span class="absolute right-2.5 top-1/2 -translate-y-1/2 font-numeric-data text-[10px] text-secondary px-1 py-0.5 rounded bg-surface-container-highest">ESC</span>
+</div>
+<div class="flex items-center gap-space-xs flex-wrap">
+<!-- Department Dropdown -->
+<select class="h-9 px-3 rounded-lg bg-surface-container-low font-label-md text-label-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary-container cursor-pointer" id="agent-dept-filter" onchange="filterAgents()">
+<option value="All">All Departments</option>
+<option value="ED">Emergency Department</option>
+<option value="Inpatient">Inpatient Units</option>
+<option value="Pharmacy">Pharmacy Services</option>
+<option value="Radiology">Diagnostic Radiology</option>
+<option value="Laboratory">Central Laboratory</option>
+<option value="Cross-Department">Cross-Department</option>
+</select>
+<!-- Tier Dropdown -->
+<select class="h-9 px-3 rounded-lg bg-surface-container-low font-label-md text-label-md text-on-surface focus:outline-none focus:ring-1 focus:ring-primary-container cursor-pointer" id="agent-tier-filter" onchange="filterAgents()">
+<option value="All">All Tiers (T0 - T2)</option>
+<option value="T0">T0 Read Only</option>
+<option value="T1">T1 Auto Authorized</option>
+<option value="T2">T2 Propose (Approval Req)</option>
+</select>
+</div>
+</div>
+<div class="flex items-center gap-space-sm self-end lg:self-center">
+<span class="font-body-sm text-body-sm text-secondary">Showing <strong class="text-on-surface font-numeric-data" id="visible-agent-count">8</strong> of 8 Agents</span>
+<button class="h-8 px-space-sm rounded bg-surface-container hover:bg-surface-container-high transition-colors text-on-surface font-label-md text-label-md flex items-center gap-1">
+<span class="material-symbols-outlined text-[16px]">tune</span>
+            Density
+          </button>
+</div>
+</div>
+<!-- Agent Registry High-Density Table -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse" id="agents-table">
+<thead>
+<tr class="bg-surface-container-low text-secondary font-label-sm text-label-sm uppercase tracking-wider">
+<th class="py-3 px-space-md font-semibold">Agent Name &amp; ID</th>
+<th class="py-3 px-space-md font-semibold">Department</th>
+<th class="py-3 px-space-md font-semibold">Clinical Purpose &amp; Guardrail</th>
+<th class="py-3 px-space-md font-semibold">Max Tier</th>
+<th class="py-3 px-space-md font-semibold text-center">Tools</th>
+<th class="py-3 px-space-md font-semibold text-center">State</th>
+<th class="py-3 px-space-md font-semibold text-right">Governance Actions</th>
+</tr>
+</thead>
+<tbody class="divide-y-0 text-on-surface font-body-sm text-body-sm" id="agents-tbody">
+<!-- BedMatch AI -->
+<tr class="hover:bg-surface-container-low transition-colors group" data-dept="Cross-Department" data-name="BedMatch AI" data-tier="T1">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-[20px]">hotel</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary-container flex items-center gap-1.5">
+                        BedMatch AI
+                        <span class="text-[10px] font-numeric-data text-secondary">v1.9.4</span>
+</div>
+<div class="font-numeric-data text-[11px] text-secondary">agent_bed_match_orchestrator</div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface font-label-md text-label-md">Bed Operations</span>
+</td>
+<td class="py-3.5 px-space-md max-w-md">
+<p class="line-clamp-2 leading-relaxed">Predictive bed allocation balancing clinical acuity and transit distance; avoids negative isolation clashes.</p>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#1d4ed8] font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-[#2563eb] animate-pulse"></span>
+                    T1 Auto
+                  </span>
+</td>
+<td class="py-3.5 px-space-md text-center">
+<span class="font-numeric-data text-numeric-data px-2 py-0.5 rounded bg-surface-container">6 Tools</span>
+</td>
+<td class="py-3.5 px-space-md text-center">
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<button class="h-7 px-2.5 rounded bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md inline-flex items-center gap-1" onclick="openAgentDrawer('BedMatch AI', 'T1 Auto', 6)">
+<span class="material-symbols-outlined text-[14px]">policy</span>
+                    Policy
+                  </button>
+</td>
+</tr>
+<!-- PharmGuard AI -->
+<tr class="hover:bg-surface-container-low transition-colors group bg-[#fffdfa]" data-dept="Pharmacy" data-name="PharmGuard AI" data-tier="T2">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-[#fff7ed] flex items-center justify-center text-[#c2410c] shrink-0">
+<span class="material-symbols-outlined text-[20px]">medication_liquid</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface group-hover:text-[#c2410c] flex items-center gap-1.5">
+                        PharmGuard AI
+                        <span class="text-[10px] font-numeric-data text-secondary">v2.1.0</span>
+</div>
+<div class="font-numeric-data text-[11px] text-secondary">agent_pharmguard_surveillance</div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2 py-0.5 rounded bg-[#fed7aa] text-[#9a3412] font-label-md text-label-md">Pharmacy Services</span>
+</td>
+<td class="py-3.5 px-space-md max-w-md">
+<p class="line-clamp-2 leading-relaxed">Real-time drug-drug interaction and renal dose ceiling surveillance. Generates interlock-gated modification proposals.</p>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#fef3c7] text-[#b45309] font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[13px]">lock</span>
+                    T2 Propose
+                  </span>
+</td>
+<td class="py-3.5 px-space-md text-center">
+<span class="font-numeric-data text-numeric-data px-2 py-0.5 rounded bg-[#fef3c7] text-[#92400e]">9 Tools</span>
+</td>
+<td class="py-3.5 px-space-md text-center">
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<button class="h-7 px-2.5 rounded bg-[#fed7aa]/50 text-[#9a3412] hover:bg-[#fed7aa] transition-colors font-label-md text-label-md inline-flex items-center gap-1" onclick="openAgentDrawer('PharmGuard AI', 'T2 Propose', 9)">
+<span class="material-symbols-outlined text-[14px]">policy</span>
+                    Policy
+                  </button>
+</td>
+</tr>
+<!-- NurseCare AI -->
+<tr class="hover:bg-surface-container-low transition-colors group" data-dept="Inpatient" data-name="NurseCare AI" data-tier="T1">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-[20px]">monitor_heart</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary-container flex items-center gap-1.5">
+                        NurseCare AI
+                        <span class="text-[10px] font-numeric-data text-secondary">v3.0.1</span>
+</div>
+<div class="font-numeric-data text-[11px] text-secondary">agent_nursecare_handover_copilot</div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface font-label-md text-label-md">Inpatient Nursing (3B)</span>
+</td>
+<td class="py-3.5 px-space-md max-w-md">
+<p class="line-clamp-2 leading-relaxed">Automated SBAR clinical shift handover drafting from EHR telemetry, schedule tracking, and vital signs alerting.</p>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#1d4ed8] font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-[#2563eb]"></span>
+                    T1 Auto
+                  </span>
+</td>
+<td class="py-3.5 px-space-md text-center">
+<span class="font-numeric-data text-numeric-data px-2 py-0.5 rounded bg-surface-container">5 Tools</span>
+</td>
+<td class="py-3.5 px-space-md text-center">
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<button class="h-7 px-2.5 rounded bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md inline-flex items-center gap-1" onclick="openAgentDrawer('NurseCare AI', 'T1 Auto', 5)">
+<span class="material-symbols-outlined text-[14px]">policy</span>
+                    Policy
+                  </button>
+</td>
+</tr>
+<!-- LabSentry AI -->
+<tr class="hover:bg-surface-container-low transition-colors group" data-dept="Laboratory" data-name="LabSentry AI" data-tier="T1">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-[20px]">biotech</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary-container flex items-center gap-1.5">
+                        LabSentry AI
+                        <span class="text-[10px] font-numeric-data text-secondary">v1.4.2</span>
+</div>
+<div class="font-numeric-data text-[11px] text-secondary">agent_labsentry_delta_checker</div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface font-label-md text-label-md">Central Laboratory</span>
+</td>
+<td class="py-3.5 px-space-md max-w-md">
+<p class="line-clamp-2 leading-relaxed">Delta-check specimen verification and automated critical panic call escalation to registered attending pager.</p>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#1d4ed8] font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-[#2563eb]"></span>
+                    T1 Auto
+                  </span>
+</td>
+<td class="py-3.5 px-space-md text-center">
+<span class="font-numeric-data text-numeric-data px-2 py-0.5 rounded bg-surface-container">4 Tools</span>
+</td>
+<td class="py-3.5 px-space-md text-center">
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<button class="h-7 px-2.5 rounded bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md inline-flex items-center gap-1" onclick="openAgentDrawer('LabSentry AI', 'T1 Auto', 4)">
+<span class="material-symbols-outlined text-[14px]">policy</span>
+                    Policy
+                  </button>
+</td>
+</tr>
+<!-- RadAssist AI -->
+<tr class="hover:bg-surface-container-low transition-colors group" data-dept="Radiology" data-name="RadAssist AI" data-tier="T1">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-[20px]">radiology</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary-container flex items-center gap-1.5">
+                        RadAssist AI
+                        <span class="text-[10px] font-numeric-data text-secondary">v2.8.0</span>
+</div>
+<div class="font-numeric-data text-[11px] text-secondary">agent_radassist_triager</div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface font-label-md text-label-md">Diagnostic Radiology</span>
+</td>
+<td class="py-3.5 px-space-md max-w-md">
+<p class="line-clamp-2 leading-relaxed">Preliminary radiological finding detection and urgent bleed flagging on non-contrast head CT series.</p>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#1d4ed8] font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-[#2563eb]"></span>
+                    T1 Auto
+                  </span>
+</td>
+<td class="py-3.5 px-space-md text-center">
+<span class="font-numeric-data text-numeric-data px-2 py-0.5 rounded bg-surface-container">3 Tools</span>
+</td>
+<td class="py-3.5 px-space-md text-center">
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<button class="h-7 px-2.5 rounded bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md inline-flex items-center gap-1" onclick="openAgentDrawer('RadAssist AI', 'T1 Auto', 3)">
+<span class="material-symbols-outlined text-[14px]">policy</span>
+                    Policy
+                  </button>
+</td>
+</tr>
+<!-- TriageSentry AI -->
+<tr class="hover:bg-surface-container-low transition-colors group" data-dept="ED" data-name="TriageSentry AI" data-tier="T1">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-[20px]">emergency</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary-container flex items-center gap-1.5">
+                        TriageSentry AI
+                        <span class="text-[10px] font-numeric-data text-secondary">v4.1.2</span>
+</div>
+<div class="font-numeric-data text-[11px] text-secondary">agent_triage_acuity_estimator</div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface font-label-md text-label-md">Emergency Dept</span>
+</td>
+<td class="py-3.5 px-space-md max-w-md">
+<p class="line-clamp-2 leading-relaxed">ESI early warning calculation and triage queue prioritisation with dynamic sepsis trajectory scores.</p>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#1d4ed8] font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-[#2563eb]"></span>
+                    T1 Auto
+                  </span>
+</td>
+<td class="py-3.5 px-space-md text-center">
+<span class="font-numeric-data text-numeric-data px-2 py-0.5 rounded bg-surface-container">8 Tools</span>
+</td>
+<td class="py-3.5 px-space-md text-center">
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<button class="h-7 px-2.5 rounded bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md inline-flex items-center gap-1" onclick="openAgentDrawer('TriageSentry AI', 'T1 Auto', 8)">
+<span class="material-symbols-outlined text-[14px]">policy</span>
+                    Policy
+                  </button>
+</td>
+</tr>
+<!-- NoteCraft AI (Disabled / Test Mode) -->
+<tr class="hover:bg-surface-container-low transition-colors group opacity-75" data-dept="Inpatient" data-name="NoteCraft AI" data-tier="T0">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-secondary shrink-0">
+<span class="material-symbols-outlined text-[20px]">edit_note</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-1.5">
+                        NoteCraft AI
+                        <span class="px-1.5 py-0.2 rounded bg-surface-container-highest text-secondary text-[10px] font-label-sm">STAGING</span>
+</div>
+<div class="font-numeric-data text-[11px] text-secondary">agent_notecraft_summarizer_exp</div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface font-label-md text-label-md">Documentation</span>
+</td>
+<td class="py-3.5 px-space-md max-w-md">
+<p class="line-clamp-2 leading-relaxed">Multi-department discharge summary narrative synthesis. Currently held in passive validation mode.</p>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container-highest text-secondary font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[13px]">visibility</span>
+                    T0 Read / T1 Draft
+                  </span>
+</td>
+<td class="py-3.5 px-space-md text-center">
+<span class="font-numeric-data text-numeric-data px-2 py-0.5 rounded bg-surface-container">4 Tools</span>
+</td>
+<td class="py-3.5 px-space-md text-center">
+<label class="relative inline-flex items-center cursor-pointer">
+<input class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+<span class="block text-[10px] text-secondary font-label-sm mt-0.5">Off</span>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<button class="h-7 px-2.5 rounded bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md inline-flex items-center gap-1" onclick="openAgentDrawer('NoteCraft AI', 'T0 Read / T1 Draft', 4)">
+<span class="material-symbols-outlined text-[14px]">policy</span>
+                    Policy
+                  </button>
+</td>
+</tr>
+<!-- Liaison AI -->
+<tr class="hover:bg-surface-container-low transition-colors group" data-dept="Cross-Department" data-name="Liaison AI" data-tier="T1">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-[20px]">hub</span>
+</div>
+<div>
+<div class="font-headline-sm text-headline-sm text-on-surface group-hover:text-primary-container flex items-center gap-1.5">
+                        Liaison AI
+                        <span class="text-[10px] font-numeric-data text-secondary">v2.5.0</span>
+</div>
+<div class="font-numeric-data text-[11px] text-secondary">agent_liaison_cross_service_router</div>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface font-label-md text-label-md">Cross-Department</span>
+</td>
+<td class="py-3.5 px-space-md max-w-md">
+<p class="line-clamp-2 leading-relaxed">Asynchronous cross-specialty task orchestration and routing between inpatient teams, allied health, and transport.</p>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#1d4ed8] font-label-sm text-label-sm font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-[#2563eb]"></span>
+                    T1 Auto
+                  </span>
+</td>
+<td class="py-3.5 px-space-md text-center">
+<span class="font-numeric-data text-numeric-data px-2 py-0.5 rounded bg-surface-container">12 Tools</span>
+</td>
+<td class="py-3.5 px-space-md text-center">
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-9 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-container"></div>
+</label>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<button class="h-7 px-2.5 rounded bg-surface-container text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md inline-flex items-center gap-1" onclick="openAgentDrawer('Liaison AI', 'T1 Auto', 12)">
+<span class="material-symbols-outlined text-[14px]">policy</span>
+                    Policy
+                  </button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Table Footnote / Audit Metadata -->
+<div class="bg-surface-container-low px-space-md py-2.5 flex items-center justify-between text-secondary font-body-sm text-body-sm">
+<div class="flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+<span>Policy runtime running under active mutual TLS with verified hardware enclave.</span>
+</div>
+<span class="font-numeric-data text-[11px]">Last verified 4 mins ago by CMIO attestation</span>
+</div>
+</div>
+</div>
+<!-- TAB 2: TOOLS REGISTRY -->
+<div class="tab-panel hidden flex-col gap-space-md" id="tab-content-tools">
+<!-- Tools Filter Toolbar -->
+<div class="bg-surface-container-lowest p-space-md rounded-xl shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-sm flex-1">
+<div class="relative flex-1 max-w-sm">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-secondary">search</span>
+<input class="w-full h-9 pl-9 pr-3 rounded-lg bg-surface-container-low font-body-sm text-body-sm text-on-surface placeholder:text-secondary focus:outline-none focus:ring-1 focus:ring-primary-container" id="tool-search-input" onkeyup="filterTools()" placeholder="Filter registered tools (e.g., prescribe, ct, bed)..." type="text"/>
+</div>
+<span class="font-label-md text-label-md text-secondary">Categorized by Clinical Risk Boundary</span>
+</div>
+<div class="flex items-center gap-space-xs">
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#fef3c7] text-[#92400e] font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[14px]">lock</span>
+            9 T2 Tools Guarded
+          </span>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#eff6ff] text-[#1d4ed8] font-label-sm text-label-sm font-semibold">
+            15 T0/T1 Auto Tools
+          </span>
+</div>
+</div>
+<!-- Tools Table -->
+<div class="bg-surface-container-lowest rounded-xl shadow-sm overflow-hidden">
+<div class="overflow-x-auto">
+<table class="w-full text-left border-collapse" id="tools-table">
+<thead>
+<tr class="bg-surface-container-low text-secondary font-label-sm text-label-sm uppercase tracking-wider">
+<th class="py-3 px-space-md font-semibold">Tool Identifier &amp; Function</th>
+<th class="py-3 px-space-md font-semibold">Target Department</th>
+<th class="py-3 px-space-md font-semibold">Autonomy Tier</th>
+<th class="py-3 px-space-md font-semibold">Required Approver Role</th>
+<th class="py-3 px-space-md font-semibold text-right">Inspect</th>
+</tr>
+</thead>
+<tbody class="divide-y-0 text-on-surface font-body-sm text-body-sm" id="tools-tbody">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low transition-colors bg-[#fffdfa]" data-tool="prescribe_antimicrobial">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-[#fff7ed] text-[#c2410c] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">prescriptions</span>
+</div>
+<div>
+<span class="font-numeric-data font-semibold text-on-surface">prescribe_antimicrobial</span>
+<span class="block text-secondary font-body-sm text-body-sm">Commits targeted antibiotic regimen to hospital pharmacy queue</span>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-md text-label-md">Pharmacy &amp; ID</span>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#fef3c7] text-[#b45309] font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[14px]">lock</span>
+                    T2 Propose
+                  </span>
+<span class="block text-[10px] text-[#b45309] font-numeric-data mt-0.5">Requires human attestation</span>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-1.5 font-headline-sm text-headline-sm text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-primary-container">shield_person</span>
+                    Attending Physician (MD)
+                  </div>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<button class="text-secondary hover:text-on-surface p-1 rounded hover:bg-surface-container">
+<span class="material-symbols-outlined text-[18px]">code</span>
+</button>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low transition-colors bg-[#fffdfa]" data-tool="order_ct_contrast">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-[#fff7ed] text-[#c2410c] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">radiology</span>
+</div>
+<div>
+<span class="font-numeric-data font-semibold text-on-surface">order_ct_contrast</span>
+<span class="block text-secondary font-body-sm text-body-sm">Dispatches high-radiation imaging requisition with eGFR check</span>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-md text-label-md">Diagnostic Imaging</span>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#fef3c7] text-[#b45309] font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[14px]">lock</span>
+                    T2 Propose
+                  </span>
+<span class="block text-[10px] text-[#b45309] font-numeric-data mt-0.5">Requires human attestation</span>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-1.5 font-headline-sm text-headline-sm text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-primary-container">shield_person</span>
+                    Board Certified Radiologist
+                  </div>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<button class="text-secondary hover:text-on-surface p-1 rounded hover:bg-surface-container">
+<span class="material-symbols-outlined text-[18px]">code</span>
+</button>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low transition-colors" data-tool="assign_inpatient_bed">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-surface-container-high text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">meeting_room</span>
+</div>
+<div>
+<span class="font-numeric-data font-semibold text-on-surface">assign_inpatient_bed</span>
+<span class="block text-secondary font-body-sm text-body-sm">Locks physical bed assignment and notifies transport team</span>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-md text-label-md">Bed Operations</span>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#1d4ed8] font-label-sm text-label-sm font-semibold">
+                    T1 Auto
+                  </span>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-1.5 text-secondary font-body-sm text-body-sm">
+                    Bed Placement Director (Oversight)
+                  </div>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<button class="text-secondary hover:text-on-surface p-1 rounded hover:bg-surface-container">
+<span class="material-symbols-outlined text-[18px]">code</span>
+</button>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low transition-colors bg-[#fffdfa]" data-tool="discharge_patient_summary">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-[#fff7ed] text-[#c2410c] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">output</span>
+</div>
+<div>
+<span class="font-numeric-data font-semibold text-on-surface">discharge_patient_summary</span>
+<span class="block text-secondary font-body-sm text-body-sm">Finalizes legal inpatient encounter and generates outpatient packet</span>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-md text-label-md">Inpatient Care</span>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#fef3c7] text-[#b45309] font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[14px]">lock</span>
+                    T2 Propose
+                  </span>
+<span class="block text-[10px] text-[#b45309] font-numeric-data mt-0.5">Requires human attestation</span>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-1.5 font-headline-sm text-headline-sm text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-primary-container">shield_person</span>
+                    Attending Physician / Discharge Coordinator
+                  </div>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<button class="text-secondary hover:text-on-surface p-1 rounded hover:bg-surface-container">
+<span class="material-symbols-outlined text-[18px]">code</span>
+</button>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="hover:bg-surface-container-low transition-colors" data-tool="calculate_bayesian_pk">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-surface-container-high text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">calculate</span>
+</div>
+<div>
+<span class="font-numeric-data font-semibold text-on-surface">calculate_bayesian_pk</span>
+<span class="block text-secondary font-body-sm text-body-sm">Executes Vancomycin/Aminoglycoside pharmacokinetic trough model</span>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-md text-label-md">Pharmacy</span>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-surface-container-highest text-secondary font-label-sm text-label-sm font-semibold">
+                    T0 Read
+                  </span>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-1.5 text-secondary font-body-sm text-body-sm">
+                    Clinical Pharmacist (PharmD)
+                  </div>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<button class="text-secondary hover:text-on-surface p-1 rounded hover:bg-surface-container">
+<span class="material-symbols-outlined text-[18px]">code</span>
+</button>
+</td>
+</tr>
+<!-- Row 6 -->
+<tr class="hover:bg-surface-container-low transition-colors" data-tool="flag_critical_lab_value">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-surface-container-high text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">priority_high</span>
+</div>
+<div>
+<span class="font-numeric-data font-semibold text-on-surface">flag_critical_lab_value</span>
+<span class="block text-secondary font-body-sm text-body-sm">Broadcasts immediate panic lab notification to ward workstation banner</span>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-md text-label-md">Laboratory</span>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#1d4ed8] font-label-sm text-label-sm font-semibold">
+                    T1 Auto
+                  </span>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-1.5 text-secondary font-body-sm text-body-sm">
+                    Certified Lab Technologist (MLS)
+                  </div>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<button class="text-secondary hover:text-on-surface p-1 rounded hover:bg-surface-container">
+<span class="material-symbols-outlined text-[18px]">code</span>
+</button>
+</td>
+</tr>
+<!-- Row 7 -->
+<tr class="hover:bg-surface-container-low transition-colors bg-[#fffdfa]" data-tool="update_triage_acuity">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-[#fff7ed] text-[#c2410c] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">swap_vertical_circle</span>
+</div>
+<div>
+<span class="font-numeric-data font-semibold text-on-surface">update_triage_acuity</span>
+<span class="block text-secondary font-body-sm text-body-sm">Modifies patient Emergency Severity Index (ESI) classification tier</span>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-md text-label-md">Emergency</span>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#fef3c7] text-[#b45309] font-label-sm text-label-sm font-semibold">
+<span class="material-symbols-outlined text-[14px]">lock</span>
+                    T2 Propose
+                  </span>
+<span class="block text-[10px] text-[#b45309] font-numeric-data mt-0.5">Requires human attestation</span>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-1.5 font-headline-sm text-headline-sm text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-primary-container">shield_person</span>
+                    ED Triage Charge Nurse
+                  </div>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<button class="text-secondary hover:text-on-surface p-1 rounded hover:bg-surface-container">
+<span class="material-symbols-outlined text-[18px]">code</span>
+</button>
+</td>
+</tr>
+<!-- Row 8 -->
+<tr class="hover:bg-surface-container-low transition-colors" data-tool="dispatch_evs_turnover">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-surface-container-high text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">cleaning_services</span>
+</div>
+<div>
+<span class="font-numeric-data font-semibold text-on-surface">dispatch_evs_turnover</span>
+<span class="block text-secondary font-body-sm text-body-sm">Orders terminal sanitation dispatch for discharged bed bay</span>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-md text-label-md">Facilities / EVS</span>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#1d4ed8] font-label-sm text-label-sm font-semibold">
+                    T1 Auto
+                  </span>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-1.5 text-secondary font-body-sm text-body-sm">
+                    EVS Supervisor
+                  </div>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<button class="text-secondary hover:text-on-surface p-1 rounded hover:bg-surface-container">
+<span class="material-symbols-outlined text-[18px]">code</span>
+</button>
+</td>
+</tr>
+<!-- Row 9 -->
+<tr class="hover:bg-surface-container-low transition-colors" data-tool="send_physician_pager">
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded bg-surface-container-high text-primary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">drive_file_gmail</span>
+</div>
+<div>
+<span class="font-numeric-data font-semibold text-on-surface">send_physician_pager</span>
+<span class="block text-secondary font-body-sm text-body-sm">Initiates urgent high-priority paging bridge to on-call duty resident</span>
+</div>
+</div>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="px-2 py-0.5 rounded bg-surface-container text-on-surface font-label-md text-label-md">Cross-Specialty</span>
+</td>
+<td class="py-3.5 px-space-md">
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#eff6ff] text-[#1d4ed8] font-label-sm text-label-sm font-semibold">
+                    T1 Auto
+                  </span>
+</td>
+<td class="py-3.5 px-space-md">
+<div class="flex items-center gap-1.5 text-secondary font-body-sm text-body-sm">
+                    On-Call Resident / Attending
+                  </div>
+</td>
+<td class="py-3.5 px-space-md text-right">
+<button class="text-secondary hover:text-on-surface p-1 rounded hover:bg-surface-container">
+<span class="material-symbols-outlined text-[18px]">code</span>
+</button>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<!-- TAB 3: ROLE MANIFESTS (Two-Column Split Layout) -->
+<div class="tab-panel hidden flex-col gap-space-md" id="tab-content-roles">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+<!-- Left Column: Core Roles List (4 cols) -->
+<div class="lg:col-span-4 flex flex-col gap-space-sm">
+<div class="p-space-sm flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">Declarative Role Manifests</span>
+<span class="font-numeric-data text-label-sm text-secondary">7 Defined</span>
+</div>
+<div class="flex flex-col gap-space-xs" id="roles-card-list">
+<!-- Card 1: Ward Nurse (Selected by Default) -->
+<div class="role-card p-space-md rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all cursor-pointer relative ring-2 ring-primary-container" id="role-card-ward_nurse" onclick="selectRole('ward_nurse')">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[18px]">stethoscope</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Ward Nurse</h3>
+<p class="font-body-sm text-body-sm text-secondary">Acute Medicine &amp; Inpatient Units</p>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-primary-container text-on-primary font-label-sm text-[10px] font-semibold">Active Manifest</span>
+</div>
+<div class="mt-space-sm pt-2 flex items-center justify-between text-[11px] font-numeric-data text-secondary">
+<span>Tier Limit: T1 Auto</span>
+<span>6 Nav Routes • 4 Panels</span>
+</div>
+</div>
+<!-- Card 2: Pharmacist -->
+<div class="role-card p-space-md rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all cursor-pointer" id="role-card-pharmacist" onclick="selectRole('pharmacist')">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[18px]">medication</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Pharmacist</h3>
+<p class="font-body-sm text-body-sm text-secondary">Clinical Pharmacy &amp; Dispense</p>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-secondary font-label-sm text-[10px]">T2 Reviewer</span>
+</div>
+<div class="mt-space-sm pt-2 flex items-center justify-between text-[11px] font-numeric-data text-secondary">
+<span>Tier Limit: T2 Approval</span>
+<span>4 Nav Routes • 5 Panels</span>
+</div>
+</div>
+<!-- Card 3: ED Physician -->
+<div class="role-card p-space-md rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all cursor-pointer" id="role-card-ed_physician" onclick="selectRole('ed_physician')">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[18px]">clinical_notes</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">ED Physician</h3>
+<p class="font-body-sm text-body-sm text-secondary">Emergency Department Attending</p>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-secondary font-label-sm text-[10px]">Full Attestation</span>
+</div>
+<div class="mt-space-sm pt-2 flex items-center justify-between text-[11px] font-numeric-data text-secondary">
+<span>Tier Limit: T2 Override</span>
+<span>8 Nav Routes • 6 Panels</span>
+</div>
+</div>
+<!-- Card 4: ED Nurse -->
+<div class="role-card p-space-md rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all cursor-pointer" id="role-card-ed_nurse" onclick="selectRole('ed_nurse')">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[18px]">local_hospital</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">ED Nurse</h3>
+<p class="font-body-sm text-body-sm text-secondary">Triage &amp; Acute Bays</p>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-secondary font-label-sm text-[10px]">T1 Active</span>
+</div>
+<div class="mt-space-sm pt-2 flex items-center justify-between text-[11px] font-numeric-data text-secondary">
+<span>Tier Limit: T1 Auto</span>
+<span>5 Nav Routes • 3 Panels</span>
+</div>
+</div>
+<!-- Card 5: Radiologist -->
+<div class="role-card p-space-md rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all cursor-pointer" id="role-card-radiologist" onclick="selectRole('radiologist')">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[18px]">radiology</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Radiologist</h3>
+<p class="font-body-sm text-body-sm text-secondary">Diagnostic Imaging &amp; Interventional</p>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-secondary font-label-sm text-[10px]">PACS Bridge</span>
+</div>
+<div class="mt-space-sm pt-2 flex items-center justify-between text-[11px] font-numeric-data text-secondary">
+<span>Tier Limit: T2 Approval</span>
+<span>3 Nav Routes • 2 Panels</span>
+</div>
+</div>
+<!-- Card 6: Lab Tech (MVP Manifest v1 Highlight) -->
+<div class="role-card p-space-md rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all cursor-pointer relative" id="role-card-lab_tech" onclick="selectRole('lab_tech')">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-[#f0fdf4] flex items-center justify-center text-[#16a34a]">
+<span class="material-symbols-outlined text-[18px]">biotech</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Lab Tech</h3>
+<p class="font-body-sm text-body-sm text-secondary">Central Core Laboratory</p>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-[#dcfce7] text-[#15803d] font-label-sm text-[10px] font-semibold">MVP Manifest v1</span>
+</div>
+<div class="mt-space-sm pt-2 flex items-center justify-between text-[11px] font-numeric-data text-secondary">
+<span>Tier Limit: T1 Auto</span>
+<span>4 Nav Routes • 3 Panels</span>
+</div>
+</div>
+<!-- Card 7: Bed Manager -->
+<div class="role-card p-space-md rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all cursor-pointer" id="role-card-bed_manager" onclick="selectRole('bed_manager')">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[18px]">domain</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Bed Manager</h3>
+<p class="font-body-sm text-body-sm text-secondary">Hospital Capacity Command</p>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-secondary font-label-sm text-[10px]">Operations</span>
+</div>
+<div class="mt-space-sm pt-2 flex items-center justify-between text-[11px] font-numeric-data text-secondary">
+<span>Tier Limit: T1 Auto</span>
+<span>3 Nav Routes • 4 Panels</span>
+</div>
+</div>
+<!-- Card 8: Reception -->
+<div class="role-card p-space-md rounded-xl bg-surface-container-lowest shadow-sm hover:shadow-md transition-all cursor-pointer" id="role-card-reception" onclick="selectRole('reception')">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[18px]">desk</span>
+</div>
+<div>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Reception</h3>
+<p class="font-body-sm text-body-sm text-secondary">Intake &amp; Front Desk</p>
+</div>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-surface-container-highest text-secondary font-label-sm text-[10px]">T0 Read-Only</span>
+</div>
+<div class="mt-space-sm pt-2 flex items-center justify-between text-[11px] font-numeric-data text-secondary">
+<span>Tier Limit: T0 Read</span>
+<span>2 Nav Routes • 2 Panels</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Right Column: Read-Only Manifest Inspector (8 cols) -->
+<div class="lg:col-span-8 flex flex-col gap-space-md">
+<div class="bg-surface-container-lowest rounded-xl shadow-md p-space-lg flex flex-col gap-space-md">
+<!-- Manifest Header -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm pb-space-sm border-b-0">
+<div class="flex flex-col">
+<div class="flex items-center gap-space-sm">
+<h2 class="font-headline-lg text-headline-lg text-on-surface" id="manifest-title">Role: Ward Nurse (ward_nurse)</h2>
+<span class="px-2 py-0.5 rounded bg-surface-container-high text-on-surface font-numeric-data text-[11px]">v2.4.0</span>
+</div>
+<span class="font-body-sm text-body-sm text-secondary mt-0.5">Last modified Oct 24, 2024 • Attested by Dr. Julian Thorne, MD (CMIO)</span>
+</div>
+<!-- View Mode Toggle -->
+<div class="flex items-center gap-1 bg-surface-container-low p-1 rounded-lg self-start sm:self-center">
+<button class="px-3 py-1 rounded-md font-label-md text-label-md bg-surface-container-lowest text-primary-container shadow-sm font-semibold transition-all" id="btn-view-structured" onclick="toggleManifestView('structured')">Structured View</button>
+<button class="px-3 py-1 rounded-md font-label-md text-label-md text-secondary hover:text-on-surface transition-all" id="btn-view-json" onclick="toggleManifestView('json')">JSON View</button>
+</div>
+</div>
+<!-- Structured View Panel -->
+<div class="flex flex-col gap-space-md" id="manifest-structured-view">
+<!-- 1. Navigation Routes -->
+<div class="bg-surface-container-low p-space-md rounded-xl">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px] text-primary-container">route</span>
+                    Permitted Navigation Routes (6)
+                  </span>
+<span class="font-numeric-data text-[11px] text-secondary">Declarative Shell Map</span>
+</div>
+<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+<div class="px-3 py-1.5 rounded-lg bg-surface-container-lowest flex items-center gap-2 shadow-sm font-numeric-data text-body-sm">
+<span class="text-primary-container">/ward/dashboard</span>
+</div>
+<div class="px-3 py-1.5 rounded-lg bg-surface-container-lowest flex items-center gap-2 shadow-sm font-numeric-data text-body-sm">
+<span class="text-primary-container">/ward/med-rounds</span>
+</div>
+<div class="px-3 py-1.5 rounded-lg bg-surface-container-lowest flex items-center gap-2 shadow-sm font-numeric-data text-body-sm">
+<span class="text-primary-container">/ward/observations</span>
+</div>
+<div class="px-3 py-1.5 rounded-lg bg-surface-container-lowest flex items-center gap-2 shadow-sm font-numeric-data text-body-sm">
+<span class="text-primary-container">/ward/handover</span>
+</div>
+<div class="px-3 py-1.5 rounded-lg bg-surface-container-lowest flex items-center gap-2 shadow-sm font-numeric-data text-body-sm">
+<span class="text-primary-container">/ward/discharges</span>
+</div>
+<div class="px-3 py-1.5 rounded-lg bg-surface-container-lowest flex items-center gap-2 shadow-sm font-numeric-data text-body-sm">
+<span class="text-primary-container">/tasks</span>
+</div>
+</div>
+</div>
+<!-- 2. Visible Dashboard Panels -->
+<div class="bg-surface-container-low p-space-md rounded-xl">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px] text-primary-container">dashboard_customize</span>
+                    Dashboard Layout Blocks (4 Panels Active)
+                  </span>
+</div>
+<div class="flex flex-wrap gap-2">
+<span class="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface font-numeric-data text-body-sm shadow-sm flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+                    BedTileGrid
+                  </span>
+<span class="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface font-numeric-data text-body-sm shadow-sm flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+                    DueNowClinicalSchedule
+                  </span>
+<span class="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface font-numeric-data text-body-sm shadow-sm flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+                    SBARHandoverWidget
+                  </span>
+<span class="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface font-numeric-data text-body-sm shadow-sm flex items-center gap-1.5">
+<span class="w-2 h-2 rounded-full bg-[#ea580c]"></span>
+                    OverdueAlertsBanner
+                  </span>
+</div>
+</div>
+<!-- 3. Allowed Tools Chips -->
+<div class="bg-surface-container-low p-space-md rounded-xl">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px] text-primary-container">handyman</span>
+                    Role-Permitted Tool Invocations
+                  </span>
+<span class="font-numeric-data text-[11px] text-secondary">Direct Attestation Allowed</span>
+</div>
+<div class="flex flex-wrap gap-2">
+<span class="px-3 py-1 rounded bg-[#eff6ff] text-[#1d4ed8] font-numeric-data text-[12px] font-semibold flex items-center gap-1">
+                    record_vitals
+                  </span>
+<span class="px-3 py-1 rounded bg-[#eff6ff] text-[#1d4ed8] font-numeric-data text-[12px] font-semibold flex items-center gap-1">
+                    administer_medication
+                  </span>
+<span class="px-3 py-1 rounded bg-[#eff6ff] text-[#1d4ed8] font-numeric-data text-[12px] font-semibold flex items-center gap-1">
+                    request_phlebotomy
+                  </span>
+<span class="px-3 py-1 rounded bg-[#eff6ff] text-[#1d4ed8] font-numeric-data text-[12px] font-semibold flex items-center gap-1">
+                    draft_sbar_note
+                  </span>
+<span class="px-3 py-1 rounded bg-[#eff6ff] text-[#1d4ed8] font-numeric-data text-[12px] font-semibold flex items-center gap-1">
+                    request_porter_transfer
+                  </span>
+</div>
+</div>
+<!-- 4. Permitted Autonomous Agents -->
+<div class="bg-surface-container-low p-space-md rounded-xl">
+<div class="flex items-center justify-between mb-space-sm">
+<span class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[18px] text-primary-container">support_agent</span>
+                    Permitted Autonomous Agents &amp; Authority Caps
+                  </span>
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+<div class="p-2.5 rounded-lg bg-surface-container-lowest flex items-center justify-between shadow-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary-container text-[18px]">smart_toy</span>
+<span class="font-headline-sm text-headline-sm">NurseCare AI</span>
+</div>
+<span class="px-2 py-0.5 rounded bg-[#eff6ff] text-[#1d4ed8] font-numeric-data text-[11px] font-semibold">T1 Auto</span>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-container-lowest flex items-center justify-between shadow-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary-container text-[18px]">emergency</span>
+<span class="font-headline-sm text-headline-sm">TriageSentry AI</span>
+</div>
+<span class="px-2 py-0.5 rounded bg-[#eff6ff] text-[#1d4ed8] font-numeric-data text-[11px] font-semibold">T1 Auto</span>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-container-lowest flex items-center justify-between shadow-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary-container text-[18px]">hub</span>
+<span class="font-headline-sm text-headline-sm">Liaison AI</span>
+</div>
+<span class="px-2 py-0.5 rounded bg-primary-fixed text-on-primary-fixed font-numeric-data text-[11px] font-semibold">Live Interlink</span>
+</div>
+<div class="p-2.5 rounded-lg bg-surface-container-lowest flex items-center justify-between shadow-sm">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[18px]">document_scanner</span>
+<span class="font-headline-sm text-headline-sm">DocuScan AI</span>
+</div>
+<span class="px-2 py-0.5 rounded bg-surface-container-highest text-secondary font-numeric-data text-[11px]">T0 Read Only</span>
+</div>
+</div>
+</div>
+</div>
+<!-- JSON View Panel (Hidden initially) -->
+<div class="hidden flex-col gap-space-sm" id="manifest-json-view">
+<div class="relative rounded-xl bg-inverse-surface p-space-md text-inverse-on-surface font-numeric-data text-[12px] leading-relaxed overflow-x-auto shadow-inner">
+<div class="flex items-center justify-between pb-2 border-b-0 text-slate-400">
+<span class="font-label-sm uppercase tracking-wider text-[11px]">manifest_ward_nurse.json (Read-Only)</span>
+<span class="text-[11px]">Schema v2.4-strict</span>
+</div>
+<pre class="mt-2 text-[#9cf2e8] overflow-x-auto"><code>{
+  "role_id": "ward_nurse",
+  "display_name": "Ward Nurse",
+  "tier_ceiling": "T1",
+  "can_override_ai": true,
+  "requires_dual_sign": [
+    "high_risk_med_iv"
+  ],
+  "manifest_version": "2.4.0",
+  "navigation": [
+    "/ward/dashboard",
+    "/ward/med-rounds",
+    "/ward/observations",
+    "/ward/handover",
+    "/ward/discharges",
+    "/tasks"
+  ],
+  "panels": [
+    "BedTileGrid",
+    "DueNowClinicalSchedule",
+    "SBARHandoverWidget",
+    "OverdueAlertsBanner"
+  ],
+  "tools": [
+    "record_vitals",
+    "administer_medication",
+    "request_phlebotomy",
+    "draft_sbar_note",
+    "request_porter_transfer"
+  ],
+  "agents": {
+    "agent_nursecare": { "max_tier": "T1", "allowed": true },
+    "agent_triagesentry": { "max_tier": "T1", "allowed": true },
+    "agent_liaison": { "max_tier": "T1", "allowed": true },
+    "agent_docuscan": { "max_tier": "T0", "allowed": true }
+  }
+}</code></pre>
+</div>
+</div>
+<!-- Manifest Attestation Footer -->
+<div class="p-space-md rounded-lg bg-surface-container flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary-container text-[20px]">shield</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Cryptographic Signature Valid</span>
+<span class="font-numeric-data text-[11px] text-secondary">SHA256: 8f42e...d991b • Signed via CMIO Keycard</span>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<button class="h-8 px-3 rounded bg-surface-container-lowest text-on-surface hover:bg-surface-container-high transition-colors font-label-md text-label-md flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[16px]">history</span>
+                  Version Diff
+                </button>
+<button class="h-8 px-3 rounded bg-primary-container text-on-primary hover:opacity-95 transition-opacity font-label-md text-label-md flex items-center gap-1 shadow-sm">
+<span class="material-symbols-outlined text-[16px]">edit_note</span>
+                  Propose Change
+                </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Quick Modal / Sidecar Context Inspector for Agent Policy Details -->
+<div class="hidden fixed inset-y-0 right-0 w-full sm:w-[460px] bg-surface-container-lowest shadow-2xl z-50 flex-col justify-between p-space-lg transition-transform duration-300" id="agent-policy-inspector">
+<div class="flex flex-col gap-space-md overflow-y-auto">
+<div class="flex items-center justify-between pb-space-sm">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-lg bg-surface-container-high flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[18px]">verified</span>
+</div>
+<div>
+<h3 class="font-headline-md text-headline-md text-on-surface" id="drawer-agent-name">BedMatch AI</h3>
+<span class="font-numeric-data text-[11px] text-secondary">Active Governance Configuration</span>
+</div>
+</div>
+<button class="p-1 rounded-full text-secondary hover:text-on-surface hover:bg-surface-container" onclick="closeAgentDrawer()">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-secondary uppercase tracking-wider">Tier Boundary</span>
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface" id="drawer-agent-tier">T1 Auto</span>
+<span class="px-2 py-0.5 rounded bg-primary-container text-on-primary font-label-sm text-[10px]">Interlock Guarded</span>
+</div>
+</div>
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-secondary uppercase tracking-wider">Attestation Constraints</span>
+<div class="p-space-sm rounded-lg bg-surface-container-lowest shadow-sm flex flex-col gap-2">
+<label class="flex items-center justify-between text-body-sm font-body-sm">
+<span>Require dual-attestation on bed isolation reassignment</span>
+<input checked="" class="accent-primary-container" type="checkbox"/>
+</label>
+<label class="flex items-center justify-between text-body-sm font-body-sm">
+<span>Log raw prompt vectors to institutional audit bucket</span>
+<input checked="" class="accent-primary-container" type="checkbox"/>
+</label>
+<label class="flex items-center justify-between text-body-sm font-body-sm">
+<span>Allow fallback to heuristic routing if inference &gt; 1200ms</span>
+<input checked="" class="accent-primary-container" type="checkbox"/>
+</label>
+</div>
+</div>
+<div class="flex flex-col gap-space-xs">
+<span class="font-label-sm text-label-sm text-secondary uppercase tracking-wider">Permitted Invocations</span>
+<div class="p-space-sm rounded-lg bg-surface-container-low flex flex-col gap-1.5 font-numeric-data text-[12px]">
+<div class="flex items-center justify-between py-1 border-b-0">
+<span class="text-on-surface">assign_inpatient_bed</span>
+<span class="text-primary-container">Active</span>
+</div>
+<div class="flex items-center justify-between py-1 border-b-0">
+<span class="text-on-surface">query_isolation_flags</span>
+<span class="text-primary-container">Active</span>
+</div>
+<div class="flex items-center justify-between py-1 border-b-0">
+<span class="text-on-surface">calculate_bed_transit_time</span>
+<span class="text-primary-container">Active</span>
+</div>
+</div>
+</div>
+</div>
+<div class="pt-space-md flex items-center justify-end gap-space-sm">
+<button class="h-8 px-space-md rounded bg-surface-container text-on-surface font-label-md text-label-md" onclick="closeAgentDrawer()">Close</button>
+<button class="h-8 px-space-md rounded bg-primary-container text-on-primary font-label-md text-label-md" onclick="closeAgentDrawer()">Save Constraints</button>
+</div>
+</div>
+</div>
+<!-- Interactive Logic for Tab Switching, Search Filters, and Role Inspections -->
+<script>
+    function switchTab(tabId) {
+      // Panels
+      document.querySelectorAll('.tab-panel').forEach(panel => {
+        panel.classList.add('hidden');
+        panel.classList.remove('flex');
+      });
+
+      const activePanel = document.getElementById('tab-content-' + tabId);
+      if (activePanel) {
+        activePanel.classList.remove('hidden');
+        activePanel.classList.add('flex');
+      }
+
+      // Buttons
+      const tabBtns = ['agents', 'tools', 'roles'];
+      tabBtns.forEach(key => {
+        const btn = document.getElementById('tab-btn-' + key);
+        if (key === tabId) {
+          btn.className = 'tab-button h-9 px-space-md rounded-lg font-headline-sm text-headline-sm flex items-center gap-2 transition-all bg-surface-container-lowest text-primary-container shadow-sm';
+        } else {
+          btn.className = 'tab-button h-9 px-space-md rounded-lg font-headline-sm text-headline-sm flex items-center gap-2 transition-all text-secondary hover:text-on-surface hover:bg-surface-container-high';
+        }
+      });
+    }
+
+    function toggleManifestView(viewType) {
+      const structuredView = document.getElementById('manifest-structured-view');
+      const jsonView = document.getElementById('manifest-json-view');
+      const btnStructured = document.getElementById('btn-view-structured');
+      const btnJson = document.getElementById('btn-view-json');
+
+      if (viewType === 'json') {
+        structuredView.classList.add('hidden');
+        jsonView.classList.remove('hidden');
+        jsonView.classList.add('flex');
+
+        btnJson.className = 'px-3 py-1 rounded-md font-label-md text-label-md bg-surface-container-lowest text-primary-container shadow-sm font-semibold transition-all';
+        btnStructured.className = 'px-3 py-1 rounded-md font-label-md text-label-md text-secondary hover:text-on-surface transition-all';
+      } else {
+        jsonView.classList.add('hidden');
+        jsonView.classList.remove('flex');
+        structuredView.classList.remove('hidden');
+
+        btnStructured.className = 'px-3 py-1 rounded-md font-label-md text-label-md bg-surface-container-lowest text-primary-container shadow-sm font-semibold transition-all';
+        btnJson.className = 'px-3 py-1 rounded-md font-label-md text-label-md text-secondary hover:text-on-surface transition-all';
+      }
+    }
+
+    function selectRole(roleKey) {
+      // Highlight card
+      document.querySelectorAll('.role-card').forEach(card => {
+        card.classList.remove('ring-2', 'ring-primary-container');
+      });
+      const targetCard = document.getElementById('role-card-' + roleKey);
+      if (targetCard) {
+        targetCard.classList.add('ring-2', 'ring-primary-container');
+      }
+
+      // Update Inspector Title
+      const titleElem = document.getElementById('manifest-title');
+      const roleTitles = {
+        'ward_nurse': 'Role: Ward Nurse (ward_nurse)',
+        'pharmacist': 'Role: Clinical Pharmacist (pharmacist)',
+        'ed_physician': 'Role: ED Physician (ed_physician)',
+        'ed_nurse': 'Role: ED Nurse (ed_nurse)',
+        'radiologist': 'Role: Radiologist (radiologist)',
+        'lab_tech': 'Role: Lab Technologist (lab_tech)',
+        'bed_manager': 'Role: Bed Placement Director (bed_manager)',
+        'reception': 'Role: Patient Intake & Reception (reception)'
+      };
+      if (titleElem && roleTitles[roleKey]) {
+        titleElem.textContent = roleTitles[roleKey];
+      }
+    }
+
+    function filterAgents() {
+      const search = (document.getElementById('agent-search-input').value || '').toLowerCase();
+      const deptFilter = document.getElementById('agent-dept-filter').value;
+      const tierFilter = document.getElementById('agent-tier-filter').value;
+
+      const rows = document.querySelectorAll('#agents-tbody tr');
+      let visible = 0;
+
+      rows.forEach(row => {
+        const name = (row.getAttribute('data-name') || '').toLowerCase();
+        const dept = row.getAttribute('data-dept') || '';
+        const tier = row.getAttribute('data-tier') || '';
+
+        const matchesSearch = !search || name.includes(search) || row.textContent.toLowerCase().includes(search);
+        const matchesDept = (deptFilter === 'All') || (dept === deptFilter);
+        const matchesTier = (tierFilter === 'All') || (tier === tierFilter);
+
+        if (matchesSearch && matchesDept && matchesTier) {
+          row.style.display = '';
+          visible++;
+        } else {
+          row.style.display = 'none';
+        }
+      });
+
+      document.getElementById('visible-agent-count').textContent = visible;
+    }
+
+    function filterTools() {
+      const search = (document.getElementById('tool-search-input').value || '').toLowerCase();
+      const rows = document.querySelectorAll('#tools-tbody tr');
+      rows.forEach(row => {
+        const text = row.textContent.toLowerCase();
+        row.style.display = (!search || text.includes(search)) ? '' : 'none';
+      });
+    }
+
+    function openAgentDrawer(name, tier, toolCount) {
+      document.getElementById('drawer-agent-name').textContent = name;
+      document.getElementById('drawer-agent-tier').textContent = tier;
+      const drawer = document.getElementById('agent-policy-inspector');
+      drawer.classList.remove('hidden');
+      drawer.classList.add('flex');
+    }
+
+    function closeAgentDrawer() {
+      const drawer = document.getElementById('agent-policy-inspector');
+      drawer.classList.add('hidden');
+      drawer.classList.remove('flex');
+    }
+  </script>
+</div></main></div></body></html>

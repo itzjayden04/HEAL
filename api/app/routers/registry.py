@@ -3,9 +3,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.autonomy import AutonomyViolation, run_tool
+from app import audit
 from app.db import get_db
 from app.models import Agent, RoleManifest, Tool
-from app.schemas import AgentOut, ManifestOut, ManifestSummary, RunToolIn, ToolOut
+from app.schemas import AgentOut, AgentPatch, ManifestOut, ManifestSummary, RunToolIn, ToolOut
 
 router = APIRouter(tags=["registry"])
 
@@ -26,6 +27,19 @@ def get_manifest(role: str, db: Session = Depends(get_db)):
 @router.get("/agents", response_model=list[AgentOut])
 def list_agents(db: Session = Depends(get_db)):
     return db.scalars(select(Agent).order_by(Agent.department, Agent.name)).all()
+
+
+@router.patch("/agents/{agent_name}", response_model=AgentOut)
+def set_agent_enabled(agent_name: str, body: AgentPatch, db: Session = Depends(get_db)):
+    """Admin kill switch. A disabled agent cannot run any tool."""
+    agent = db.scalar(select(Agent).where(Agent.name == agent_name))
+    if agent is None:
+        raise HTTPException(404, f"No agent '{agent_name}'")
+    agent.enabled = body.enabled
+    audit.record(db, actor=body.changed_by, actor_type="human", role="admin",
+                 action="agent.enabled" if body.enabled else "agent.disabled", entity="agent", entity_id=agent.id)
+    db.commit()
+    return agent
 
 
 @router.get("/tools", response_model=list[ToolOut])
