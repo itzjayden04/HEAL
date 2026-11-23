@@ -122,7 +122,7 @@ function TriageDetail({ e }: { e: Encounter }) {
         </dl>
       </Card>
 
-      <div className="grid gap-5 2xl:grid-cols-[1fr_400px]">
+      <div className="grid gap-5 min-[1800px]:grid-cols-[1fr_400px]">
         <Card
           title="Vitals"
           icon="monitor_heart"
