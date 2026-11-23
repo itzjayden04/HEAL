@@ -175,6 +175,31 @@ def _decide(approval_id: int, body: DecisionIn, decision: str, db: Session) -> A
     if decision == "approved" and a.action == "triage_level" and a.encounter_id:
         enc = db.get(Encounter, a.encounter_id)
         enc.triage_level = a.payload["level"]
+    if decision == "approved" and a.payload.get("kit") and a.payload.get("text"):
+        # A department suggestion, once approved, files as a signed document in the visit's folder.
+        from app.models import ClinicalNote
+
+        db.add(ClinicalNote(encounter_id=a.encounter_id, department=a.tool.split(".")[0], kind=a.tool.split(".", 1)[1],
+                            title=a.payload.get("title") or a.action, body=a.payload["text"], drafted_by_agent=a.requested_by_agent,
+                            status="signed", signed_by=body.decided_by, signed_at=datetime.now(timezone.utc)))
+    if decision == "approved" and a.action == "report_draft":
+        # Approving the draft IS the radiologist signing it: the signature is the human's, the words were drafted.
+        order = db.get(Approval, a.payload["imaging_approval_id"])
+        if order is None or order.payload.get("report"):
+            raise HTTPException(409, "That study is already reported")
+        order.payload = {**order.payload, "report": {"findings": a.payload["findings"], "impression": a.payload["impression"],
+                         "signed_by": body.decided_by, "signed_at": datetime.now(timezone.utc).isoformat(), "draft_id": a.id}}
+    if decision == "approved" and a.action == "bed_assignment" and a.encounter_id:
+        bed = db.get(Bed, a.payload["bed_id"])
+        if bed is None or bed.status != "free":
+            raise HTTPException(409, "That bed is no longer free. Ask the Ward Agent for another.")
+        enc = db.get(Encounter, a.encounter_id)
+        if enc.bed_id:
+            old = db.get(Bed, enc.bed_id)
+            if old:
+                old.status, old.patient_id = "cleaning", None
+        bed.status, bed.patient_id = "occupied", enc.patient_id
+        enc.bed_id, enc.department, enc.encounter_type, enc.status = bed.id, "ward", "inpatient", "admitted"
     if decision == "approved" and a.action == "medication_order":
         # The human's approval is what creates the follow-up work, not the agent.
         p = a.payload
@@ -230,3 +255,50 @@ def sign_report(approval_id: int, body: ReportIn, db: Session = Depends(get_db))
 @router.get("/audit", response_model=list[AuditOut])
 def list_audit(limit: int = Query(100, le=500), db: Session = Depends(get_db)):
     return db.scalars(select(AuditLog).order_by(AuditLog.ts.desc(), AuditLog.id.desc()).limit(limit)).all()
+
+
+# ---------------------------------------------------------------- notes (drafted by agents, signed by people)
+@router.get("/encounters/{encounter_id}/notes")
+def list_notes(encounter_id: int, db: Session = Depends(get_db)):
+    from app.models import ClinicalNote
+
+    rows = db.scalars(select(ClinicalNote).where(ClinicalNote.encounter_id == encounter_id).order_by(ClinicalNote.created_at.desc()))
+    return [_note_out(n) for n in rows]
+
+
+@router.get("/notes")
+def my_notes(status: str | None = None, db: Session = Depends(get_db)):
+    """Documents your agent drafted for you, newest first. status=draft gives what still needs your signature."""
+    from app.models import ClinicalNote
+
+    who, _ = actor()
+    stmt = select(ClinicalNote).where(ClinicalNote.requested_by == who).order_by(ClinicalNote.created_at.desc()).limit(100)
+    if status:
+        stmt = stmt.where(ClinicalNote.status == status)
+    return [_note_out(n) for n in db.scalars(stmt)]
+
+
+def _note_out(n) -> dict:
+    return {"id": n.id, "encounter_id": n.encounter_id, "kind": n.kind, "title": n.title, "body": n.body,
+            "department": n.department, "drafted_by_agent": n.drafted_by_agent, "requested_by": n.requested_by, "status": n.status,
+            "signed_by": n.signed_by, "signed_at": n.signed_at, "created_at": n.created_at}
+
+
+@router.post("/notes/{note_id}/sign")
+def sign_note(note_id: int, body: dict | None = None, db: Session = Depends(get_db)):
+    """A person reads the draft, edits it if needed, and signs. After that it cannot change."""
+    from app.models import ClinicalNote
+
+    n = db.get(ClinicalNote, note_id)
+    if n is None:
+        raise HTTPException(404, "Note not found")
+    if n.status == "signed":
+        raise HTTPException(409, "Already signed")
+    who, role = actor()
+    if body and isinstance(body.get("body"), str) and body["body"].strip():
+        n.body = body["body"].strip()
+    n.status, n.signed_by, n.signed_at = "signed", who, datetime.now(timezone.utc)
+    audit.record(db, actor=who, actor_type="human", role=role, action="note.signed", entity="note", entity_id=n.id,
+                 tier=Tier.T1.value, details={"kind": n.kind})
+    db.commit()
+    return _note_out(n)

@@ -12,10 +12,10 @@ export interface Manifest extends ManifestSummary {
     tools: string[];
     max_tier: Tier;
     can_approve: string[];
-    stub?: boolean;
     summary?: string;
-    planned_agents?: [string, string, Tier][];
-    planned_tools?: [string, Tier][];
+    group?: string;
+    icon?: string;
+    department_label?: string;
   };
 }
 
@@ -39,6 +39,8 @@ export interface Bed { id: number; ward: string; label: string; bed_type: string
 export interface Task {
   id: number; encounter_id: number | null; title: string; department: string;
   assigned_role: string | null; assigned_agent: string | null; status: string; tier: Tier; depends_on: number[];
+  payload?: { details?: string; priority?: "routine" | "urgent" | "stat"; requested_by?: string; from_tool?: string };
+  created_at?: string;
 }
 
 export interface Approval {
@@ -66,6 +68,37 @@ export interface Drug {
 
 export interface StaffUser {
   id: number; username: string; display_name: string; title: string | null; role: string; active: boolean; last_login_at: string | null;
+  /** Every work type this person may sign in as (their main role first). */
+  work_types: string[];
+}
+
+/** One work type a person can sign in as, with what the chooser needs to show it. */
+export interface WorkTypeOption {
+  role: string; display_name: string; department: string; summary: string | null; group: string | null; icon: string; color: string;
+}
+
+/** The signed-in person, and the work type chosen for this session. */
+export interface Me extends Omit<StaffUser, "work_types"> {
+  work_type: string | null;
+  work_types: WorkTypeOption[];
+}
+
+export interface ToolParam { name: string; type: string; required: boolean; default: unknown }
+
+export interface AgentTool {
+  name: string; display_name: string; description: string; tier: Tier; approver_role: string | null;
+  built: boolean; params: ToolParam[]; doc: string; uses: number; last_used: string | null;
+}
+
+export interface MyAgent {
+  name: string; for: string; work_type: string; work_type_label: string; summary: string | null;
+  team: { name: string; display_name: string; department: string; description: string; max_tier: Tier; enabled: boolean; tools: AgentTool[] }[];
+  recent: { id: number; tool: string; agent: string; tier: Tier; ts: string; args: Record<string, unknown> }[];
+}
+
+export interface Note {
+  id: number; encounter_id: number | null; department?: string | null; kind: string; title: string; body: string; drafted_by_agent: string | null;
+  requested_by: string | null; status: "draft" | "signed"; signed_by: string | null; signed_at: string | null; created_at: string;
 }
 
 export interface Leaf {

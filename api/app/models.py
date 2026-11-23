@@ -257,7 +257,9 @@ class User(TimestampMixin, Base):
     username: Mapped[str] = mapped_column(String(64), unique=True, index=True)
     display_name: Mapped[str] = mapped_column(String(120))
     title: Mapped[str | None] = mapped_column(String(120))
-    role: Mapped[str] = mapped_column(String(32))
+    role: Mapped[str] = mapped_column(String(32))  # primary work type
+    # Every work type this person may sign in as (a doctor can cover ED and a ward). Always includes `role`.
+    work_types: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
     password_hash: Mapped[str] = mapped_column(String(256))
     active: Mapped[bool] = mapped_column(default=True)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -268,5 +270,25 @@ class AuthSession(Base):
 
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    role: Mapped[str | None] = mapped_column(String(32))  # the work type chosen at sign-in
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class ClinicalNote(TimestampMixin, Base):
+    """A document an agent drafted: a note in a visit's folder, or team paperwork with no patient
+    (incident report, work order, cycle record). Agents draft (T1); a human signs. Signed means final."""
+
+    __tablename__ = "clinical_notes"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    encounter_id: Mapped[int | None] = mapped_column(ForeignKey("encounters.id"), index=True)
+    department: Mapped[str | None] = mapped_column(String(32), index=True)
+    kind: Mapped[str] = mapped_column(String(48))  # the tool that drafted it, e.g. ward_round / incident_report
+    title: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text)
+    drafted_by_agent: Mapped[str | None] = mapped_column(String(64))
+    requested_by: Mapped[str | None] = mapped_column(String(120))
+    status: Mapped[str] = mapped_column(String(16), default="draft")  # draft / signed
+    signed_by: Mapped[str | None] = mapped_column(String(120))
+    signed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

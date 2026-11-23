@@ -6,6 +6,7 @@ import { api, post } from "@/lib/api";
 import { ago, titleCase } from "@/lib/format";
 import { DEPARTMENT_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
+import { clamp, startDrag } from "@/lib/layout";
 import { useApi } from "@/lib/useApi";
 import type { AuditEntry, ChatMessage, ChatThread, Leaf } from "@/lib/types";
 import { cx, Dot, Icon, Segmented, TierBadge } from "../ui";
@@ -99,7 +100,7 @@ function Bubble({ m }: { m: ChatMessage }) {
   );
 }
 
-function Chat() {
+export function Chat() {
   const { role, reload } = useHeal();
   const { thread, setThread, error, setError, start } = useLiaisonThread();
   const [text, setText] = useState("");
@@ -166,7 +167,7 @@ function Chat() {
   );
 }
 
-function Activity() {
+export function Activity() {
   const { tasks, encounters, patient, approvals, go } = useHeal();
   const { data: audit } = useApi<AuditEntry[]>(`/api/audit?limit=30&t=${approvals.length}-${tasks.length}`);
   const title = (id: number) => tasks.find((t) => t.id === id)?.title ?? `Task ${id}`;
@@ -220,12 +221,15 @@ function Activity() {
   );
 }
 
-export function LiaisonDrawer() {
-  const { liaisonOpen, setLiaisonOpen } = useHeal();
+export function LiaisonDrawer({ side = "right" }: { side?: "left" | "right" }) {
+  const { layout, setLayout, toggleLiaison } = useHeal();
   const [tab, setTab] = useState<"chat" | "activity">("chat");
-  if (!liaisonOpen) return null;
+  const width = layout.liaisonWidth;
   return (
-    <aside className="hidden w-[380px] shrink-0 flex-col border-l border-line/70 bg-canvas lg:flex">
+    <aside style={{ width }} className={cx("relative hidden shrink-0 flex-col border-line/70 bg-canvas lg:flex", side === "right" ? "border-l" : "border-r")}>
+      <div role="separator" aria-orientation="vertical" aria-label="Resize Liaison"
+        onPointerDown={(e) => startDrag(e, "x", width, side === "right", (w) => setLayout({ liaisonWidth: clamp(w, 300, 640) }))}
+        className={cx("absolute inset-y-0 z-10 w-1.5 cursor-col-resize hover:bg-primary/30", side === "right" ? "-left-[3px]" : "-right-[3px]")} />
       <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-line/70 px-3">
         <div className="flex items-center gap-2.5">
           <span className="grid h-8 w-8 place-items-center rounded-[9px] text-white" style={{ background: "linear-gradient(150deg, var(--c-mint), var(--c-primary))" }}><Icon name="hub" size={18} fill /></span>
@@ -236,8 +240,8 @@ export function LiaisonDrawer() {
         </div>
         <div className="flex items-center gap-1">
           <Segmented value={tab} onChange={setTab} options={[{ id: "chat", label: "Chat" }, { id: "activity", label: "Activity" }]} />
-          <button aria-label="Close Liaison" onClick={() => setLiaisonOpen(false)} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-well hover:text-ink">
-            <Icon name="right_panel_close" size={18} />
+          <button aria-label="Close Liaison" onClick={toggleLiaison} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-well hover:text-ink">
+            <Icon name={side === "right" ? "right_panel_close" : "left_panel_close"} size={18} />
           </button>
         </div>
       </div>

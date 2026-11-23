@@ -3,53 +3,53 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Header, Logo } from "@/components/shell/Header";
 import { LiaisonDrawer } from "@/components/shell/LiaisonDrawer";
+import { BottomPanel } from "@/components/shell/Panel";
 import { MobileNav, Sidebar } from "@/components/shell/Sidebar";
 import { Button, IconTile, Skeleton } from "@/components/ui";
 import { Views } from "@/components/views";
-import { api, TOKEN_KEY, VIEW_AS_KEY } from "@/lib/api";
+import { api, TOKEN_KEY } from "@/lib/api";
 import { HealProvider, useHeal } from "@/lib/store";
-import type { StaffUser } from "@/lib/types";
+import type { Me } from "@/lib/types";
 
 export default function Page() {
   const router = useRouter();
-  const [user, setUser] = useState<StaffUser | null>(null);
-  const [viewAs, setViewAs] = useState<string | null>(null);
+  const [user, setUser] = useState<Me | null>(null);
 
   useEffect(() => {
     let token: string | null = null;
-    try { token = localStorage.getItem(TOKEN_KEY); setViewAs(localStorage.getItem(VIEW_AS_KEY)); } catch {}
+    try { token = localStorage.getItem(TOKEN_KEY); } catch {}
     if (!token) { router.replace("/login"); return; }
-    api<StaffUser>("/api/auth/me").then(setUser).catch(() => router.replace("/login"));
+    api<Me>("/api/auth/me").then((me) => (me.work_type ? setUser(me) : router.replace("/login"))).catch(() => router.replace("/login"));
   }, [router]);
 
-  const onViewAs = (r: string | null) => {
-    try { if (r) localStorage.setItem(VIEW_AS_KEY, r); else localStorage.removeItem(VIEW_AS_KEY); } catch {}
-    setViewAs(r);
-    window.location.hash = "";
-  };
-
-  if (!user) return <div className="grid h-dvh place-items-center"><span className="animate-shimmer"><Logo /></span></div>;
-  const role = user.role === "admin" ? viewAs || "admin" : user.role;
+  if (!user?.work_type) return <div className="grid h-dvh place-items-center"><span className="animate-shimmer"><Logo /></span></div>;
   return (
-    <HealProvider key={role} user={user} role={role} onViewAs={onViewAs}>
+    <HealProvider key={user.work_type} user={user} role={user.work_type}>
       <Shell />
     </HealProvider>
   );
 }
 
 function Shell() {
-  const { status } = useHeal();
+  const { status, layout, setLayout } = useHeal();
+  const nav = layout.nav && <Sidebar side={layout.navSide} />;
+  const liaison = layout.liaison && layout.liaisonDock !== "bottom" && <LiaisonDrawer side={layout.liaisonDock as "left" | "right"} />;
   return (
     <div className="flex h-dvh flex-col">
       <Header />
       <div className="flex min-h-0 flex-1">
-        <Sidebar />
-        <main id="main" className="min-w-0 flex-1 overflow-y-auto scrollbar-thin">
-          <div className="mx-auto max-w-[1440px] px-4 pt-5 pb-24 md:px-8 md:pt-7">
-            {status === "loading" ? <Loading /> : status === "error" ? <Offline /> : <Views />}
-          </div>
-        </main>
-        <LiaisonDrawer />
+        {layout.navSide === "left" && nav}
+        {layout.liaisonDock === "left" && liaison}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <main id="main" className="min-h-0 min-w-0 flex-1 overflow-y-auto scrollbar-thin">
+            <div className="mx-auto max-w-[1440px] px-4 pt-5 pb-24 md:px-8 md:pt-7">
+              {status === "loading" ? <Loading /> : status === "error" ? <Offline /> : <Views />}
+            </div>
+          </main>
+          {layout.panel && <BottomPanel height={layout.panelHeight} onResize={(h) => setLayout({ panelHeight: h })} />}
+        </div>
+        {layout.liaisonDock === "right" && liaison}
+        {layout.navSide === "right" && nav}
       </div>
       <MobileNav />
     </div>

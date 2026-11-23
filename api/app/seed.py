@@ -14,6 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import func, select
 
+from app import hospital
 from app.db import Base, SessionLocal, engine, init_db
 from app.models import (
     Agent,
@@ -22,9 +23,7 @@ from app.models import (
     Encounter,
     FormularyDrug,
     Patient,
-    RoleManifest,
     Task,
-    Tool,
 )
 
 RNG = random.Random(42)  # deterministic seed so every teammate gets the same data
@@ -102,140 +101,7 @@ WARDS = [
     ("Isolation", "isolation", 4, "ISO"),
 ]
 
-# ---------------------------------------------------------------- tools
-# name, display, department, description, tier, approver_role
-TOOLS = [
-    ("patients.lookup", "Patient lookup", "shared", "Find a patient and read their record.", "T0", None),
-    ("beds.free", "Free beds", "shared", "List free beds, optionally by ward.", "T0", None),
-    ("tasks.create", "Create task", "shared", "Create a paperwork or workflow task with dependencies.", "T1", None),
-    ("reception.register", "Register patient", "reception", "Draft and save a registration from a form or referral.", "T1", None),
-    ("reception.queue", "Arrival queue", "reception", "Place a patient into the ED waiting queue.", "T1", None),
-    ("ed.triage_note", "Triage note", "ed", "Draft the triage note from vitals.", "T1", None),
-    ("ed.suggest_triage", "Suggest triage level", "ed", "Suggest a triage level from vitals using a fixed score.", "T2", "ed_nurse"),
-    ("ed.scribe", "Clinical scribe", "ed", "Draft HPI and assessment notes.", "T1", None),
-    ("imaging.suggest_order", "Suggest imaging", "radiology", "Suggest an imaging study for a doctor to order.", "T2", "ed_physician"),
-    ("radiology.draft_report", "Draft report", "radiology", "Draft a structured imaging report for sign-off.", "T2", "radiologist"),
-    ("pharmacy.suggest_dose", "Suggest dose", "pharmacy", "Deterministic dose from the formulary, with an AI-written rationale.", "T2", "ed_physician"),
-    ("pharmacy.verify_queue", "Verification queue", "pharmacy", "Read orders waiting for pharmacist verification.", "T0", None),
-    ("ward.handover", "Handover note", "ward", "Draft an SBAR handover note.", "T1", None),
-    ("ward.suggest_bed", "Suggest bed", "ward", "Suggest a bed assignment for an admitted patient.", "T2", "ward_nurse"),
-    ("discharge.summary", "Discharge summary", "ward", "Draft the discharge summary.", "T1", None),
-    ("liaison.route", "Route hand-off", "liaison", "Send a hand-off between departments and track dependencies.", "T1", None),
-]
-
-# ---------------------------------------------------------------- agents
-# name, display, department, description, max_tier, tools
-AGENTS = [
-    ("liaison", "Liaison", "liaison", "Coordinates hand-offs between departments and tracks task dependencies.", "T1",
-     ["patients.lookup", "beds.free", "tasks.create", "liaison.route"]),
-    ("reception_agent", "Registration Agent", "reception", "Drafts registrations and manages the arrival queue.", "T1",
-     ["patients.lookup", "reception.register", "reception.queue", "tasks.create"]),
-    ("triage_agent", "Triage Agent", "ed", "Drafts triage notes and suggests a triage level.", "T2",
-     ["patients.lookup", "ed.triage_note", "ed.suggest_triage"]),
-    ("ed_scribe", "ED Scribe Agent", "ed", "Drafts clinical notes and suggests imaging.", "T2",
-     ["patients.lookup", "ed.scribe", "imaging.suggest_order", "tasks.create"]),
-    ("radiology_agent", "Radiology Agent", "radiology", "Protocols studies and drafts reports for sign-off.", "T2",
-     ["patients.lookup", "radiology.draft_report"]),
-    ("pharmacy_agent", "Pharmacy Agent", "pharmacy", "Calculates doses from the formulary and explains them.", "T2",
-     ["patients.lookup", "pharmacy.suggest_dose", "pharmacy.verify_queue"]),
-    ("ward_agent", "Ward Agent", "ward", "Drafts handovers and discharge summaries, suggests beds.", "T2",
-     ["patients.lookup", "beds.free", "ward.handover", "ward.suggest_bed", "discharge.summary", "tasks.create"]),
-]
-
-
-# ---------------------------------------------------------------- role manifests
-def nav(*items):
-    return [{"id": i, "label": label, "icon": icon} for i, label, icon in items]
-
-
-SHARED_NAV = [("approvals", "Approvals", "check-circle"), ("tasks", "Task inbox", "inbox"),
-              ("beds", "Bed board", "bed"), ("audit", "Audit log", "scroll")]
-
-ROLE_MANIFESTS = [
-    ("reception", "Reception", "reception", "sky", {
-        "nav": nav(("front-desk", "Front desk", "clipboard"), ("arrivals", "Arrivals", "users"), *SHARED_NAV[1:3]),
-        "home_panels": ["register_patient", "arrivals", "bed_summary"],
-        "agents": ["reception_agent", "liaison"],
-        "tools": ["patients.lookup", "reception.register", "reception.queue", "beds.free"],
-        "max_tier": "T1",
-        "can_approve": [],
-    }),
-    ("ed_nurse", "ED Nurse", "ed", "orange", {
-        "nav": nav(("triage", "Triage queue", "activity"), ("ed-board", "ED board", "layout-grid"), *SHARED_NAV),
-        "home_panels": ["triage_queue", "ed_board", "approvals"],
-        "agents": ["triage_agent", "liaison"],
-        "tools": ["patients.lookup", "ed.triage_note", "ed.suggest_triage"],
-        "max_tier": "T2",
-        "can_approve": ["ed.suggest_triage"],
-    }),
-    ("ed_physician", "ED Physician", "ed", "rose", {
-        "nav": nav(("my-patients", "My patients", "stethoscope"), ("ed-board", "ED board", "layout-grid"), *SHARED_NAV),
-        "home_panels": ["my_patients", "approvals", "ed_board"],
-        "agents": ["ed_scribe", "pharmacy_agent", "liaison"],
-        "tools": ["patients.lookup", "ed.scribe", "imaging.suggest_order", "pharmacy.suggest_dose"],
-        "max_tier": "T2",
-        "can_approve": ["imaging.suggest_order", "pharmacy.suggest_dose"],
-    }),
-    ("radiologist", "Radiologist", "radiology", "violet", {
-        "nav": nav(("worklist", "Worklist", "scan"), ("reports", "Reports", "file-text"), *SHARED_NAV[:2], SHARED_NAV[3]),
-        "home_panels": ["imaging_worklist", "approvals"],
-        "agents": ["radiology_agent", "liaison"],
-        "tools": ["patients.lookup", "radiology.draft_report"],
-        "max_tier": "T2",
-        "can_approve": ["radiology.draft_report"],
-    }),
-    ("pharmacist", "Pharmacist", "pharmacy", "emerald", {
-        "nav": nav(("verify", "Verification", "pill"), ("formulary", "Formulary", "book-open"), *SHARED_NAV[:2], SHARED_NAV[3]),
-        "home_panels": ["verification_queue", "formulary", "approvals"],
-        "agents": ["pharmacy_agent", "liaison"],
-        "tools": ["patients.lookup", "pharmacy.suggest_dose", "pharmacy.verify_queue"],
-        "max_tier": "T2",
-        "can_approve": [],
-    }),
-    ("ward_nurse", "Ward Nurse", "ward", "teal", {
-        "nav": nav(("ward", "My ward", "bed-double"), ("handover", "Handover", "repeat"),
-                   ("discharges", "Discharges", "log-out"), *SHARED_NAV),
-        "home_panels": ["ward_beds", "tasks", "approvals"],
-        "agents": ["ward_agent", "liaison"],
-        "tools": ["patients.lookup", "beds.free", "ward.handover", "ward.suggest_bed", "discharge.summary"],
-        "max_tier": "T2",
-        "can_approve": ["ward.suggest_bed"],
-    }),
-    ("admin", "Administrator", "admin", "slate", {
-        "nav": nav(("governance", "Agent governance", "shield"), *SHARED_NAV[1:]),
-        "home_panels": ["governance"],
-        "agents": ["liaison"],
-        "tools": [],
-        "max_tier": "T0",
-        "can_approve": [],
-    }),
-    # MVP stubs: configured from the manifest alone, no bespoke screens yet.
-    ("lab_tech", "Lab Technician", "lab", "indigo", {
-        "stub": True,
-        "summary": "Specimen worklist, analyser results and critical value alerts.",
-        "nav": nav(("stub", "Worklist", "science"), *SHARED_NAV[1:2]),
-        "home_panels": ["stub"],
-        "agents": ["liaison"],
-        "planned_agents": [("Lab Agent", "Delta checks and critical value flags", "T1"),
-                           ("Result Agent", "Drafts result comments for sign-off", "T2")],
-        "planned_tools": [("lab.delta_check", "T1"), ("lab.flag_critical", "T1"), ("lab.draft_comment", "T2")],
-        "max_tier": "T1",
-        "can_approve": [],
-    }),
-    ("surgeon", "Surgery", "surgery", "amber", {
-        "stub": True,
-        "summary": "Theatre schedule, pre-op checks and recovery hand-offs.",
-        "nav": nav(("stub", "OR schedule", "content_cut"), *SHARED_NAV[1:2]),
-        "home_panels": ["stub"],
-        "agents": ["liaison"],
-        "planned_agents": [("Theatre Agent", "Builds the theatre list and turnover estimates", "T1"),
-                           ("Pre-op Agent", "Checks consent, fasting and bloods", "T1"),
-                           ("Anaesthesia Agent", "Suggests anaesthetic plans for sign-off", "T2")],
-        "planned_tools": [("or.schedule", "T1"), ("preop.checklist", "T1"), ("anaesthesia.suggest_plan", "T2")],
-        "max_tier": "T2",
-        "can_approve": [],
-    }),
-]
+# Tools, agents and work types live in app/hospital.py and are synced on every start.
 
 
 WARD_REASONS = [
@@ -287,13 +153,8 @@ def seed(db) -> None:
             beds.append(Bed(ward=ward, label=f"{prefix}-{n:02d}", bed_type=btype, status="free"))
     db.add_all(beds)
 
-    db.add_all(Tool(name=n, display_name=d, department=dep, description=desc, tier=t, approver_role=ar)
-               for n, d, dep, desc, t, ar in TOOLS)
-    db.add_all(Agent(name=n, display_name=d, department=dep, description=desc, max_tier=t, tools=tl)
-               for n, d, dep, desc, t, tl in AGENTS)
-    db.add_all(RoleManifest(role=r, display_name=d, department=dep, color=c, manifest=m)
-               for r, d, dep, c, m in ROLE_MANIFESTS)
     db.flush()
+    hospital.sync(db)
 
     # 9 patients in ED (some in cubicles, some waiting), 7 on the wards, 4 not in hospital.
     ed_beds = [b for b in beds if b.ward in ("ED Cubicles", "ED Resus")]

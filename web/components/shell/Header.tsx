@@ -9,7 +9,7 @@ import { ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { applyTheme, readTheme, type ThemePref } from "@/lib/theme";
 import { useApi } from "@/lib/useApi";
-import type { AuditEntry, ManifestSummary } from "@/lib/types";
+import type { AuditEntry } from "@/lib/types";
 import { Menu, MenuItem, MenuSection, Sheet, useClickAway } from "../overlay";
 import { Avatar, Button, cx, ErrorNote, Field, Icon, inputCls, Kbd, Ring } from "../ui";
 import { buildNotes, type Note } from "./notifications";
@@ -216,7 +216,6 @@ function AccountMenu() {
   const [theme, setTheme] = useState<ThemePref>("system");
   const [pw, setPw] = useState(false);
   const isAdmin = h.user.role === "admin";
-  const { data: roles } = useApi<ManifestSummary[]>(isAdmin ? "/api/manifests" : null);
   useEffect(() => setTheme(readTheme()), []);
   useEffect(() => {
     if (theme !== "system") return;
@@ -256,12 +255,12 @@ function AccountMenu() {
             ))}
           </div>
         </MenuSection>
-        {isAdmin && (
-          <MenuSection title="View workspace as">
-            <div className="max-h-56 overflow-y-auto scrollbar-thin">
-              <MenuItem icon="admin_panel_settings" label="Administrator" checked={h.role === "admin"} onClick={() => h.viewAs(null)} />
-              {roles?.filter((r) => r.role !== "admin").map((r) => (
-                <MenuItem key={r.role} icon="switch_account" label={r.display_name} checked={h.role === r.role} onClick={() => h.viewAs(r.role)} />
+        {h.user.work_types.length > 1 && (
+          <MenuSection title="Work type">
+            <div className="max-h-64 overflow-y-auto scrollbar-thin">
+              {h.user.work_types.map((w) => (
+                <MenuItem key={w.role} icon={w.icon} label={w.display_name} checked={h.role === w.role}
+                  onClick={() => { if (w.role !== h.role) h.switchWorkType(w.role); }} />
               ))}
             </div>
           </MenuSection>
@@ -301,8 +300,65 @@ function PasswordSheet({ open, onClose }: { open: boolean; onClose: () => void }
   );
 }
 
+// ---------------------------------------------------------------- layout controls (VS Code style)
+function LayoutControls() {
+  const { layout, setLayout, resetLayout, liaisonOpen, toggleLiaison } = useHeal();
+  const mod = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
+  const btn = (active: boolean) => cx("press grid h-8 w-8 place-items-center rounded-lg transition-colors",
+    active ? "bg-primary/12 text-primary" : "text-muted hover:bg-well hover:text-ink");
+  const navIcon = layout.navSide === "left" ? "left_panel_open" : "right_panel_open";
+  const liaisonIcon = layout.liaisonDock === "bottom" ? "bottom_panel_open" : layout.liaisonDock === "left" ? "left_panel_open" : "right_panel_open";
+  return (
+    <div className="hidden items-center gap-0.5 rounded-xl bg-well/70 p-0.5 md:flex">
+      <button aria-label="Show or hide navigation" title={`Navigation (${mod}B)`} onClick={() => setLayout({ nav: !layout.nav })} className={btn(layout.nav)}>
+        <Icon name={navIcon} size={18} fill={layout.nav} />
+      </button>
+      <button aria-label="Show or hide the bottom panel" title={`Panel (${mod}J)`} onClick={() => setLayout({ panel: !layout.panel })} className={btn(layout.panel)}>
+        <Icon name="bottom_panel_open" size={18} fill={layout.panel} />
+      </button>
+      <button aria-label="Show or hide Liaison" title={`Liaison (${mod}${mod === "⌘" ? "⌥" : "Alt+"}B)`} onClick={toggleLiaison} className={cx(btn(liaisonOpen), "hidden lg:grid")}>
+        <Icon name={liaisonIcon} size={18} fill={liaisonOpen} />
+      </button>
+      <Menu label="Customize layout" width={280} trigger={(open) => (
+        <span className={btn(open)}><Icon name="dashboard_customize" size={18} /></span>
+      )}>
+        <MenuSection title="Navigation">
+          <div className="mx-1.5 mb-1 grid grid-cols-2 gap-1 rounded-[11px] bg-well p-1">
+            {(["left", "right"] as const).map((sd) => (
+              <button key={sd} onClick={() => setLayout({ navSide: sd, nav: true })} className={cx("press flex h-10 items-center justify-center gap-1.5 rounded-[8px] text-[12px] font-semibold",
+                layout.navSide === sd ? "bg-seg text-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-muted hover:text-ink")}>
+                <Icon name={sd === "left" ? "dock_to_right" : "dock_to_left"} size={17} />{sd === "left" ? "Left" : "Right"}
+              </button>
+            ))}
+          </div>
+        </MenuSection>
+        <MenuSection title="Liaison">
+          <div className="mx-1.5 mb-1 grid grid-cols-3 gap-1 rounded-[11px] bg-well p-1">
+            {(["left", "bottom", "right"] as const).map((d) => (
+              <button key={d} onClick={() => setLayout(d === "bottom" ? { liaisonDock: d, panel: true, panelTab: "liaison", liaison: true } : { liaisonDock: d, liaison: true, ...(layout.panelTab === "liaison" ? { panelTab: "jobs" } : {}) })}
+                className={cx("press flex h-12 flex-col items-center justify-center gap-0.5 rounded-[8px] text-[11px] font-semibold",
+                  layout.liaisonDock === d ? "bg-seg text-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-muted hover:text-ink")}>
+                <Icon name={d === "left" ? "left_panel_open" : d === "right" ? "right_panel_open" : "bottom_panel_open"} size={18} />
+                {d[0].toUpperCase() + d.slice(1)}
+              </button>
+            ))}
+          </div>
+        </MenuSection>
+        <MenuSection title="Show">
+          <MenuItem icon="side_navigation" label="Navigation" detail={`${mod}B`} checked={layout.nav} onClick={() => setLayout({ nav: !layout.nav })} />
+          <MenuItem icon="bottom_panel_open" label="Bottom panel" detail={`${mod}J`} checked={layout.panel} onClick={() => setLayout({ panel: !layout.panel })} />
+          <MenuItem icon="hub" label="Liaison" checked={liaisonOpen} onClick={toggleLiaison} />
+        </MenuSection>
+        <MenuSection>
+          <MenuItem icon="restart_alt" label="Reset layout" onClick={resetLayout} />
+        </MenuSection>
+      </Menu>
+    </div>
+  );
+}
+
 export function Header() {
-  const { go, liaisonOpen, setLiaisonOpen } = useHeal();
+  const { go } = useHeal();
   return (
     <header className="material relative z-40 grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-line/70 px-3 md:px-5">
       <div className="flex min-w-0 items-center gap-4">
@@ -311,11 +367,7 @@ export function Header() {
       </div>
       <Island />
       <div className="flex items-center justify-end gap-1.5">
-        <button aria-label="Toggle Liaison" onClick={() => setLiaisonOpen(!liaisonOpen)}
-          className={cx("press hidden h-9 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold lg:flex",
-            liaisonOpen ? "bg-primary text-on-primary" : "bg-well text-ink-2 hover:text-ink")}>
-          <Icon name="hub" size={18} /> Liaison
-        </button>
+        <LayoutControls />
         <AccountMenu />
       </div>
     </header>

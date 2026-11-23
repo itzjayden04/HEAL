@@ -2,7 +2,9 @@
 
 A unified, role-based, multi-agent hospital operating layer. Built for the Slay Hack hackathon.
 
-One shared shell. Each staff role gets a **manifest** that decides which panels, tools and AI agents it sees. A **Liaison** agent coordinates hand-offs between departments. Every agent tool has an **autonomy tier**:
+One shared shell for the whole hospital: **41 work types** across doctors, nursing, diagnostics, pharmacy and allied health, and operations, each with **its own agent** holding the tools that job uses every day (123 tools in all). Staff sign in with a username and password, then pick a work type; a person can hold several (for example Physician and Clinic Doctor). The work type decides the workspace, the agent and what the person can sign.
+
+Every department, work type, agent and tool is defined in one file, `api/app/hospital.py`, and synced into the database on every start, so a deploy brings new ones without reseeding. Most tools are one line there, built from four kinds in `api/app/kit.py`: **note** (drafts a patient document a human signs), **doc** (team paperwork such as an incident report), **request** (a job sent to another team's inbox) and **suggest** (a clinical suggestion a named human must approve). A **Liaison** agent coordinates hand-offs between departments. Every agent tool has an **autonomy tier**:
 
 | Tier | Meaning | Enforced how |
 |------|---------|--------------|
@@ -103,12 +105,12 @@ Each request is filed into the patient's **case folder** (the visit is the folde
 
 ```bash
 # Sign in, then ask the Pharmacy Agent for a dose. This only creates a pending approval.
-TOKEN=$(curl -s localhost:8000/api/auth/login -H 'content-type: application/json' -d '{"username":"admin","password":"admin"}' | python -c 'import sys,json;print(json.load(sys.stdin)["token"])')
+TOKEN=$(curl -s localhost:8000/api/auth/login -H 'content-type: application/json' -d '{"username":"admin","password":"admin","work_type":"admin"}' | python -c 'import sys,json;print(json.load(sys.stdin)["token"])')
 curl -X POST localhost:8000/api/agents/pharmacy_agent/tools/pharmacy.suggest_dose -H "authorization: Bearer $TOKEN" \
   -H 'content-type: application/json' -d '{"args":{"patient_id":3,"drug_name":"Vancomycin"}}'
 ```
 
-Switch to **ED Physician** in the UI and approve it. Approving creates a "Give Vancomycin" task for the Ward Nurse and writes the audit log. Try `"patient_id":1, "drug_name":"Amoxicillin"` to see the penicillin allergy block.
+Sign in as an **ED Physician** in the UI and approve it. Approving creates a "Give Vancomycin" task for the Ward Nurse and writes the audit log. Try `"patient_id":1, "drug_name":"Amoxicillin"` to see the penicillin allergy block.
 
 ### Tests
 
@@ -118,11 +120,17 @@ cd api && pytest        # autonomy tests use postgresql://heal:heal@localhost:54
 
 Create the test database once: `docker compose exec db createdb -U heal heal_test`.
 
+### Layout
+
+Like VS Code: the three buttons at the top right show or hide the navigation, the bottom panel (team jobs, documents to sign, activity) and Liaison. The layout menu moves navigation left or right and docks Liaison left, right or at the bottom. Panels resize by dragging their edge. Shortcuts: Ctrl/Cmd+B navigation, Ctrl/Cmd+J panel, Ctrl/Cmd+Alt+B Liaison. Saved per person in the browser.
+
 ## Useful endpoints
 
 Everything under `/api` except `/api/auth/login` needs `Authorization: Bearer <token>`. Who acted is taken from the session, never from the request body.
 
-- `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/auth/password`
+- `POST /api/auth/login` (optional `work_type`), `POST /api/auth/work-type` pick or switch work type, `POST /api/auth/logout`, `GET /api/auth/me`, `POST /api/auth/password`
+- `GET /api/me/agent` your own agent: its team, every tool with tier, approver, parameters and how often it has worked for you
+- `GET /api/notes?status=draft` documents your agent drafted for you, `POST /api/notes/{id}/sign` read, edit, sign
 - `GET|POST /api/users`, `PATCH /api/users/{id}` staff accounts (administrators)
 - `POST /api/liaison/threads`, `GET /api/liaison/threads/{id}`, `POST /api/liaison/threads/{id}/messages` Liaison chat
 - `GET /api/encounters/{id}/folder` the case folder tree

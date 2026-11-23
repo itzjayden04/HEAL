@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.autonomy import AutonomyViolation, run_tool
+from app.autonomy import REGISTRY, AutonomyViolation, run_tool
 from app import audit
 from app.auth import actor
 from app.db import get_db
@@ -56,9 +56,81 @@ def invoke_tool(agent_name: str, tool_name: str, body: RunToolIn, db: Session = 
     agent = db.scalar(select(Agent).where(Agent.name == agent_name, Agent.enabled.is_(True)))
     if agent is None:
         raise HTTPException(404, f"No enabled agent '{agent_name}'")
+    _, role = actor()
+    if agent_name not in _team(db, role):
+        raise HTTPException(403, f"The {agent.display_name} doesn't work for your work type")
     try:
         return {"result": run_tool(db, agent, tool_name, **body.args)}
     except AutonomyViolation as e:
         raise HTTPException(403, str(e)) from e
     except (KeyError, ValueError, TypeError) as e:
         raise HTTPException(400, str(e)) from e
+
+
+# ---------------------------------------------------------------- your agent
+def _team(db: Session, role: str) -> list[str]:
+    """The agents that work for this work type: its manifest's agents, plus Liaison for everyone."""
+    m = db.scalar(select(RoleManifest).where(RoleManifest.role == role))
+    names = list((m.manifest or {}).get("agents", [])) if m else []
+    if role == "admin":
+        names = list(db.scalars(select(Agent.name)))
+    return list(dict.fromkeys([*names, "liaison"]))
+
+
+def _params(tool_name: str) -> list[dict]:
+    import inspect
+
+    spec = REGISTRY.get(tool_name)
+    if spec is None:
+        return []
+    out = []
+    for name, p in list(inspect.signature(spec.fn).parameters.items())[1:]:
+        ann = p.annotation if isinstance(p.annotation, str) else getattr(p.annotation, "__name__", str(p.annotation))
+        out.append({"name": name, "type": str(ann).replace("typing.", "").replace(" | None", "").replace("Optional[", ""),
+                    "required": p.default is inspect.Parameter.empty,
+                    "default": None if p.default is inspect.Parameter.empty else p.default})
+    return out
+
+
+@router.get("/me/agent")
+def my_agent(db: Session = Depends(get_db)):
+    """Your own agent for the work type you signed in with: the agents on your team, every tool they hold,
+    what each tool may do on its own, who signs its output, and what it has done for you."""
+    from app.auth import _current
+    from app.models import AuditLog
+
+    who, role = actor()
+    user = _current.get()
+    m = db.scalar(select(RoleManifest).where(RoleManifest.role == role))
+    agents = {a.name: a for a in db.scalars(select(Agent).where(Agent.name.in_(_team(db, role))))}
+    tools = {t.name: t for t in db.scalars(select(Tool))}
+    mine = db.scalars(select(AuditLog).where(AuditLog.actor_type == "agent", AuditLog.details["for"].astext == who)
+                      .order_by(AuditLog.ts.desc()).limit(200)).all()
+    used: dict[str, list] = {}
+    for e in mine:
+        used.setdefault(e.action.removeprefix("tool."), []).append(e)
+    team = []
+    for name in _team(db, role):
+        a = agents.get(name)
+        if a is None:
+            continue
+        team.append({
+            "name": a.name, "display_name": a.display_name, "department": a.department, "description": a.description,
+            "max_tier": a.max_tier, "enabled": a.enabled,
+            "tools": [{
+                "name": tn, "display_name": tools[tn].display_name if tn in tools else tn,
+                "description": tools[tn].description if tn in tools else "", "tier": REGISTRY[tn].tier if tn in REGISTRY else (tools[tn].tier if tn in tools else "T0"),
+                "approver_role": REGISTRY[tn].approver_role if tn in REGISTRY else None,
+                "built": tn in REGISTRY, "params": _params(tn), "doc": (REGISTRY[tn].fn.__doc__ or "").strip() if tn in REGISTRY else "",
+                "uses": len(used.get(tn, [])), "last_used": used[tn][0].ts if used.get(tn) else None,
+            } for tn in a.tools],
+        })
+    first = (user.display_name if user else who).replace("Dr. ", "").split()[0]
+    return {
+        "name": f"{first}'s {(m.display_name if m else role).replace('ED ', 'ED ')} agent",
+        "for": who, "work_type": role, "work_type_label": m.display_name if m else role,
+        "summary": (m.manifest or {}).get("summary") if m else None,
+        "team": team,
+        "recent": [{"id": e.id, "tool": e.action.removeprefix("tool."), "agent": e.actor, "tier": e.tier, "ts": e.ts,
+                    "args": (e.details or {}).get("args", {})} for e in mine[:15]],
+    }
