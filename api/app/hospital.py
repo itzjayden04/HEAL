@@ -535,7 +535,8 @@ ROLES: list[Role] = [
     Role("admin", "Administrator", "admin", "Administration", "admin_panel_settings", "slate",
          "Staff accounts, agent governance and the audit log.",
          ("liaison", "Liaison", "Coordinates hand-offs between departments and tracks task dependencies."),
-         [], nav=nav(("governance", "Agent governance", "shield"), *SHARED_NAV[1:]), home_panels=["governance"]),
+         [], nav=nav(("governance", "Agent governance", "shield"), ("staff", "Staff", "users"), ("front-desk", "Front desk", "clipboard"),
+                     *SHARED_NAV), home_panels=["governance"]),
 ]
 
 ROLE_BY_NAME = {r.role: r for r in ROLES}
