@@ -3,7 +3,7 @@
 import { useHeal } from "@/lib/store";
 import { Empty } from "../ui";
 import { Governance } from "./admin";
-import { MyAgentView, TeamHome } from "./agent";
+import { AdminHome, MyAgentView, TeamHome } from "./agent";
 import { Approvals, AuditLog, Notifications, TaskInbox } from "./common";
 import { EdBoard, PhysicianOverview, Triage } from "./ed";
 import { PatientDetail } from "./patient";
@@ -15,7 +15,7 @@ import { BedBoard, Discharges, Handover, Ward } from "./ward";
 
 const HOME: Record<string, React.ComponentType> = {
   reception: FrontDesk, ed_nurse: Triage, ed_physician: PhysicianOverview, radiologist: RadiologyWorklist,
-  pharmacist: PharmacyVerify, ward_nurse: Ward, admin: Governance,
+  pharmacist: PharmacyVerify, ward_nurse: Ward, admin: AdminHome,
 };
 
 const VIEWS: Record<string, React.ComponentType> = {
@@ -25,11 +25,15 @@ const VIEWS: Record<string, React.ComponentType> = {
   audit: AuditLog, notifications: Notifications, patient: PatientDetail, governance: Governance, staff: Staff, agent: MyAgentView,
 };
 
+// Pages every role has. Everything else must be on the role's own navigation; administrators may open any page.
+const EVERYONE = new Set(["home", "agent", "notifications", "patient"]);
+
 export function Views() {
-  const { view, role, manifest, go } = useHeal();
+  const { view, role, manifest, go, user } = useHeal();
   if (!manifest) return null;
   const Home = HOME[role] ?? TeamHome;
-  const View = view === "home" ? Home : VIEWS[view];
+  const allowed = user.role === "admin" || EVERYONE.has(view) || manifest.manifest.nav.some((n) => n.id === view);
+  const View = view === "home" ? Home : allowed ? VIEWS[view] : undefined;
   if (!View) return <Empty icon="explore_off" title="Nothing here" action={<button className="text-primary" onClick={() => go("home")}>Back to overview</button>}>This page is not part of your workspace.</Empty>;
   return <View key={`${role}-${view}`} />;
 }

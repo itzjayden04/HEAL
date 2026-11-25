@@ -75,11 +75,11 @@ export function Triage() {
   );
 }
 
-const FIELDS: { key: keyof Vitals; label: string; unit: string; step?: string }[] = [
+const FIELDS: { key: keyof Vitals; label: string; unit: string; step?: string; info?: string }[] = [
   { key: "hr", label: "Heart rate", unit: "bpm" }, { key: "sbp", label: "Systolic", unit: "mmHg" },
   { key: "dbp", label: "Diastolic", unit: "mmHg" }, { key: "rr", label: "Resp rate", unit: "/min" },
-  { key: "spo2", label: "SpO₂", unit: "%" }, { key: "temp", label: "Temp", unit: "°C", step: "0.1" },
-  { key: "gcs", label: "GCS", unit: "/15" }, { key: "pain", label: "Pain", unit: "/10" },
+  { key: "spo2", label: "SpO₂", unit: "%", info: "SpO2" }, { key: "temp", label: "Temp", unit: "°C", step: "0.1" },
+  { key: "gcs", label: "GCS", unit: "/15", info: "GCS" }, { key: "pain", label: "Pain", unit: "/10" },
 ];
 
 function TriageDetail({ e }: { e: Encounter }) {
@@ -118,7 +118,7 @@ function TriageDetail({ e }: { e: Encounter }) {
           <KeyValue label="Complaint">{e.chief_complaint}</KeyValue>
           <KeyValue label="Waiting"><span className="tnum">{duration(minutesSince(e.arrived_at))}</span></KeyValue>
           <KeyValue label="Location">{bed(e.bed_id)?.label ?? "Waiting room"}</KeyValue>
-          <KeyValue label="Weight · eGFR"><span className="tnum">{p.weight_kg ?? "–"} kg · {p.egfr ?? "–"}</span></KeyValue>
+          <KeyValue label="Weight · eGFR" info="eGFR"><span className="tnum">{p.weight_kg ?? "–"} kg · {p.egfr ?? "–"}</span></KeyValue>
         </dl>
       </Card>
 
@@ -133,7 +133,7 @@ function TriageDetail({ e }: { e: Encounter }) {
             <>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {FIELDS.map((f) => (
-                  <Field key={f.key} label={f.label} hint={f.unit}>
+                  <Field key={f.key} label={f.label} hint={f.unit} info={f.info}>
                     <input type="number" inputMode="decimal" step={f.step ?? "1"} value={form[f.key] ?? ""}
                       onChange={(x) => setForm({ ...form, [f.key]: x.target.value })} className={cx(inputCls, "tnum")} />
                   </Field>
@@ -150,7 +150,7 @@ function TriageDetail({ e }: { e: Encounter }) {
         </Card>
 
         <div className="space-y-3">
-          <Card title="Triage Agent" icon="smart_toy" subtitle="Fixed early-warning score. You confirm the level." action={<TierBadge tier="T2" short />}>
+          <Card info="Triage level" title="Triage Agent" icon="smart_toy" subtitle="Fixed early-warning score. You confirm the level." action={<TierBadge tier="T2" short />}>
             <p className="text-muted">
               {!hasVitals ? "Record vitals first, then ask for a suggestion."
                 : suggestion?.status === "pending" ? "A suggestion is waiting for you below."
@@ -188,7 +188,7 @@ export function EdBoard({ mine = false }: { mine?: boolean }) {
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="In department" value={ed.length} icon="groups" tone="info" ring={ed.length ? ed.filter((e) => e.bed_id).length / ed.length : 0} hint={`${ed.filter((e) => e.bed_id).length} in cubicles`} />
         <Stat label="Waiting for a bed" value={ed.filter((e) => e.status === "waiting").length} icon="chair" tone={ed.some((e) => e.status === "waiting") ? "warn" : undefined} />
-        <Stat label="Untriaged" value={ed.filter((e) => !e.triage_level).length} icon="monitor_heart" tone={ed.some((e) => !e.triage_level) ? "critical" : "ok"} ring={ed.length ? ed.filter((e) => e.triage_level).length / ed.length : 1} hint="Ring shows triaged" />
+        <Stat info="Triage" label="Untriaged" value={ed.filter((e) => !e.triage_level).length} icon="monitor_heart" tone={ed.some((e) => !e.triage_level) ? "critical" : "ok"} ring={ed.length ? ed.filter((e) => e.triage_level).length / ed.length : 1} hint="Ring shows triaged" />
         <Stat label="Median wait" value={duration(median)} icon="schedule" hint={waits.length ? `Longest ${duration(waits.at(-1)!)}` : undefined} />
       </div>
       <Card bodyClass="">
@@ -250,8 +250,8 @@ export function PhysicianOverview() {
       <PageHeader eyebrow="Emergency department" title={`${greeting()}, Dr. ${name}`} subtitle="Your agents have drafted the work below. Nothing clinical happens until you sign it." />
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Patients under care" value={ed.length} icon="groups" />
-        <Stat label="Waiting for your sign-off" value={pending.length} icon="front_hand" tone={pending.length ? "warn" : "ok"} />
-        <Stat label="High acuity (L1–2)" value={ed.filter((e) => (e.triage_level ?? 9) <= 2).length} icon="emergency" tone="critical" />
+        <Stat info="Sign-off" label="Waiting for your sign-off" value={pending.length} icon="front_hand" tone={pending.length ? "warn" : "ok"} />
+        <Stat info="Triage level" label="High acuity (L1–2)" value={ed.filter((e) => (e.triage_level ?? 9) <= 2).length} icon="emergency" tone="critical" />
         <Stat label="Signed by you" value={decidedToday} icon="task_alt" hint="This session" />
       </div>
       <div className="grid gap-5 xl:grid-cols-[1fr_420px]">

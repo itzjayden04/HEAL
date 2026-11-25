@@ -1,17 +1,18 @@
 "use client";
 // Your own agent. Everyone gets one for the work type they signed in with: it holds the tools that work type uses
 // every day, says how far each tool may act on its own, and who signs what it suggests.
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { post } from "@/lib/api";
-import { ago } from "@/lib/format";
-import { approverText, DEPARTMENT_LABEL, roleColor } from "@/lib/roles";
+import { ago, greeting } from "@/lib/format";
+import { useShift } from "@/lib/shift";
+import { approverText, DEPARTMENT_LABEL, ROLE_LABEL, roleColor } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
-import type { AgentTool, MyAgent, Note, ToolParam } from "@/lib/types";
+import type { AgentTool, MyAgent, Note, StaffStats, Tool, ToolParam } from "@/lib/types";
 import { NoteSheet } from "../notes";
 import { Sheet } from "../overlay";
 import { DraftList, JobList, teamJobs } from "../shell/Panel";
-import { Button, Card, cx, Empty, ErrorNote, Field, Icon, IconTile, inputCls, PageHeader, Pill, Segmented, Skeleton, Stat, TierBadge } from "../ui";
+import { Button, Card, cx, Empty, ErrorNote, Field, Icon, IconTile, inputCls, Kbd, PageHeader, Pill, Ring, Segmented, Skeleton, Stat, TierBadge } from "../ui";
 
 const KIND: Record<string, { label: string; icon: string; color: string; hint: string }> = {
   T0: { label: "Looks things up", icon: "visibility", color: "var(--c-blue)", hint: "Reads only. Changes nothing." },
@@ -28,10 +29,17 @@ function toolIcon(t: AgentTool) {
 }
 
 export function MyAgentView() {
-  const { approvals, tasks, role, manifest } = useHeal();
+  const { approvals, tasks, role, manifest, param } = useHeal();
   const { data, error, reload } = useApi<MyAgent>(`/api/me/agent?t=${approvals.length}-${tasks.length}`);
   const [q, setQ] = useState("");
   const [run, setRun] = useState<{ agent: string; tool: AgentTool } | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
+  // #agent/<tool> opens that tool straight away (quick actions and the / help sheet link here).
+  useEffect(() => {
+    if (!data || !param || opened === param) return;
+    const hit = data.team.flatMap((a) => a.tools.map((tool) => ({ agent: a.name, tool }))).find((x) => x.tool.name === param);
+    if (hit) { setRun(hit); setOpened(param); }
+  }, [data, param, opened]);
   const color = roleColor(manifest?.color);
 
   if (error) return <ErrorNote error={error} />;
@@ -55,8 +63,8 @@ export function MyAgentView() {
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Tools" value={all.length} icon="construction" />
         <Stat label="Runs for you" value={uses} icon="history" />
-        <Stat label="Waiting for your signature" value={waiting} icon="front_hand" tone={waiting ? "warn" : undefined} />
-        <Stat label="Can act alone" value={all.filter((x) => x.tool.tier === "T1").length} icon="bolt" tone="ok" />
+        <Stat info="Sign-off" label="Waiting for your signature" value={waiting} icon="front_hand" tone={waiting ? "warn" : undefined} />
+        <Stat info="T1" label="Can act alone" value={all.filter((x) => x.tool.tier === "T1").length} icon="bolt" tone="ok" />
       </div>
 
       <div className="mb-3 flex flex-wrap items-center gap-3">
@@ -333,29 +341,156 @@ function KV({ obj }: { obj: Record<string, unknown> }) {
   );
 }
 
+// ---------------------------------------------------------------- home: greeting, shift checklist, quick actions
+/** The centred greeting at the top of a home page, with the agent one click away. */
+export function Greeting({ primary }: { primary?: React.ReactNode }) {
+  const { manifest, user, go, toggleLiaison } = useHeal();
+  const first = user.display_name.replace(/^Dr\.?\s*/, "").split(" ")[0];
+  return (
+    <section className="mx-auto mb-8 flex max-w-2xl flex-col items-center pt-2 text-center animate-rise">
+      <IconTile icon={manifest?.manifest.icon ?? "person"} color={roleColor(manifest?.color)} size={48} />
+      <p className="mt-4 text-[12px] font-semibold uppercase tracking-[0.06em] text-primary">
+        {[manifest?.manifest.department_label, manifest?.display_name].filter(Boolean).join(" · ")}
+      </p>
+      <h1 className="mt-1 text-display font-bold tracking-[-0.03em]">{greeting()}, {first}</h1>
+      {manifest?.manifest.summary && <p className="mt-1 text-muted">{manifest.manifest.summary}</p>}
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+        {primary ?? <Button variant="primary" icon="smart_toy" className="h-11 px-6 text-[15px]" onClick={() => go("agent")}>Open my agent</Button>}
+        <Button icon="hub" className="h-11 px-5" onClick={toggleLiaison}>Ask Liaison</Button>
+      </div>
+      <p className="mt-3 text-[12px] text-faint">Press <Kbd className="ml-0 inline">/</Kbd> to jump anywhere or look up a term.</p>
+    </section>
+  );
+}
+
+export function ShiftCard() {
+  const { user, role, manifest } = useHeal();
+  const { items, done, toggle, progress } = useShift(user.username, role, manifest?.manifest.group);
+  const n = done.filter((i) => i < items.length).length;
+  return (
+    <Card title="Shift checklist" icon="fact_check" subtitle={`${n} of ${items.length} done today. It shows on your status island.`}
+      action={<Ring value={progress} color="var(--c-green)" size={34} stroke={4} label={<span className="text-[10px] font-bold tnum">{Math.round(progress * 100)}</span>} />}
+      bodyClass="px-2 pb-2">
+      <ul>
+        {items.map((label, i) => {
+          const on = done.includes(i);
+          return (
+            <li key={label}>
+              <button onClick={() => toggle(i)} className="flex w-full items-center gap-3 rounded-[10px] px-2 py-2 text-left hover:bg-ink/[0.03]">
+                <span className={cx("grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 transition-colors", on ? "border-sys-green bg-sys-green text-white" : "border-line-strong")}>
+                  {on && <Icon name="check" size={14} />}
+                </span>
+                <span className={cx("flex-1", on && "text-faint line-through")}>{label}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
+/** The four tools this role reaches for most, one tap away. */
+export function QuickActions() {
+  const { manifest, go } = useHeal();
+  const { data: tools } = useApi<Tool[]>("/api/tools");
+  const shared = new Set(["patients.lookup", "tasks.worklist", "notes.my_drafts"]);
+  const mine = (manifest?.manifest.tools ?? []).filter((t) => !shared.has(t)).slice(0, 4)
+    .map((n) => tools?.find((t) => t.name === n)).filter((t): t is Tool => !!t);
+  if (!mine.length) return null;
+  return (
+    <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {mine.map((t) => (
+        <button key={t.name} onClick={() => go("agent", t.name)} title={t.description}
+          className="press flex items-center gap-3 rounded-card bg-surface p-3 text-left shadow-card transition-shadow hover:shadow-float">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-primary/10 text-primary">
+            <Icon name={t.tier === "T2" ? "front_hand" : t.tier === "T0" ? "visibility" : "bolt"} size={19} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-semibold">{t.display_name}</span>
+            <span className="block truncate text-[12px] text-muted">{t.tier === "T2" ? "Suggests, you sign" : t.tier === "T0" ? "Look up" : "Drafts for you"}</span>
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------- team home, for work types without a bespoke screen
 export function TeamHome() {
-  const { manifest, tasks, role, approvals, user, go } = useHeal();
+  const { manifest, tasks, role, approvals, go } = useHeal();
   const jobs = teamJobs(tasks, manifest?.department, role);
   const waiting = approvals.filter((a) => a.status === "pending" && a.required_role === role);
   const urgent = jobs.filter((j) => j.payload?.priority && j.payload.priority !== "routine").length;
-  const first = user.display_name.replace(/^Dr\.?\s*/, "").split(" ")[0];
   return (
     <>
-      <PageHeader eyebrow={`${manifest?.manifest.department_label ?? ""} · ${manifest?.display_name ?? ""}`} title={`Hello, ${first}`}
-        subtitle={manifest?.manifest.summary}
-        actions={<Button variant="primary" icon="smart_toy" onClick={() => go("agent")}>Open my agent</Button>} />
+      <Greeting />
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Open team jobs" value={jobs.length} icon="inbox" />
         <Stat label="Urgent" value={urgent} icon="priority_high" tone={urgent ? "critical" : undefined} />
-        <Stat label="Waiting for your signature" value={waiting.length} icon="front_hand" tone={waiting.length ? "warn" : undefined} />
-        <Stat label="Your agent's tools" value={manifest?.manifest.tools.length ?? 0} icon="construction" />
+        <Stat info="Sign-off" label="Waiting for your signature" value={waiting.length} icon="front_hand" tone={waiting.length ? "warn" : undefined} />
+        <Stat info="Agent" label="Your agent's tools" value={manifest?.manifest.tools.length ?? 0} icon="construction" />
+      </div>
+      <QuickActions />
+      <div className="grid gap-5 lg:grid-cols-[3fr_2fr]">
+        <div className="space-y-5">
+          <Card title="Team jobs" icon="inbox" bodyClass="p-0" action={<Button size="sm" variant="ghost" onClick={() => go("tasks")}>All</Button>}>
+            <JobList jobs={jobs} />
+          </Card>
+          <Card title="To sign" icon="draw" bodyClass="p-0" info="Sign-off"><DraftList /></Card>
+        </div>
+        <ShiftCard />
+      </div>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- administrator's home
+export function AdminHome() {
+  const { agents, approvals, go, encounters } = useHeal();
+  const { data: stats } = useApi<StaffStats>("/api/staff/stats");
+  const t = stats?.totals;
+  const pending = approvals.filter((a) => a.status === "pending");
+  const running = agents.filter((a) => a.enabled).length;
+  const waitingRoom = encounters.filter((e) => e.department === "ed" && e.status === "waiting").length;
+  const online = (stats?.users ?? []).filter((u) => u.online);
+  return (
+    <>
+      <Greeting primary={<Button variant="primary" icon="manage_accounts" className="h-11 px-6 text-[15px]" onClick={() => go("staff")}>Manage staff</Button>} />
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Stat label="Staff signed in" info="Online" value={t?.online ?? "–"} icon="groups" tone="ok" ring={t ? t.online / Math.max(1, t.active) : undefined} hint={t ? `of ${t.active} accounts` : undefined} />
+        <Stat label="Agents running" value={`${running}/${agents.length}`} icon="smart_toy" tone={running < agents.length ? "warn" : "info"} />
+        <Stat label="Sign-offs waiting" info="Approval" value={pending.length} icon="front_hand" tone={pending.length ? "warn" : undefined} hint="Across the hospital" />
+        <Stat label="Waiting room" value={waitingRoom} icon="chair" hint="You can cover the front desk" />
+      </div>
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {([["staff", "manage_accounts", "Staff", "Accounts, passwords, activity"], ["front-desk", "assignment_ind", "Front desk", "Register a walk-in"],
+          ["governance", "shield_person", "Agent governance", "Pause agents, see tiers"], ["audit", "receipt_long", "Audit log", "Every action, people and agents"]] as const).map(([v, icon, label, hint]) => (
+          <button key={v} onClick={() => go(v)} className="press flex items-center gap-3 rounded-card bg-surface p-3 text-left shadow-card transition-shadow hover:shadow-float">
+            <IconTile icon={icon} size={36} />
+            <span className="min-w-0"><span className="block font-semibold">{label}</span><span className="block truncate text-[12px] text-muted">{hint}</span></span>
+          </button>
+        ))}
       </div>
       <div className="grid gap-5 lg:grid-cols-[3fr_2fr]">
-        <Card title="Team jobs" icon="inbox" bodyClass="p-0" action={<Button size="sm" variant="ghost" onClick={() => go("tasks")}>All</Button>}>
-          <JobList jobs={jobs} />
+        <Card title="On shift now" icon="groups" subtitle="Signed in within the last 12 hours" bodyClass="p-0"
+          action={<Button size="sm" variant="ghost" onClick={() => go("staff")}>All staff</Button>}>
+          {!stats && <div className="p-4"><Skeleton className="h-16" /></div>}
+          {stats && !online.length && <Empty icon="bedtime" title="Nobody else is signed in" />}
+          <ul className="divide-y divide-line">
+            {online.slice(0, 8).map((u) => (
+              <li key={u.id} className="flex items-center gap-3 px-4 py-2.5">
+                <span className="h-2 w-2 rounded-full bg-sys-green" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">{u.display_name}</span>
+                  <span className="block truncate text-[12px] text-muted">{ROLE_LABEL[u.online_as ?? u.role]}</span>
+                </span>
+                <span className="text-[12px] text-muted tnum">{u.actions_24h} actions today</span>
+              </li>
+            ))}
+          </ul>
         </Card>
-        <Card title="To sign" icon="draw" bodyClass="p-0"><DraftList /></Card>
+        <ShiftCard />
       </div>
     </>
   );

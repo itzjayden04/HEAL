@@ -33,5 +33,6 @@ def init_db() -> None:
         for stmt in (
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS work_types VARCHAR[] DEFAULT '{}'",
             "ALTER TABLE auth_sessions ADD COLUMN IF NOT EXISTS role VARCHAR(32)",
+            "ALTER TABLE users ADD COLUMN IF NOT EXISTS password_enc TEXT",
         ):
             c.execute(text(stmt))

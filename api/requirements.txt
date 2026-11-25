@@ -5,3 +5,4 @@ psycopg[binary]==3.2.3
 pydantic==2.10.4
 pydantic-settings==2.7.0
 openai==1.58.1
+cryptography==44.0.0

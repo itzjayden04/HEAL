@@ -3,15 +3,18 @@
 // The island replaces separate bells and counters: it shows the one thing that matters most right now,
 // and opens into everything that needs you plus an at-a-glance row of rings.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { post } from "@/lib/api";
-import { age, ago, clock } from "@/lib/format";
+import { patch } from "@/lib/api";
+import { age, ago, clock, duration, minutesSince } from "@/lib/format";
+import { useShift } from "@/lib/shift";
 import { ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { applyTheme, readTheme, type ThemePref } from "@/lib/theme";
 import { useApi } from "@/lib/useApi";
-import type { AuditEntry } from "@/lib/types";
+import type { AuditEntry, StaffStats } from "@/lib/types";
 import { Menu, MenuItem, MenuSection, Sheet, useClickAway } from "../overlay";
-import { Avatar, Button, cx, ErrorNote, Field, Icon, inputCls, Kbd, Ring } from "../ui";
+import { Avatar, cx, Icon, Kbd, Ring } from "../ui";
+import { focusFor, type Live } from "./focus";
+import { openHelp } from "./Help";
 import { buildNotes, type Note } from "./notifications";
 
 export function Logo({ compact = false }: { compact?: boolean }) {
@@ -85,39 +88,24 @@ function PatientSearch() {
   );
 }
 
-// ---------------------------------------------------------------- status island
+// ---------------------------------------------------------------- dynamic island
+// Tracks live progress for the role you signed in as (see focus.ts): the job you have started, the shift at a
+// glance as rings, and what needs you. Collapsed, it takes turns showing the most important live items.
 const SEEN_KEY = "heal.notes.seen";
-
-function useGlance() {
-  const h = useHeal();
-  return useMemo(() => {
-    const beds = h.beds.filter((b) => b.ward !== "ED Cubicles");
-    const free = beds.filter((b) => b.status === "free").length;
-    const ed = h.encounters.filter((e) => e.department === "ed");
-    const triaged = ed.filter((e) => e.triage_level).length;
-    const mine = h.approvals.filter((a) => a.required_role === h.role);
-    const decided = mine.filter((a) => a.status !== "pending").length;
-    const myTasks = h.tasks.filter((t) => t.assigned_role === h.role);
-    const done = myTasks.filter((t) => t.status === "done").length;
-    return [
-      { key: "sign", label: "Signed", value: mine.length ? decided / mine.length : 1, text: `${h.pending.length} left`, color: "var(--c-orange)", icon: "front_hand" },
-      { key: "triage", label: "Triaged", value: ed.length ? triaged / ed.length : 1, text: `${ed.length - triaged} waiting`, color: "var(--c-red)", icon: "monitor_heart" },
-      { key: "beds", label: "Beds free", value: beds.length ? free / beds.length : 0, text: `${free} of ${beds.length}`, color: "var(--c-green)", icon: "bed" },
-      { key: "tasks", label: "My tasks", value: myTasks.length ? done / myTasks.length : 1, text: `${myTasks.length - done} open`, color: "var(--c-blue)", icon: "checklist" },
-    ];
-  }, [h]);
-}
 
 function Island() {
   const h = useHeal();
+  const isAdmin = h.role === "admin";
   const { data: audit } = useApi<AuditEntry[]>(`/api/audit?limit=40&t=${h.approvals.length}-${h.tasks.length}`);
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(0);
   const [tick, setTick] = useState(0);
   const [now, setNow] = useState<string>("");
+  const [busy, setBusy] = useState<number | null>(null);
+  const { data: staff } = useApi<StaffStats>(isAdmin ? `/api/staff/stats?t=${Math.floor(tick / 8)}` : null);
   const close = useCallback(() => setOpen(false), []);
   const ref = useClickAway(close, open);
-  const glance = useGlance();
+  const shift = useShift(h.user.username, h.role, h.manifest?.manifest.group);
   useEffect(() => { try { setSeen(Number(localStorage.getItem(SEEN_KEY) ?? 0)); } catch {} }, []);
   useEffect(() => {
     const t = () => setNow(clock(new Date().toISOString()));
@@ -126,18 +114,17 @@ function Island() {
     return () => clearInterval(i);
   }, []);
 
+  const focus = focusFor(h, { progress: shift.progress, done: shift.done.filter((i) => i < shift.items.length).length, total: shift.items.length }, staff);
   const notes = buildNotes(h, audit ?? []);
-  const critical = notes.filter((n) => n.kind === "critical");
+  // Safety blocks go to the people who can act on them: the doctor who would sign, pharmacy and the administrator.
+  const critical = notes.filter((n) => n.kind === "critical" && (["pharmacist", "admin"].includes(h.role)
+    || h.approvals.find((a) => a.id === n.approvalId)?.required_role === h.role));
   const mine = notes.filter((n) => n.kind === "approval");
   const unread = notes.filter((n) => +new Date(n.ts) > seen).length;
-
-  // What the collapsed island says, most important first. Several live items take turns.
-  const live: { icon: string; text: string; tone: string; pulse?: boolean }[] = [];
-  if (critical.length) live.push({ icon: "gpp_bad", text: critical.length === 1 ? critical[0].title : `${critical.length} safety blocks`, tone: "var(--c-red)", pulse: true });
-  if (h.pending.length) live.push({ icon: "front_hand", text: `${h.pending.length} waiting for your sign-off`, tone: "var(--c-orange)" });
-  const openTasks = h.tasks.filter((t) => t.assigned_role === h.role && t.status === "pending").length;
-  if (openTasks) live.push({ icon: "checklist", text: `${openTasks} task${openTasks > 1 ? "s" : ""} for you`, tone: "var(--c-blue)" });
-  const item = live.length ? live[tick % live.length] : { icon: "check_circle", text: "All clear", tone: "var(--c-green)" };
+  const live = critical.length && !focus.live.some((l) => l.pulse)
+    ? [{ icon: "gpp_bad", text: critical[0].title, tone: "var(--c-red)", pulse: true, go: "notifications" } as Live, ...focus.live] : focus.live;
+  const item: Live = live.length ? live[tick % live.length] : { icon: "check_circle", text: "All clear", tone: "var(--c-green)" };
+  const lead = focus.now[0];
 
   function markRead() {
     const t = Date.now();
@@ -150,11 +137,17 @@ function Island() {
     else if (n.patientId) h.go("patient", n.patientId);
     else h.go("notifications");
   };
+  const goto = (v?: string, p?: string | number) => { if (!v) return; setOpen(false); h.go(v, p); };
+  async function finish(id: number) {
+    setBusy(id);
+    try { await patch(`/api/tasks/${id}`, { status: "done", changed_by: h.persona.name, role: h.role }); await h.reload(); }
+    catch {} finally { setBusy(null); }
+  }
 
   return (
     <div ref={ref} className="relative flex justify-center">
       <button onClick={() => { setOpen(!open); if (!open) markRead(); }} aria-expanded={open} aria-label="Status: open what needs you"
-        className="press flex h-9 max-w-[min(420px,64vw)] items-center gap-2.5 rounded-full bg-island py-1 pr-1.5 pl-3 text-white shadow-[0_6px_20px_-6px_rgb(0_0_0/0.5)] transition-all duration-500 dark:ring-1 dark:ring-white/15">
+        className="press flex h-9 max-w-[min(440px,64vw)] items-center gap-2.5 rounded-full bg-island py-1 pr-1.5 pl-3 text-white shadow-[0_6px_20px_-6px_rgb(0_0_0/0.5)] transition-all duration-500 dark:ring-1 dark:ring-white/15">
         <span key={item.text} className="flex min-w-0 items-center gap-2 animate-rise">
           <span className={cx("grid h-5 w-5 shrink-0 place-items-center rounded-full", item.pulse && "animate-pulse-ring")} style={{ color: item.tone }}>
             <Icon name={item.icon} size={17} fill />
@@ -164,27 +157,57 @@ function Island() {
         <span className="ml-1 flex shrink-0 items-center gap-1.5">
           {live.length > 1 && <span className="flex gap-0.5">{live.map((l, i) => <span key={i} className={cx("h-1 w-1 rounded-full", i === tick % live.length ? "bg-white" : "bg-white/30")} />)}</span>}
           <span className="hidden text-[12px] font-medium text-white/60 tnum sm:inline">{now}</span>
-          <span className="grid h-7 min-w-7 place-items-center rounded-full bg-white/12 px-1.5 text-[11px] font-bold tnum">{unread || <Icon name="expand_more" size={16} />}</span>
+          {lead ? <Ring value={shift.progress} color="var(--c-green)" size={26} stroke={3} icon="play_arrow" />
+            : <span className="grid h-7 min-w-7 place-items-center rounded-full bg-white/12 px-1.5 text-[11px] font-bold tnum">{unread || <Icon name="expand_more" size={16} />}</span>}
         </span>
       </button>
 
       {open && (
-        <div className="fixed inset-x-3 top-14 z-50 mx-auto max-w-[440px] overflow-hidden rounded-[26px] bg-island text-white dark:ring-1 dark:ring-white/15 sm:absolute sm:inset-x-auto sm:top-11 sm:w-[440px] shadow-[0_30px_80px_-20px_rgb(0_0_0/0.6)] animate-island">
+        <div className="fixed inset-x-3 top-14 z-50 mx-auto max-w-[460px] overflow-hidden rounded-[26px] bg-island text-white dark:ring-1 dark:ring-white/15 sm:absolute sm:inset-x-auto sm:top-11 sm:w-[460px] shadow-[0_30px_80px_-20px_rgb(0_0_0/0.6)] animate-island">
+          <div className="flex items-center justify-between px-5 pt-4">
+            <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-white/50">{focus.title} · {h.manifest?.display_name}</p>
+            <span className="text-[12px] text-white/50 tnum">{now}</span>
+          </div>
+          {focus.now.length > 0 && (
+            <div className="mx-3 mt-3 space-y-1.5">
+              {focus.now.slice(0, 3).map((n) => (
+                <div key={n.task.id} className="flex items-center gap-3 rounded-2xl bg-white/8 px-3 py-2.5">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sys-green/20 text-sys-green"><Icon name="play_arrow" size={18} fill /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[13px] font-semibold">{n.task.title}</span>
+                    <span className="block truncate text-[12px] text-white/60">In progress {duration(minutesSince(n.since))}{n.patient ? ` · ${n.patient}` : ""}</span>
+                  </span>
+                  <button disabled={busy === n.task.id} onClick={() => finish(n.task.id)} className="press h-8 rounded-full bg-white px-3 text-[12px] font-semibold text-black disabled:opacity-50">Done</button>
+                </div>
+              ))}
+            </div>
+          )}
           <div className="grid grid-cols-4 gap-2 px-4 pt-4 pb-3">
-            {glance.map((g) => (
-              <div key={g.key} className="flex flex-col items-center gap-1.5 text-center">
+            {focus.gauges.map((g) => (
+              <button key={g.key} onClick={() => goto(g.go)} className="flex flex-col items-center gap-1.5 rounded-2xl py-1 text-center hover:bg-white/6">
                 <Ring value={g.value} color={g.color} size={54} stroke={5} icon={g.icon} />
                 <span className="text-[11px] font-semibold leading-tight">{g.label}<span className="block font-normal text-white/55 tnum">{g.text}</span></span>
-              </div>
+              </button>
             ))}
           </div>
-          <div className="max-h-[50dvh] overflow-y-auto border-t border-white/10 px-2 py-2 scrollbar-thin">
-            {[...critical, ...mine].length === 0 && notes.length === 0 && <p className="px-3 py-6 text-center text-white/60">Nothing needs you right now.</p>}
-            {[["Needs you", [...critical, ...mine]], ["Recent", notes.filter((n) => n.kind === "update").slice(0, 5)]].map(([title, list]) =>
+          <div className="max-h-[42dvh] overflow-y-auto border-t border-white/10 px-2 py-2 scrollbar-thin">
+            {live.length > 0 && (
+              <div className="pb-1">
+                <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-white/45">Live</p>
+                {live.slice(0, 5).map((l, i) => (
+                  <button key={i} onClick={() => goto(l.go, l.param)} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left hover:bg-white/8">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/10" style={{ color: l.tone }}><Icon name={l.icon} size={17} fill /></span>
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{l.text}</span>
+                    <Icon name="chevron_right" size={16} className="text-white/30" />
+                  </button>
+                ))}
+              </div>
+            )}
+            {[["Needs you", [...critical, ...mine]], ["Recent", notes.filter((n) => n.kind === "update").slice(0, 4)]].map(([title, list]) =>
               (list as Note[]).length > 0 && (
                 <div key={title as string} className="pb-1">
                   <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-white/45">{title as string}</p>
-                  {(list as Note[]).slice(0, 6).map((n) => (
+                  {(list as Note[]).slice(0, 5).map((n) => (
                     <button key={n.id} onClick={() => openNote(n)} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left hover:bg-white/8">
                       <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full"
                         style={{ background: n.kind === "critical" ? "var(--c-red)" : n.kind === "approval" ? "var(--c-orange)" : "rgb(255 255 255 / 0.12)" }}>
@@ -199,10 +222,13 @@ function Island() {
                   ))}
                 </div>
               ))}
+            {!live.length && !critical.length && !mine.length && <p className="px-3 py-6 text-center text-white/60">Nothing needs you right now.</p>}
           </div>
           <div className="grid grid-cols-2 gap-2 border-t border-white/10 p-3">
-            <button onClick={() => { setOpen(false); h.go("approvals"); }} className="press h-10 rounded-full bg-white/12 text-[13px] font-semibold hover:bg-white/18">Approvals</button>
-            <button onClick={() => { setOpen(false); h.go("notifications"); }} className="press h-10 rounded-full bg-white text-[13px] font-semibold text-black hover:bg-white/90">All notifications</button>
+            {isAdmin
+              ? <button onClick={() => goto("staff")} className="press h-10 rounded-full bg-white/12 text-[13px] font-semibold hover:bg-white/18">Manage staff</button>
+              : <button onClick={() => goto("approvals")} className="press h-10 rounded-full bg-white/12 text-[13px] font-semibold hover:bg-white/18">Approvals</button>}
+            <button onClick={() => goto("notifications")} className="press h-10 rounded-full bg-white text-[13px] font-semibold text-black hover:bg-white/90">All notifications</button>
           </div>
         </div>
       )}
@@ -214,7 +240,6 @@ function Island() {
 function AccountMenu() {
   const h = useHeal();
   const [theme, setTheme] = useState<ThemePref>("system");
-  const [pw, setPw] = useState(false);
   const isAdmin = h.user.role === "admin";
   useEffect(() => setTheme(readTheme()), []);
   useEffect(() => {
@@ -256,7 +281,7 @@ function AccountMenu() {
           </div>
         </MenuSection>
         {h.user.work_types.length > 1 && (
-          <MenuSection title="Work type">
+          <MenuSection title={isAdmin ? "Open a role's page" : "Work type"}>
             <div className="max-h-64 overflow-y-auto scrollbar-thin">
               {h.user.work_types.map((w) => (
                 <MenuItem key={w.role} icon={w.icon} label={w.display_name} checked={h.role === w.role}
@@ -266,37 +291,13 @@ function AccountMenu() {
           </MenuSection>
         )}
         <MenuSection>
-          {isAdmin && <MenuItem icon="manage_accounts" label="Staff accounts" onClick={() => h.go("staff")} />}
-          <MenuItem icon="key" label="Change password" onClick={() => setPw(true)} />
+          {isAdmin && <MenuItem icon="manage_accounts" label="Staff" onClick={() => h.go("staff")} />}
+          <MenuItem icon="keyboard" label="Help and shortcuts" detail="/" onClick={openHelp} />
           <MenuItem icon="logout" label="Sign out" destructive onClick={h.signOut} />
         </MenuSection>
+        {!isAdmin && <p className="px-3 pb-2 text-[11.5px] text-faint">Need a new password? Ask your administrator.</p>}
       </Menu>
-      <PasswordSheet open={pw} onClose={() => setPw(false)} />
     </>
-  );
-}
-
-function PasswordSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [current, setCurrent] = useState("");
-  const [next, setNext] = useState("");
-  const [err, setErr] = useState<string | null>(null);
-  const [done, setDone] = useState(false);
-  const [busy, setBusy] = useState(false);
-  async function save() {
-    setBusy(true); setErr(null);
-    try { await post("/api/auth/password", { current, new: next }); setDone(true); setCurrent(""); setNext(""); }
-    catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
-  }
-  return (
-    <Sheet open={open} onClose={() => { setDone(false); onClose(); }} title="Change password" subtitle="At least 6 characters." width={420}>
-      <div className="space-y-4 rounded-card bg-surface p-4 shadow-card">
-        <Field label="Current password"><input type="password" value={current} onChange={(e) => setCurrent(e.target.value)} className={inputCls} autoComplete="current-password" /></Field>
-        <Field label="New password"><input type="password" value={next} onChange={(e) => setNext(e.target.value)} className={inputCls} autoComplete="new-password" /></Field>
-        {err && <ErrorNote error={err} />}
-        {done && <p className="flex items-center gap-1.5 text-ok"><Icon name="check_circle" size={17} fill /> Password changed.</p>}
-        <Button variant="primary" className="w-full" disabled={busy || !current || next.length < 6} onClick={save}>{busy ? "Saving…" : "Save password"}</Button>
-      </div>
-    </Sheet>
   );
 }
 
@@ -304,56 +305,36 @@ function PasswordSheet({ open, onClose }: { open: boolean; onClose: () => void }
 function LayoutControls() {
   const { layout, setLayout, resetLayout, liaisonOpen, toggleLiaison } = useHeal();
   const mod = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
-  const btn = (active: boolean) => cx("press grid h-8 w-8 place-items-center rounded-lg transition-colors",
-    active ? "bg-primary/12 text-primary" : "text-muted hover:bg-well hover:text-ink");
-  const navIcon = layout.navSide === "left" ? "left_panel_open" : "right_panel_open";
-  const liaisonIcon = layout.liaisonDock === "bottom" ? "bottom_panel_open" : layout.liaisonDock === "left" ? "left_panel_open" : "right_panel_open";
+  const seg = (on: boolean) => cx("press flex h-12 flex-col items-center justify-center gap-0.5 rounded-[8px] text-[11px] font-semibold",
+    on ? "bg-seg text-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-muted hover:text-ink");
   return (
-    <div className="hidden items-center gap-0.5 rounded-xl bg-well/70 p-0.5 md:flex">
-      <button aria-label="Show or hide navigation" title={`Navigation (${mod}B)`} onClick={() => setLayout({ nav: !layout.nav })} className={btn(layout.nav)}>
-        <Icon name={navIcon} size={18} fill={layout.nav} />
-      </button>
-      <button aria-label="Show or hide the bottom panel" title={`Panel (${mod}J)`} onClick={() => setLayout({ panel: !layout.panel })} className={btn(layout.panel)}>
-        <Icon name="bottom_panel_open" size={18} fill={layout.panel} />
-      </button>
-      <button aria-label="Show or hide Liaison" title={`Liaison (${mod}${mod === "⌘" ? "⌥" : "Alt+"}B)`} onClick={toggleLiaison} className={cx(btn(liaisonOpen), "hidden lg:grid")}>
-        <Icon name={liaisonIcon} size={18} fill={liaisonOpen} />
-      </button>
-      <Menu label="Customize layout" width={280} trigger={(open) => (
-        <span className={btn(open)}><Icon name="dashboard_customize" size={18} /></span>
-      )}>
-        <MenuSection title="Navigation">
-          <div className="mx-1.5 mb-1 grid grid-cols-2 gap-1 rounded-[11px] bg-well p-1">
-            {(["left", "right"] as const).map((sd) => (
-              <button key={sd} onClick={() => setLayout({ navSide: sd, nav: true })} className={cx("press flex h-10 items-center justify-center gap-1.5 rounded-[8px] text-[12px] font-semibold",
-                layout.navSide === sd ? "bg-seg text-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-muted hover:text-ink")}>
-                <Icon name={sd === "left" ? "dock_to_right" : "dock_to_left"} size={17} />{sd === "left" ? "Left" : "Right"}
-              </button>
-            ))}
-          </div>
-        </MenuSection>
-        <MenuSection title="Liaison">
-          <div className="mx-1.5 mb-1 grid grid-cols-3 gap-1 rounded-[11px] bg-well p-1">
-            {(["left", "bottom", "right"] as const).map((d) => (
-              <button key={d} onClick={() => setLayout(d === "bottom" ? { liaisonDock: d, panel: true, panelTab: "liaison", liaison: true } : { liaisonDock: d, liaison: true, ...(layout.panelTab === "liaison" ? { panelTab: "jobs" } : {}) })}
-                className={cx("press flex h-12 flex-col items-center justify-center gap-0.5 rounded-[8px] text-[11px] font-semibold",
-                  layout.liaisonDock === d ? "bg-seg text-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-muted hover:text-ink")}>
-                <Icon name={d === "left" ? "left_panel_open" : d === "right" ? "right_panel_open" : "bottom_panel_open"} size={18} />
-                {d[0].toUpperCase() + d.slice(1)}
-              </button>
-            ))}
-          </div>
-        </MenuSection>
-        <MenuSection title="Show">
-          <MenuItem icon="side_navigation" label="Navigation" detail={`${mod}B`} checked={layout.nav} onClick={() => setLayout({ nav: !layout.nav })} />
-          <MenuItem icon="bottom_panel_open" label="Bottom panel" detail={`${mod}J`} checked={layout.panel} onClick={() => setLayout({ panel: !layout.panel })} />
-          <MenuItem icon="hub" label="Liaison" checked={liaisonOpen} onClick={toggleLiaison} />
-        </MenuSection>
-        <MenuSection>
-          <MenuItem icon="restart_alt" label="Reset layout" onClick={resetLayout} />
-        </MenuSection>
-      </Menu>
-    </div>
+    <Menu label="Layout" width={280} trigger={(open) => (
+      <span className={cx("press hidden h-8 w-8 place-items-center rounded-lg transition-colors md:grid", open ? "bg-primary/12 text-primary" : "text-muted hover:bg-well hover:text-ink")}>
+        <Icon name="dashboard_customize" size={18} />
+      </span>
+    )}>
+      <MenuSection title="Show">
+        <MenuItem icon="side_navigation" label="Navigation" detail={`${mod}B`} checked={layout.nav} onClick={() => setLayout({ nav: !layout.nav })} />
+        <MenuItem icon="bottom_panel_open" label="Bottom panel" detail={`${mod}J`} checked={layout.panel} onClick={() => setLayout({ panel: !layout.panel })} />
+        <MenuItem icon="hub" label="Liaison chat" checked={liaisonOpen} onClick={toggleLiaison} />
+      </MenuSection>
+      <MenuSection title="Liaison sits on the">
+        <div className="mx-1.5 mb-1 grid grid-cols-3 gap-1 rounded-[11px] bg-well p-1">
+          {(["left", "bottom", "right"] as const).map((d) => (
+            <button key={d} onClick={() => setLayout(d === "bottom" ? { liaisonDock: d, panel: true, panelTab: "liaison", liaison: true } : { liaisonDock: d, liaison: true, ...(layout.panelTab === "liaison" ? { panelTab: "jobs" } : {}) })}
+              className={seg(layout.liaisonDock === d)}>
+              <Icon name={d === "left" ? "left_panel_open" : d === "right" ? "right_panel_open" : "bottom_panel_open"} size={18} />
+              {d[0].toUpperCase() + d.slice(1)}
+            </button>
+          ))}
+        </div>
+      </MenuSection>
+      <MenuSection>
+        <MenuItem icon={layout.navSide === "left" ? "dock_to_left" : "dock_to_right"} label={`Move navigation to the ${layout.navSide === "left" ? "right" : "left"}`}
+          onClick={() => setLayout({ navSide: layout.navSide === "left" ? "right" : "left", nav: true })} />
+        <MenuItem icon="restart_alt" label="Reset layout" onClick={resetLayout} />
+      </MenuSection>
+    </Menu>
   );
 }
 
@@ -367,6 +348,10 @@ export function Header() {
       </div>
       <Island />
       <div className="flex items-center justify-end gap-1.5">
+        <button onClick={openHelp} aria-label="Help and shortcuts" title="Help and shortcuts (/)"
+          className="press hidden h-8 items-center gap-1.5 rounded-lg px-2 text-muted transition-colors hover:bg-well hover:text-ink md:flex">
+          <Icon name="help" size={18} /><Kbd className="ml-0">/</Kbd>
+        </button>
         <LayoutControls />
         <AccountMenu />
       </div>

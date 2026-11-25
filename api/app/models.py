@@ -249,7 +249,8 @@ class LiaisonRequest(TimestampMixin, Base):
 
 
 class User(TimestampMixin, Base):
-    """A staff account. Passwords are stored as PBKDF2 hashes, never in plain text."""
+    """A staff account. Sign-in checks a PBKDF2 hash. An encrypted copy lets an administrator read the current
+    password (the hospital's choice); staff cannot change their own password."""
 
     __tablename__ = "users"
 
@@ -261,6 +262,7 @@ class User(TimestampMixin, Base):
     # Every work type this person may sign in as (a doctor can cover ED and a ward). Always includes `role`.
     work_types: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
     password_hash: Mapped[str] = mapped_column(String(256))
+    password_enc: Mapped[str | None] = mapped_column(Text)
     active: Mapped[bool] = mapped_column(default=True)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

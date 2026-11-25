@@ -32,9 +32,18 @@ def list_patients(db: Session = Depends(get_db)):
     return db.scalars(select(Patient).order_by(Patient.id)).all()
 
 
+REGISTERS = {"reception", "ed_nurse", "ed_physician", "ems_dispatcher", "admin"}
+
+
 @router.post("/patients", response_model=EncounterOut, status_code=201)
 def register_patient(body: RegisterIn, db: Session = Depends(get_db)):
-    """Front desk registration by a human (T1 paperwork). Creates the patient and an ED encounter in the waiting queue."""
+    """Front desk registration by a human (T1 paperwork). Creates the patient and an ED encounter in the waiting queue.
+    Reception and the ED register; an administrator can cover the front desk."""
+    from app.auth import _current
+
+    user = _current.get()
+    if actor()[1] not in REGISTERS and not (user and user.role == "admin"):
+        raise HTTPException(403, "Registration is done at the front desk")
     next_no = (db.scalar(select(func.count()).select_from(Patient)) or 0) + 1001
     p = Patient(mrn=f"HEAL-{next_no}", full_name=body.full_name.strip(), date_of_birth=body.date_of_birth,
                 sex=body.sex, weight_kg=body.weight_kg, allergies=[a.strip().lower() for a in body.allergies if a.strip()],

@@ -48,7 +48,7 @@ export function CaseFolder({ encounterId }: { encounterId: number }) {
   if (!data) return <Card title="Case folder" icon="folder_open"><Skeleton className="h-24" /></Card>;
   const total = data.branches.reduce((n, b) => n + b.leaves.length, 0);
   return (
-    <Card title="Case folder" icon="folder_open" subtitle={`${data.root.mrn} · ${total} item${total === 1 ? "" : "s"}`} bodyClass="px-2 pb-3">
+    <Card title="Case folder" info="Case folder" icon="folder_open" subtitle={`${data.root.mrn} · ${total} item${total === 1 ? "" : "s"}`} bodyClass="px-2 pb-3">
       <ul>
         {data.branches.map((b) => {
           const isOpen = open[b.key] ?? (b.leaves.length > 0 && b.leaves.length <= 4);

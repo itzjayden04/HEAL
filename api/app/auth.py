@@ -1,9 +1,14 @@
-"""Staff sign-in. Username and password, opaque session tokens, roles from the user record.
+"""Staff sign-in. Pick a role, then username and password. Opaque session tokens, roles from the user record.
 
-The first start creates one administrator (username admin, password admin) when there are no users.
-Change that password from the Staff page after the first sign-in.
+Every start makes sure one account exists for each work type, with the work type's key as both username and
+password (admin/admin, midwife/midwife, icu_nurse/icu_nurse). Only an administrator sets or changes passwords.
+
+Passwords are checked against a PBKDF2 hash. Because the hospital asked for administrators to be able to read a
+staff member's current password, a second copy is kept encrypted (Fernet, key from SECRET_KEY) and only decrypted
+for an administrator, and every read is written to the audit log.
 """
 
+import base64
 import hashlib
 import hmac
 import secrets
@@ -14,6 +19,9 @@ from fastapi import Depends, Header, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from cryptography.fernet import Fernet, InvalidToken
+
+from app.config import get_settings
 from app.db import SessionLocal, get_db
 from app.models import AuthSession, RoleManifest, User
 
@@ -36,6 +44,29 @@ def check_password(password: str, stored: str) -> bool:
         return hmac.compare_digest(dk.hex(), digest)
     except ValueError:
         return False
+
+
+def _fernet() -> Fernet:
+    secret = get_settings().secret_key or ("heal:" + get_settings().database_url)
+    return Fernet(base64.urlsafe_b64encode(hashlib.sha256(secret.encode()).digest()))
+
+
+def seal_password(password: str) -> str:
+    return _fernet().encrypt(password.encode()).decode()
+
+
+def unseal_password(sealed: str | None) -> str | None:
+    if not sealed:
+        return None
+    try:
+        return _fernet().decrypt(sealed.encode()).decode()
+    except (InvalidToken, ValueError):
+        return None
+
+
+def set_password(user: User, password: str) -> None:
+    user.password_hash = hash_password(password)
+    user.password_enc = seal_password(password)
 
 
 def _token_hash(token: str) -> str:
@@ -66,12 +97,29 @@ def end_session(db: Session, token: str) -> None:
         db.commit()
 
 
-def ensure_admin() -> None:
+def ensure_accounts() -> int:
+    """One account for every work type: username and password are the work type's key (admin/admin).
+    Existing accounts are never overwritten. Returns how many were created."""
+    from app.hospital import ROLES
+
+    made = 0
     with SessionLocal() as db:
-        if db.scalar(select(User.id).limit(1)) is None:
-            db.add(User(username="admin", display_name="Administrator", title="System administrator", role="admin",
-                        password_hash=hash_password("admin")))
-            db.commit()
+        have = {u.username.lower(): u for u in db.scalars(select(User))}
+        for r in ROLES:
+            u = have.get(r.role)
+            if u is None:
+                u = User(username=r.role, display_name="Administrator" if r.role == "admin" else r.label,
+                         title="System administrator" if r.role == "admin" else r.label, role=r.role, work_types=[r.role])
+                set_password(u, r.role)
+                db.add(u)
+                made += 1
+            elif not u.password_enc and check_password(r.role, u.password_hash):
+                u.password_enc = seal_password(r.role)  # an older account still on its first password
+        db.commit()
+    return made
+
+
+ensure_admin = ensure_accounts  # older name, kept for tests and scripts
 
 
 def _bearer(authorization: str | None) -> str | None:
