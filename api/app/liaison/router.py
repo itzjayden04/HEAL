@@ -337,53 +337,155 @@ def _resume(turn: Turn, text: str) -> bool:
     return True
 
 
-def chat(db: Session, thread: LiaisonThread, text: str) -> LiaisonMessage:
+def _route(turn: Turn, text: str) -> tuple[Classified | None, str | None]:
+    """Classify and run one message. Returns the classification, or a clarifying question when nothing is usable."""
+    db, thread = turn.db, turn.thread
+    p = turn.focus()
+    context = f"The clinician is talking about {p.full_name} ({p.mrn})." if p else ""
+    cls = classify(text, turn.drugs, context)
+    usable = [g for g in cls.guesses if g.confidence >= VERIFY]
+    if not usable and len(cls.guesses) <= 1:
+        # Never silently misroute a vague message: ask one question instead.
+        best = cls.guesses[0] if cls.guesses else None
+        q = cls.question or (f"Is this about {INTENTS[best.intent].label.lower()}? Add a little more detail and I'll route it."
+                             if best else "Could you say a bit more about what you need?")
+        return cls, q
+    thread.pending = None
+    guesses = cls.guesses  # weak guesses inside a bundle still run, with a verify flag
+    ordered = sorted(guesses, key=lambda g: INTENTS[g.intent].rank)
+    moved = [g for i, g in enumerate(ordered) if guesses.index(g) != i]
+    for seq, g in enumerate(ordered, start=1):
+        note = None
+        if g in moved and g.intent == "new_case":
+            note = "Ran first so the other requests have a case folder to file into."
+        elif g in moved and g.intent == "triage":
+            note = "Triage runs before orders."
+        turn.handle(g, seq, note)
+        if turn.thread.pending:  # a request is waiting on an answer: later ones wait too
+            for rest_seq, rest in enumerate(ordered[seq:], start=seq + 1):
+                turn.leaf(rest, "queued", "Waiting until the request above is answered. Send it again after.", rest_seq)
+            break
+    return cls, None
+
+
+def _reply(turn: Turn, cls: Classified | None, *, answer: str | None = None, docs: list[dict] | None = None,
+           classifier: str | None = None) -> LiaisonMessage:
+    leaves = turn.leaves
+    if len(leaves) == 1:
+        body = leaves[0]["summary"]
+    elif leaves:
+        body = f"I split that into {len(leaves)} requests:\n" + "\n".join(f"{i}. {l['summary']}" for i, l in enumerate(leaves, 1))
+    else:
+        body = ""
+    data = {"classifier": classifier or (cls.classifier if cls else "follow-up"), "status": "routed", "leaves": leaves,
+            "focus_encounter_id": turn.thread.focus_encounter_id}
+    if answer:
+        body = f"{answer}\n\n{body}".strip()
+        data["answer"] = answer
+        data["status"] = "answered" if not leaves else "routed"
+    if docs:
+        data["read"] = [d["name"] for d in docs]
+    reply = LiaisonMessage(thread_id=turn.thread.id, author="liaison", text=body or "Done.", data=data)
+    turn.db.add(reply)
+    turn.db.commit()
+    return reply
+
+
+# ---------------------------------------------------------------- documents (PDF, image and text attachments)
+DOC_CHARS = 40_000      # all documents together, sent to DeepSeek
+DOC_LOOKBACK = 6        # follow-up questions can use documents from this many recent user messages
+DOC_SYSTEM = """You are Liaison, the assistant inside HEAL, a hospital's operating system. A clinician attached \
+documents. Their text was pulled out by a PDF reader or OCR, so it can contain reading errors.
+
+Reply with JSON: {"answer": string, "request": string}
+
+answer: reply to the clinician's message using only what the documents say. If they wrote nothing, give a short \
+summary of what each document is and its key facts (patient, dates, findings, medicines, allergies, follow-up). \
+Plain sentences, at most about 120 words, no markdown headings. Quote numbers exactly as written. If something \
+they ask isn't in the documents, say so. Never decide doses, diagnoses or treatment; point out what a clinician \
+should check, and mention it if the text looks garbled.
+
+request: only when the clinician asks you to DO something HEAL can route, write it as one short plain request, \
+filling in details from the documents. HEAL can: open a case for a new patient ("New patient Ali Hassan, 54M, \
+chest pain"), suggest triage, suggest an imaging study, calculate a formulary dose, find free beds, summarise a \
+patient, start discharge, or create a task for a team. Join several with "and". Otherwise "".
+"""
+
+
+def _doc_block(docs: list[dict]) -> str:
+    out, left = [], DOC_CHARS
+    for i, d in enumerate(docs, 1):
+        body = (d.get("text") or "")[:max(left, 0)]
+        left -= len(body)
+        out.append(f"--- Document {i}: {d['name']} ({d['kind']}) ---\n{body or '(no readable text)'}")
+    return "\n\n".join(out)
+
+
+def _stub_answer(docs: list[dict]) -> str:
+    parts = []
+    for d in docs:
+        t = re.sub(r"\s+", " ", d.get("text") or "").strip()
+        if not t:
+            parts.append(f"I couldn't find readable text in {d['name']}.")
+            continue
+        start = t[:220].rsplit(" ", 1)[0] + ("…" if len(t) > 220 else "")
+        parts.append(f"{d['name']} starts: “{start}”")
+    return " ".join(parts)
+
+
+def _recent_docs(db: Session, thread: LiaisonThread) -> list[dict]:
+    msgs = db.scalars(select(LiaisonMessage).where(LiaisonMessage.thread_id == thread.id, LiaisonMessage.author == "user")
+                      .order_by(LiaisonMessage.id.desc()).limit(DOC_LOOKBACK)).all()
+    for m in msgs:
+        if (m.data or {}).get("attachments"):
+            return m.data["attachments"]
+    return []
+
+
+def _answer_from_docs(text: str, docs: list[dict]) -> tuple[str, str, str]:
+    """(answer, request to route, classifier name). The LLM only reads and drafts; routing still runs through tiers."""
+    from app.llm import get_llm
+
+    llm = get_llm()
+    out = llm.complete_json(DOC_SYSTEM, f"Clinician's message: {text or '(none, they only attached the files)'}\n\n{_doc_block(docs)}",
+                            max_tokens=700)
+    if isinstance(out, dict) and isinstance(out.get("answer"), str) and out["answer"].strip():
+        req = out.get("request") if isinstance(out.get("request"), str) else ""
+        return out["answer"].strip(), req.strip()[:500], "deepseek"
+    return _stub_answer(docs), "", "offline"
+
+
+def chat(db: Session, thread: LiaisonThread, text: str, attachments: list[dict] | None = None) -> LiaisonMessage:
     text = text.strip()[:2000]
-    user_msg = LiaisonMessage(thread_id=thread.id, author="user", text=text, data={})
+    docs = [{"name": a["name"], "kind": a["kind"], "text": (a.get("text") or "")[:20_000]} for a in (attachments or [])]
+    user_msg = LiaisonMessage(thread_id=thread.id, author="user", text=text,
+                              data={"attachments": docs} if docs else {})
     db.add(user_msg)
     db.commit()
     turn = Turn(db, thread, user_msg)
 
+    if docs:
+        answer, request, used = _answer_from_docs(text, docs)
+        cls = None
+        if request:
+            cls, _q = _route(turn, request)  # a vague request just isn't routed; the answer still stands
+        elif used == "offline" and text and not text.rstrip().endswith("?"):
+            cls, _q = _route(turn, text)
+        return _reply(turn, cls, answer=answer, docs=docs, classifier=f"{used} · read {len(docs)} file{'s' if len(docs) != 1 else ''}")
+
     cls: Classified | None = None
     if not _resume(turn, text):
-        p = turn.focus()
-        context = f"The clinician is talking about {p.full_name} ({p.mrn})." if p else ""
-        cls = classify(text, turn.drugs, context)
-        usable = [g for g in cls.guesses if g.confidence >= VERIFY]
-        if not usable and len(cls.guesses) <= 1:
-            # Never silently misroute a vague message: ask one question instead.
-            best = cls.guesses[0] if cls.guesses else None
-            q = cls.question or (f"Is this about {INTENTS[best.intent].label.lower()}? Add a little more detail and I'll route it."
-                                 if best else "Could you say a bit more about what you need?")
-            reply = LiaisonMessage(thread_id=thread.id, author="liaison", text=q,
+        cls, question = _route(turn, text)
+        if question:
+            earlier = _recent_docs(db, thread)
+            if earlier:  # a follow-up about a file sent a moment ago
+                answer, request, used = _answer_from_docs(text, earlier)
+                if request:
+                    _route(turn, request)
+                return _reply(turn, cls, answer=answer, docs=earlier, classifier=f"{used} · from earlier file")
+            reply = LiaisonMessage(thread_id=thread.id, author="liaison", text=question,
                                    data={"classifier": cls.classifier, "status": "needs_clarification", "leaves": []})
             db.add(reply)
             db.commit()
             return reply
-        thread.pending = None
-        guesses = cls.guesses  # weak guesses inside a bundle still run, with a verify flag
-        ordered = sorted(guesses, key=lambda g: INTENTS[g.intent].rank)
-        moved = [g for i, g in enumerate(ordered) if guesses.index(g) != i]
-        for seq, g in enumerate(ordered, start=1):
-            note = None
-            if g in moved and g.intent == "new_case":
-                note = "Ran first so the other requests have a case folder to file into."
-            elif g in moved and g.intent == "triage":
-                note = "Triage runs before orders."
-            turn.handle(g, seq, note)
-            if turn.thread.pending:  # a request is waiting on an answer: later ones wait too
-                for rest_seq, rest in enumerate(ordered[seq:], start=seq + 1):
-                    turn.leaf(rest, "queued", "Waiting until the request above is answered. Send it again after.", rest_seq)
-                break
-
-    leaves = turn.leaves
-    if len(leaves) == 1:
-        body = leaves[0]["summary"]
-    else:
-        body = f"I split that into {len(leaves)} requests:\n" + "\n".join(f"{i}. {l['summary']}" for i, l in enumerate(leaves, 1))
-    reply = LiaisonMessage(thread_id=thread.id, author="liaison", text=body,
-                           data={"classifier": cls.classifier if cls else "follow-up", "status": "routed", "leaves": leaves,
-                                 "focus_encounter_id": thread.focus_encounter_id})
-    db.add(reply)
-    db.commit()
-    return reply
+    return _reply(turn, cls)

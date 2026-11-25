@@ -6,3 +6,7 @@ pydantic==2.10.4
 pydantic-settings==2.7.0
 openai==1.58.1
 cryptography==44.0.0
+pypdf==7.1.1
+pypdfium2==5.15.2
+pillow==13.0.0
+pytesseract==0.3.13

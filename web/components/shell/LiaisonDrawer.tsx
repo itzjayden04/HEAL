@@ -32,6 +32,92 @@ const EXAMPLES: Record<string, string[]> = {
 
 function threadKey(userId: number, role: string) { return `heal.liaison.${userId}.${role}`; }
 
+// ---------------------------------------------------------------- files and voice
+// Files are read to text on the server (PDF text layer, OCR for images and scans); only that text goes to Liaison.
+type Kind = "pdf" | "image" | "text";
+type Att = { key: string; name: string; kind: Kind; status: "reading" | "ready" | "error"; text?: string; chars?: number; note?: string | null; error?: string };
+type Msg = ChatMessage & { data: ChatMessage["data"] & { answer?: string; read?: string[]; attachments?: { name: string; kind: Kind }[] } };
+const MAX_FILES = 3;
+const MAX_MB = 10;
+const ACCEPT = "application/pdf,image/png,image/jpeg,image/webp,image/gif,image/bmp,image/tiff,.txt,.csv,.md";
+const KIND_ICON: Record<Kind, string> = { pdf: "picture_as_pdf", image: "image", text: "description" };
+const kindOf = (f: File): Kind | null =>
+  f.type === "application/pdf" || /\.pdf$/i.test(f.name) ? "pdf"
+    : f.type.startsWith("image/") ? "image"
+    : f.type.startsWith("text/") || /\.(txt|csv|md)$/i.test(f.name) ? "text" : null;
+const dataUrl = (f: File) => new Promise<string>((ok, bad) => {
+  const r = new FileReader();
+  r.onload = () => ok(String(r.result)); r.onerror = () => bad(new Error("Couldn't open that file"));
+  r.readAsDataURL(f);
+});
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Recognizer = { lang: string; continuous: boolean; interimResults: boolean; start(): void; stop(): void;
+  onresult: ((e: any) => void) | null; onend: (() => void) | null; onerror: ((e: any) => void) | null };
+function speechCtor(): (new () => Recognizer) | null {
+  if (typeof window === "undefined") return null;
+  const w = window as any;
+  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
+}
+/* eslint-enable @typescript-eslint/no-explicit-any */
+
+// Browser speech-to-text. Words land in the message box so they can be checked before sending.
+function useDictation(setText: (fn: (t: string) => string) => void) {
+  const [listening, setListening] = useState(false);
+  const [supported, setSupported] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const rec = useRef<Recognizer | null>(null);
+  useEffect(() => { setSupported(!!speechCtor()); return () => rec.current?.stop(); }, []);
+  const toggle = useCallback(() => {
+    if (rec.current) { rec.current.stop(); return; }
+    const Ctor = speechCtor();
+    if (!Ctor) return;
+    const r = new Ctor();
+    r.lang = navigator.language || "en-US";
+    r.continuous = true; r.interimResults = true;
+    let base = "";
+    setText((t) => { base = t && !/\s$/.test(t) ? `${t} ` : t; return t; });
+    let finals = "";
+    r.onresult = (e) => {
+      let interim = "";
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const said = e.results[i][0].transcript;
+        if (e.results[i].isFinal) finals += said; else interim += said;
+      }
+      setText(() => (base + finals + interim).replace(/\s+/g, " ").trimStart());
+    };
+    r.onerror = (e) => setError(e.error === "not-allowed" || e.error === "service-not-allowed"
+      ? "Microphone access is blocked. Allow it in the browser's address bar." : e.error === "no-speech" ? null : "Voice input stopped.");
+    r.onend = () => { rec.current = null; setListening(false); };
+    rec.current = r; setError(null); setListening(true);
+    try { r.start(); } catch { rec.current = null; setListening(false); }
+  }, [setText]);
+  const stop = useCallback(() => rec.current?.stop(), []);
+  return { listening, supported, error, toggle, stop };
+}
+
+function FileChip({ a, onRemove }: { a: Att; onRemove?: () => void }) {
+  const detail = a.status === "reading" ? "Reading…" : a.status === "error" ? a.error
+    : a.chars ? `${a.chars.toLocaleString()} characters${a.note ? ` · ${a.note}` : ""}` : a.note ?? "No text found";
+  return (
+    <li title={a.note ?? a.error ?? undefined} className={cx("flex max-w-full items-center gap-2 rounded-xl bg-surface py-1.5 pr-1.5 pl-2 shadow-card animate-rise",
+      a.status === "error" && "ring-1 ring-critical/40")}>
+      <span className={a.status === "error" ? "text-critical" : "text-primary"}>
+        {a.status === "reading" ? <span className="block h-[18px] w-[18px] animate-spin rounded-full border-2 border-primary/25 border-t-primary" /> : <Icon name={KIND_ICON[a.kind]} size={18} />}
+      </span>
+      <span className="min-w-0 leading-tight">
+        <span className="block truncate text-[12px] font-medium">{a.name}</span>
+        <span className={cx("block truncate text-[10.5px]", a.status === "error" ? "text-critical" : "text-faint")}>{detail}</span>
+      </span>
+      {onRemove && (
+        <button type="button" aria-label={`Remove ${a.name}`} onClick={onRemove} className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-faint hover:bg-well hover:text-ink">
+          <Icon name="close" size={15} />
+        </button>
+      )}
+    </li>
+  );
+}
+
 function useLiaisonThread() {
   const { user, role } = useHeal();
   const [thread, setThread] = useState<ChatThread | null>(null);
@@ -78,15 +164,40 @@ function LeafCard({ l }: { l: Leaf }) {
   );
 }
 
-function Bubble({ m }: { m: ChatMessage }) {
+function Bubble({ m }: { m: Msg }) {
   if (m.author === "user") {
+    const files = m.data.attachments ?? [];
     return (
-      <div className="flex justify-end animate-rise">
-        <p className="max-w-[85%] rounded-[18px] rounded-br-md bg-primary px-3.5 py-2 text-[13px] leading-[19px] text-on-primary">{m.text}</p>
+      <div className="flex flex-col items-end gap-1 animate-rise">
+        {files.length > 0 && (
+          <ul className="flex max-w-[85%] flex-wrap justify-end gap-1">
+            {files.map((f, i) => (
+              <li key={i} className="flex max-w-full items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-[11.5px] font-medium text-primary">
+                <Icon name={KIND_ICON[f.kind] ?? "draft"} size={14} /><span className="truncate">{f.name}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {m.text && <p className="max-w-[85%] whitespace-pre-wrap rounded-[18px] rounded-br-md bg-primary px-3.5 py-2 text-[13px] leading-[19px] text-on-primary">{m.text}</p>}
       </div>
     );
   }
   const leaves = m.data.leaves ?? [];
+  if (m.data.answer) {
+    return (
+      <div className="flex gap-2 animate-rise">
+        <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary-soft text-primary"><Icon name="hub" size={16} /></span>
+        <div className="min-w-0 flex-1 rounded-[18px] rounded-tl-md bg-surface px-3 py-2 shadow-card">
+          {m.data.read && m.data.read.length > 0 && (
+            <p className="mb-1 flex items-center gap-1 truncate text-[11px] font-medium text-muted"><Icon name="plagiarism" size={14} /> Read {m.data.read.join(", ")}</p>
+          )}
+          <p className="whitespace-pre-line text-[13px] leading-[19px]">{m.data.answer}</p>
+          {leaves.length > 0 && <ul className="mt-2 space-y-1.5">{leaves.map((l, i) => <LeafCard key={l.ref ?? i} l={l} />)}</ul>}
+          <p className="mt-1 text-[10.5px] text-faint">{ago(m.created_at)} · from the file text, please check against the original</p>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex gap-2 animate-rise">
       <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary-soft text-primary"><Icon name="hub" size={16} /></span>
@@ -105,30 +216,69 @@ export function Chat() {
   const { thread, setThread, error, setError, start } = useLiaisonThread();
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [files, setFiles] = useState<Att[]>([]);
+  const [dragging, setDragging] = useState(false);
+  const picker = useRef<HTMLInputElement>(null);
   const end = useRef<HTMLDivElement>(null);
+  const voice = useDictation(setText);
   useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [thread?.messages.length, busy]);
 
+  const reading = files.some((f) => f.status === "reading");
+  const ready = files.filter((f) => f.status === "ready");
+
+  async function addFiles(list: FileList | File[]) {
+    const room = MAX_FILES - files.length;
+    const picked = Array.from(list).slice(0, Math.max(room, 0));
+    if (list.length > picked.length) setError(`Up to ${MAX_FILES} files per message.`);
+    for (const f of picked) {
+      const key = `${f.name}-${f.size}-${Math.random().toString(36).slice(2, 7)}`;
+      const kind = kindOf(f);
+      const base: Att = { key, name: f.name || "pasted image", kind: kind ?? "text", status: "reading" };
+      const fail = (msg: string) => setFiles((fs) => fs.map((x) => (x.key === key ? { ...x, status: "error", error: msg } : x)));
+      setFiles((fs) => [...fs, base]);
+      if (!kind) { fail("Only PDFs, images and text files"); continue; }
+      if (f.size > MAX_MB * 1024 * 1024) { fail(`Over ${MAX_MB} MB`); continue; }
+      dataUrl(f)
+        .then((data) => post<{ text: string; chars: number; note: string | null }>("/api/liaison/extract", { name: base.name, mime: f.type || null, data }))
+        .then((r) => setFiles((fs) => fs.map((x) => (x.key === key ? { ...x, status: "ready", text: r.text, chars: r.chars, note: r.note } : x))))
+        .catch((e: Error) => fail(e.message));
+    }
+  }
+
   async function send(msg = text) {
-    if (!thread || !msg.trim() || busy) return;
-    const optimistic: ChatMessage = { id: -Date.now(), author: "user", text: msg.trim(), created_at: new Date().toISOString(), data: {} };
+    if (!thread || busy || reading || (!msg.trim() && ready.length === 0)) return;
+    voice.stop();
+    const attachments = ready.map((f) => ({ name: f.name, kind: f.kind, text: f.text ?? "" }));
+    const optimistic: Msg = { id: -Date.now(), author: "user", text: msg.trim(), created_at: new Date().toISOString(),
+      data: { attachments: attachments.map(({ name, kind }) => ({ name, kind })) } };
     setThread({ ...thread, messages: [...thread.messages, optimistic] });
-    setText(""); setBusy(true); setError(null);
+    setText(""); setFiles([]); setBusy(true); setError(null);
     try {
-      const r = await post<{ reply: ChatMessage; pending: ChatThread["pending"] }>(`/api/liaison/threads/${thread.id}/messages`, { text: msg.trim() });
+      const r = await post<{ reply: ChatMessage; pending: ChatThread["pending"] }>(`/api/liaison/threads/${thread.id}/messages`, { text: msg.trim(), attachments });
       setThread((t) => t && { ...t, pending: r.pending, messages: [...t.messages, r.reply] });
       reload();
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
 
   const empty = thread && thread.messages.length === 0;
+  const canSend = !!thread && !busy && !reading && (!!text.trim() || ready.length > 0);
+  const tool = "grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-surface hover:text-ink disabled:opacity-30";
   return (
-    <>
+    <div className="relative flex min-h-0 flex-1 flex-col"
+      onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setDragging(true); } }}
+      onDragLeave={(e) => { if (e.currentTarget === e.target) setDragging(false); }}
+      onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); addFiles(e.dataTransfer.files); } setDragging(false); }}>
+      {dragging && (
+        <div className="pointer-events-none absolute inset-2 z-20 grid place-items-center rounded-3xl border-2 border-dashed border-primary/50 bg-canvas/85 backdrop-blur-sm">
+          <p className="flex items-center gap-2 text-[13px] font-semibold text-primary"><Icon name="upload_file" size={20} /> Drop a PDF or image</p>
+        </div>
+      )}
       <div className="flex-1 space-y-3 overflow-y-auto px-3 py-4 scrollbar-thin">
         {empty && (
           <div className="px-2 pt-4 text-center">
             <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary-soft text-primary"><Icon name="forum" size={26} fill /></span>
             <p className="mt-3 text-title font-semibold">Tell Liaison what you need</p>
-            <p className="mt-1 text-[12.5px] text-muted">Several things in one message are fine. Liaison opens case folders, routes each request to the right team, and asks when it isn’t sure. Clinical steps still need a human to sign.</p>
+            <p className="mt-1 text-[12.5px] text-muted">Several things in one message are fine. Liaison opens case folders, routes each request to the right team, and asks when it isn’t sure. Attach a PDF or photo of a letter, or speak instead of typing. Clinical steps still need a human to sign.</p>
             <div className="mt-4 space-y-2">
               {(EXAMPLES[role] ?? EXAMPLES.ed_physician).map((x) => (
                 <button key={x} onClick={() => send(x)} className="press block w-full rounded-2xl bg-surface px-3 py-2.5 text-left text-[12.5px] shadow-card hover:text-primary">“{x}”</button>
@@ -136,11 +286,11 @@ export function Chat() {
             </div>
           </div>
         )}
-        {thread?.messages.map((m) => <Bubble key={m.id} m={m} />)}
+        {thread?.messages.map((m) => <Bubble key={m.id} m={m as Msg} />)}
         {busy && (
           <div className="flex items-center gap-2 pl-9 text-[12px] text-muted">
             <span className="flex gap-1">{[0, 1, 2].map((i) => <span key={i} className="h-1.5 w-1.5 animate-shimmer rounded-full bg-muted" style={{ animationDelay: `${i * 0.2}s` }} />)}</span>
-            Routing…
+            {(thread?.messages.at(-1) as Msg | undefined)?.data.attachments?.length ? "Reading…" : "Routing…"}
           </div>
         )}
         {error && <p className="rounded-xl bg-critical-bg px-3 py-2 text-[12px] text-critical">{error}</p>}
@@ -148,12 +298,37 @@ export function Chat() {
       </div>
       <div className="border-t border-line/70 p-3">
         {thread?.pending && <p className="mb-2 flex items-center gap-1.5 px-1 text-[11.5px] font-medium text-sys-purple"><Icon name="help" size={14} fill /> Waiting for your answer, or say “cancel”.</p>}
-        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-end gap-2 rounded-[20px] bg-well py-1.5 pr-1.5 pl-3.5">
+        {files.length > 0 && (
+          <ul className="mb-2 flex flex-wrap gap-1.5">
+            {files.map((a) => <FileChip key={a.key} a={a} onRemove={() => setFiles((fs) => fs.filter((x) => x.key !== a.key))} />)}
+          </ul>
+        )}
+        {(voice.listening || voice.error) && (
+          <p className={cx("mb-2 flex items-center gap-1.5 px-1 text-[11.5px] font-medium", voice.error ? "text-critical" : "text-sys-red")}>
+            {voice.error ? <><Icon name="mic_off" size={14} /> {voice.error}</>
+              : <><span className="h-2 w-2 animate-pulse rounded-full bg-sys-red" /> Listening. Tap the mic again to stop.</>}
+          </p>
+        )}
+        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-end gap-1 rounded-[20px] bg-well py-1.5 pr-1.5 pl-1.5">
+          <input ref={picker} type="file" accept={ACCEPT} multiple hidden
+            onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
+          <button type="button" aria-label="Attach a PDF or image" title="Attach a PDF or image (text is read, not the picture)"
+            disabled={!thread || files.length >= MAX_FILES} onClick={() => picker.current?.click()} className={tool}>
+            <Icon name="attach_file" size={19} />
+          </button>
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} disabled={!thread}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
-            placeholder={thread?.pending ? "Type your answer" : "Message Liaison"}
-            className="max-h-32 min-h-7 flex-1 resize-none bg-transparent py-1 text-[13px] leading-5 text-ink outline-none placeholder:text-faint [field-sizing:content]" />
-          <button type="submit" aria-label="Send" disabled={!text.trim() || busy}
+            onPaste={(e) => { const fs = Array.from(e.clipboardData.files); if (fs.length) { e.preventDefault(); addFiles(fs); } }}
+            placeholder={voice.listening ? "Listening…" : thread?.pending ? "Type your answer" : files.length ? "Ask about the file, or just send" : "Message Liaison"}
+            className="max-h-32 min-h-7 flex-1 resize-none bg-transparent px-1 py-1 text-[13px] leading-5 text-ink outline-none placeholder:text-faint [field-sizing:content]" />
+          {voice.supported && (
+            <button type="button" aria-label={voice.listening ? "Stop voice input" : "Speak instead of typing"} aria-pressed={voice.listening}
+              title={voice.listening ? "Stop" : "Speak instead of typing"} disabled={!thread} onClick={voice.toggle}
+              className={cx(tool, voice.listening && "bg-sys-red/15 text-sys-red hover:bg-sys-red/20 hover:text-sys-red")}>
+              <Icon name="mic" size={19} fill={voice.listening} />
+            </button>
+          )}
+          <button type="submit" aria-label="Send" disabled={!canSend}
             className="press grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-on-primary transition-opacity disabled:opacity-30">
             <Icon name="arrow_upward" size={19} />
           </button>
@@ -163,7 +338,7 @@ export function Chat() {
           {thread && thread.messages.length > 0 && <button onClick={start} className="font-semibold hover:text-ink">New chat</button>}
         </div>
       </div>
-    </>
+    </div>
   );
 }
 
