@@ -90,6 +90,8 @@ Liaison (ideas from MyTadbir's intent router):
 5. **Keeps context**: "paracetamol for him" means the patient you were just talking about.
 6. Runs every request through the same tier guard as everything else. Anything that acts on a patient or a machine is refused.
 
+**Files and voice.** The paperclip (or drag and drop, or paste) attaches up to 3 PDFs, images or text files, 10 MB each. The API reads them to text only, nothing looks at the picture itself: `pypdf` for a PDF's text layer, Tesseract OCR (English and Malay) for images and for scanned PDF pages (rendered with `pypdfium2`). DeepSeek then answers from that text, and if you asked for something HEAL can do ("open a case for this patient"), Liaison routes it like a typed message, through the same tiers. Follow-up questions use the last file sent. The mic button uses the browser's own speech-to-text (Chrome, Edge, Safari) and puts the words in the message box to check before sending. On Railway, `api/railpack.json` installs Tesseract; locally run `apt install tesseract-ocr tesseract-ocr-msa` or `brew install tesseract tesseract-lang`. Without it, PDFs with text still work and images say OCR isn't installed.
+
 Each request is filed into the patient's **case folder** (the visit is the folder, document types are branches, items are leaves), shown on the patient page.
 
 ### Walkthrough (about 3 minutes, as admin using *View workspace as*)
@@ -132,7 +134,7 @@ Everything under `/api` except `/api/auth/login` needs `Authorization: Bearer <t
 - `GET /api/me/agent` your own agent: its team, every tool with tier, approver, parameters and how often it has worked for you
 - `GET /api/notes?status=draft` documents your agent drafted for you, `POST /api/notes/{id}/sign` read, edit, sign
 - `GET|POST /api/users`, `PATCH /api/users/{id}` staff accounts (administrators)
-- `POST /api/liaison/threads`, `GET /api/liaison/threads/{id}`, `POST /api/liaison/threads/{id}/messages` Liaison chat
+- `POST /api/liaison/threads`, `GET /api/liaison/threads/{id}`, `POST /api/liaison/threads/{id}/messages` Liaison chat (messages take optional `attachments`), `POST /api/liaison/extract` reads a base64 file to text
 - `GET /api/encounters/{id}/folder` the case folder tree
 - `GET /health` liveness, `GET /health/ready` database and LLM status
 - `GET /api/manifests`, `GET /api/manifests/{role}`

@@ -1,12 +1,17 @@
 """Liaison chat and the case folder view (folder = visit, branches = documents, leaves = items)."""
 
+import base64
+import binascii
+
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field
+from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import actor
 from app.db import get_db
+from app.liaison import attachments as files
 from app.liaison import router as liaison
 from app.models import Approval, AuditLog, Bed, Encounter, LiaisonMessage, LiaisonRequest, LiaisonThread, Patient, Task
 
@@ -17,8 +22,28 @@ class ThreadIn(BaseModel):
     role: str | None = None  # administrators can chat from the workspace they are viewing
 
 
+class AttachmentIn(BaseModel):
+    """A file already read by POST /liaison/extract. Only its text comes back with the message."""
+    name: str = Field(min_length=1, max_length=120)
+    kind: str = Field(pattern="^(pdf|image|text)$")
+    text: str = Field(default="", max_length=files.MAX_CHARS)
+
+
 class MessageIn(BaseModel):
-    text: str = Field(min_length=1, max_length=2000)
+    text: str = Field(default="", max_length=2000)
+    attachments: list[AttachmentIn] = Field(default_factory=list, max_length=3)
+
+    @model_validator(mode="after")
+    def _something(self):
+        if not self.text.strip() and not self.attachments:
+            raise ValueError("Write a message or attach a file")
+        return self
+
+
+class FileIn(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    mime: str | None = Field(default=None, max_length=120)
+    data: str = Field(min_length=1, max_length=files.MAX_BYTES * 4 // 3 + 16)  # base64
 
 
 def _msg(m: LiaisonMessage) -> dict:
@@ -50,8 +75,23 @@ def send_message(thread_id: str, body: MessageIn, db: Session = Depends(get_db))
     t = db.get(LiaisonThread, thread_id)
     if t is None:
         raise HTTPException(404, "Conversation not found")
-    reply = liaison.chat(db, t, body.text)
+    reply = liaison.chat(db, t, body.text, [a.model_dump() for a in body.attachments])
     return {"reply": _msg(reply), "focus_encounter_id": t.focus_encounter_id, "pending": t.pending}
+
+
+@router.post("/liaison/extract")
+async def extract_file(body: FileIn):
+    """Read a PDF, image or text file and return its text. Nothing is stored until the message is sent."""
+    raw = body.data.split(",", 1)[1] if body.data.startswith("data:") else body.data
+    try:
+        data = base64.b64decode(raw, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(400, "That file didn't upload properly. Try again.")
+    try:
+        out = await run_in_threadpool(files.extract, body.name, body.mime, data)  # OCR blocks for a second or two
+    except files.UnsupportedFile as e:
+        raise HTTPException(415, str(e))
+    return out.as_dict()
 
 
 # ---------------------------------------------------------------- case folder
