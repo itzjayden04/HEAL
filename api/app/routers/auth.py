@@ -4,10 +4,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import audit
-from app.auth import (check_password, current_role, current_user, end_session, hash_password, require_admin,
-                      session_of, start_session, work_types_of)
+from datetime import datetime, timedelta, timezone
+
+from app.auth import (check_password, current_role, current_user, end_session, require_admin, session_of, set_password,
+                      start_session, unseal_password, work_types_of)
 from app.db import get_db
-from app.models import RoleManifest, User
+from app.models import Approval, AuditLog, AuthSession, ClinicalNote, RoleManifest, User
 
 router = APIRouter(tags=["auth"])
 
@@ -28,7 +30,7 @@ class UserIn(BaseModel):
     title: str | None = None
     role: str
     work_types: list[str] = []
-    password: str = Field(min_length=6, max_length=128)
+    password: str = Field(min_length=4, max_length=128)
 
 
 class UserPatch(BaseModel):
@@ -37,12 +39,7 @@ class UserPatch(BaseModel):
     role: str | None = None
     work_types: list[str] | None = None
     active: bool | None = None
-    password: str | None = Field(default=None, min_length=5, max_length=128)
-
-
-class PasswordIn(BaseModel):
-    current: str
-    new: str = Field(min_length=6, max_length=128)
+    password: str | None = Field(default=None, min_length=4, max_length=128)
 
 
 def out(u: User, db: Session | None = None) -> dict:
@@ -63,12 +60,14 @@ def _work_type_label(db: Session, role: str) -> dict:
 
 @router.post("/auth/login")
 def login(body: LoginIn, db: Session = Depends(get_db)):
+    """Sign in to one role. The role is picked first; the account must hold it. Administrators may enter any role."""
     u = db.scalar(select(User).where(func.lower(User.username) == body.username.strip().lower()))
     if u is None or not u.active or not check_password(body.password, u.password_hash):
         raise HTTPException(401, "Wrong username or password")
     allowed = work_types_of(db, u)
     if body.work_type and body.work_type not in allowed:
-        raise HTTPException(403, "You don't have that work type. Ask an administrator to add it.")
+        label = _work_type_label(db, body.work_type)["display_name"]
+        raise HTTPException(403, f"This account can't sign in as {label}. Pick the role on your account.")
     role = body.work_type or (allowed[0] if len(allowed) == 1 else None)
     token = start_session(db, u, role)
     audit.record(db, actor=u.display_name, actor_type="human", role=role, action="user.signed_in", entity="user",
@@ -76,6 +75,12 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
     db.commit()
     return {"token": token, "user": out(u, db), "work_type": role,
             "work_types": [_work_type_label(db, r) for r in allowed]}
+
+
+@router.get("/auth/roles")
+def sign_in_roles(db: Session = Depends(get_db)):
+    """Every role on the sign-in picker. Public: names only, no accounts."""
+    return [_work_type_label(db, r) for r in ["admin", *[r for r in db.scalars(select(RoleManifest.role).order_by(RoleManifest.id)) if r != "admin"]]]
 
 
 @router.post("/auth/work-type")
@@ -104,13 +109,10 @@ def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
             "work_types": [_work_type_label(db, r) for r in work_types_of(db, user)]}
 
 
-@router.post("/auth/password", status_code=204)
-def change_password(body: PasswordIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    u = db.get(User, user.id)
-    if not check_password(body.current, u.password_hash):
-        raise HTTPException(400, "Current password is wrong")
-    u.password_hash = hash_password(body.new)
-    db.commit()
+@router.post("/auth/password", status_code=403)
+def change_password():
+    """Staff can't change their own password. An administrator sets it from Staff accounts."""
+    raise HTTPException(403, "Ask an administrator to change your password")
 
 
 def _check_role(db: Session, role: str) -> None:
@@ -135,7 +137,8 @@ def create_user(body: UserIn, admin: User = Depends(require_admin), db: Session 
     if db.scalar(select(User.id).where(func.lower(User.username) == body.username.lower())):
         raise HTTPException(409, "That username is taken")
     u = User(username=body.username, display_name=body.display_name.strip(), title=body.title, role=body.role,
-             work_types=list(dict.fromkeys([body.role, *body.work_types])), password_hash=hash_password(body.password))
+             work_types=list(dict.fromkeys([body.role, *body.work_types])))
+    set_password(u, body.password)
     db.add(u)
     db.flush()
     audit.record(db, actor=admin.display_name, actor_type="human", role="admin", action="user.created", entity="user",
@@ -160,8 +163,69 @@ def update_user(user_id: int, body: UserPatch, admin: User = Depends(require_adm
     if body.work_types is not None or body.role:
         u.work_types = list(dict.fromkeys([u.role, *(body.work_types if body.work_types is not None else u.work_types or [])]))
     if body.password:
-        u.password_hash = hash_password(body.password)
-    audit.record(db, actor=admin.display_name, actor_type="human", role="admin", action="user.updated", entity="user",
-                 entity_id=u.id, details=body.model_dump(exclude={"password"}, exclude_none=True))
+        set_password(u, body.password)
+        db.query(AuthSession).filter(AuthSession.user_id == u.id).delete()  # a new password signs them out everywhere
+    details = body.model_dump(exclude={"password"}, exclude_none=True)
+    if body.password:
+        details["password_changed"] = True
+    audit.record(db, actor=admin.display_name, actor_type="human", role="admin",
+                 action="user.password_set" if body.password and len(details) == 1 else "user.updated", entity="user",
+                 entity_id=u.id, details=details)
     db.commit()
     return out(u)
+
+
+@router.get("/users/{user_id}/password")
+def read_password(user_id: int, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """An administrator reads a staff member's current password. Every read is audited."""
+    u = db.get(User, user_id)
+    if u is None:
+        raise HTTPException(404, "No such user")
+    pw = unseal_password(u.password_enc)
+    audit.record(db, actor=admin.display_name, actor_type="human", role="admin", action="user.password_viewed",
+                 entity="user", entity_id=u.id, details={"username": u.username})
+    db.commit()
+    return {"username": u.username, "password": pw,
+            "note": None if pw else "Not on record. Set a new password to make it readable."}
+
+
+@router.get("/staff/stats")
+def staff_stats(_: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Activity for every account: who is signed in now, sign-ins and actions this week, sign-offs and signatures."""
+    now = datetime.now(timezone.utc)
+    week = now - timedelta(days=7)
+    day = now - timedelta(hours=24)
+    users = db.scalars(select(User).order_by(User.role, User.display_name)).all()
+    online = {s.user_id: s.role for s in db.scalars(select(AuthSession).where(AuthSession.expires_at > now,
+                                                                                AuthSession.created_at > now - timedelta(hours=12)))}
+    events = db.scalars(select(AuditLog).where(AuditLog.actor_type == "human", AuditLog.ts > week)).all()
+    by: dict[str, dict] = {}
+    for e in events:
+        d = by.setdefault(e.actor, {"actions_7d": 0, "actions_24h": 0, "sign_ins_7d": 0, "approvals_7d": 0, "tasks_done_7d": 0,
+                                    "last_action_at": None})
+        d["actions_7d"] += 1
+        d["actions_24h"] += e.ts > day
+        d["sign_ins_7d"] += e.action == "user.signed_in"
+        d["approvals_7d"] += e.action in ("approval.approved", "approval.rejected", "order.verified", "report.signed")
+        d["tasks_done_7d"] += e.action == "task.done"
+        d["last_action_at"] = max(d["last_action_at"] or e.ts, e.ts)
+    signed = dict(db.execute(select(ClinicalNote.signed_by, func.count()).where(ClinicalNote.status == "signed")
+                             .group_by(ClinicalNote.signed_by)).all())
+    pending = dict(db.execute(select(Approval.required_role, func.count()).where(Approval.status == "pending")
+                              .group_by(Approval.required_role)).all())
+    rows = []
+    for u in users:
+        d = by.get(u.display_name, {})
+        rows.append({"id": u.id, "username": u.username, "display_name": u.display_name, "role": u.role, "active": u.active,
+                     "online": u.id in online, "online_as": online.get(u.id), "last_login_at": u.last_login_at,
+                     "actions_7d": d.get("actions_7d", 0), "actions_24h": d.get("actions_24h", 0),
+                     "sign_ins_7d": d.get("sign_ins_7d", 0), "approvals_7d": d.get("approvals_7d", 0),
+                     "tasks_done_7d": d.get("tasks_done_7d", 0), "notes_signed": signed.get(u.display_name, 0),
+                     "last_action_at": d.get("last_action_at"), "waiting_for_role": pending.get(u.role, 0)})
+    return {
+        "totals": {"accounts": len(users), "active": sum(u.active for u in users), "online": len(online),
+                   "never_signed_in": sum(1 for u in users if u.last_login_at is None),
+                   "disabled": sum(not u.active for u in users), "actions_24h": sum(r["actions_24h"] for r in rows),
+                   "password_views_7d": sum(1 for e in events if e.action == "user.password_viewed")},
+        "users": rows,
+    }

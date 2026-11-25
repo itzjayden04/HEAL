@@ -1,5 +1,8 @@
 // HEAL design system primitives. Restyle here, not in every screen.
+"use client";
+import { useState } from "react";
 import type { Tier } from "@/lib/types";
+import { GLOSSARY } from "./glossary";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 export { cx };
@@ -49,9 +52,9 @@ export function Kbd({ children, className = "" }: { children: React.ReactNode; c
 }
 
 export function Card({
-  title, subtitle, icon, action, children, className = "", bodyClass = "p-4", id,
+  title, subtitle, icon, action, children, className = "", bodyClass = "p-4", id, info,
 }: {
-  title?: React.ReactNode; subtitle?: React.ReactNode; icon?: string; action?: React.ReactNode;
+  title?: React.ReactNode; subtitle?: React.ReactNode; icon?: string; action?: React.ReactNode; info?: string;
   children: React.ReactNode; className?: string; bodyClass?: string; id?: string;
 }) {
   return (
@@ -61,7 +64,7 @@ export function Card({
           <div className="flex min-w-0 items-center gap-2.5">
             {icon && <IconTile icon={icon} size={26} />}
             <div className="min-w-0">
-              <h2 className="truncate text-title font-semibold tracking-[-0.01em]">{title}</h2>
+              <h2 className="flex items-center gap-1.5 truncate text-title font-semibold tracking-[-0.01em]">{title}{info && <Info term={info} />}</h2>
               {subtitle && <p className="truncate text-[12px] text-muted">{subtitle}</p>}
             </div>
           </div>
@@ -73,14 +76,14 @@ export function Card({
   );
 }
 
-export function PageHeader({ eyebrow, title, subtitle, actions }: {
-  eyebrow?: React.ReactNode; title: React.ReactNode; subtitle?: React.ReactNode; actions?: React.ReactNode;
+export function PageHeader({ eyebrow, title, subtitle, actions, info }: {
+  eyebrow?: React.ReactNode; title: React.ReactNode; subtitle?: React.ReactNode; actions?: React.ReactNode; info?: string;
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         {eyebrow && <p className="mb-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-primary">{eyebrow}</p>}
-        <h1 className="text-display font-bold tracking-[-0.03em]">{title}</h1>
+        <h1 className="flex items-center gap-2 text-display font-bold tracking-[-0.03em]">{title}{info && <Info term={info} className="mt-1" />}</h1>
         {subtitle && <p className="mt-1 max-w-2xl text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -98,7 +101,7 @@ const TIER: Record<Tier, { label: string; cls: string; icon: string }> = {
 export function TierBadge({ tier, short = false }: { tier: Tier; short?: boolean }) {
   const t = TIER[tier];
   return (
-    <span title={`${tier}: ${t.label}`} className={cx("inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 text-[10.5px] font-semibold", t.cls)}>
+    <span title={`${tier}: ${GLOSSARY[tier] ?? t.label}`} className={cx("inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 text-[10.5px] font-semibold", t.cls)}>
       <Icon name={t.icon} size={12} />
       {tier}{!short && <span className="font-medium"> {t.label}</span>}
     </span>
@@ -165,8 +168,8 @@ export function AllergyChip({ allergies }: { allergies: string[] }) {
 const TONE_COLOR = { critical: "var(--c-red)", warn: "var(--c-orange)", ok: "var(--c-green)", info: "var(--c-blue)" } as const;
 
 /** Dashboard widget: coloured symbol tile, a big number and, optionally, a ring like the iOS battery widget. */
-export function Stat({ label, value, hint, icon, tone, ring }: {
-  label: string; value: React.ReactNode; hint?: React.ReactNode; icon?: string; tone?: "warn" | "critical" | "ok" | "info"; ring?: number;
+export function Stat({ label, value, hint, icon, tone, ring, info }: {
+  label: string; value: React.ReactNode; hint?: React.ReactNode; icon?: string; tone?: "warn" | "critical" | "ok" | "info"; ring?: number; info?: string;
 }) {
   const color = tone ? TONE_COLOR[tone] : "var(--c-primary)";
   return (
@@ -175,6 +178,7 @@ export function Stat({ label, value, hint, icon, tone, ring }: {
         <div className="flex items-center gap-2 text-[12px] font-medium text-muted">
           {icon && ring == null && <IconTile icon={icon} color={color} size={22} />}
           <span className="truncate">{label}</span>
+          {info && <Info term={info} />}
         </div>
         <div className="mt-1.5 text-[26px] leading-8 font-bold tracking-[-0.03em] tnum" style={tone ? { color } : undefined}>{value}</div>
         {hint && <div className="truncate text-[12px] text-muted">{hint}</div>}
@@ -322,11 +326,11 @@ export function Skeleton({ className = "" }: { className?: string }) {
   return <div className={cx("animate-shimmer rounded-md bg-well", className)} />;
 }
 
-export function Field({ label, hint, children, className = "" }: { label: string; hint?: string; children: React.ReactNode; className?: string }) {
+export function Field({ label, hint, children, className = "", info }: { label: string; hint?: string; children: React.ReactNode; className?: string; info?: string }) {
   return (
     <label className={cx("block", className)}>
       <span className="mb-1 flex items-baseline justify-between text-[12px] font-medium text-ink-2">
-        {label}
+        <span className="flex items-center gap-1">{label}{info && <Info term={info} />}</span>
         {hint && <span className="font-normal text-faint">{hint}</span>}
       </span>
       {children}
@@ -341,10 +345,10 @@ export function Dot({ className = "bg-ok" }: { className?: string }) {
   return <span className={cx("inline-block h-1.5 w-1.5 shrink-0 rounded-full", className)} />;
 }
 
-export function KeyValue({ label, children }: { label: string; children: React.ReactNode }) {
+export function KeyValue({ label, children, info }: { label: string; children: React.ReactNode; info?: string }) {
   return (
     <div className="min-w-0">
-      <dt className="text-label font-semibold uppercase text-faint">{label}</dt>
+      <dt className="flex items-center gap-1 text-label font-semibold uppercase text-faint">{label}{info && <Info term={info} />}</dt>
       <dd className="mt-0.5 line-clamp-2 text-ink">{children}</dd>
     </div>
   );
@@ -354,3 +358,26 @@ export function KeyValue({ label, children }: { label: string; children: React.R
 export const tableCls =
   "w-full [&_th]:whitespace-nowrap [&_th]:px-3 [&_th]:py-2.5 [&_th]:text-left [&_th]:text-label [&_th]:font-semibold [&_th]:uppercase [&_th]:text-faint " +
   "[&_td]:px-3 [&_td]:py-2.5 [&_th:first-child]:pl-4 [&_td:first-child]:pl-4 [&_th:last-child]:pr-4 [&_td:last-child]:pr-4 [&_tbody_tr]:border-t [&_tbody_tr]:border-line";
+
+/** (i) button that explains a term on hover, focus or tap. Pass a GLOSSARY key, or your own text. */
+export function Info({ term, text, className = "" }: { term?: string; text?: string; className?: string }) {
+  const [open, setOpen] = useState(false);
+  const body = text ?? (term ? GLOSSARY[term] : undefined);
+  if (!body) return null;
+  return (
+    <span className={cx("group/info relative inline-flex align-middle", className)}
+      onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+      <button type="button" aria-label={`What is ${term ?? "this"}?`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(!open); }}
+        onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
+        className="grid h-4 w-4 place-items-center rounded-full text-faint transition-colors hover:text-primary focus-visible:text-primary">
+        <Icon name="info" size={14} />
+      </button>
+      {open && (
+        <span role="tooltip" className="absolute bottom-full left-1/2 z-[60] mb-1.5 w-60 -translate-x-1/2 rounded-xl bg-island px-3 py-2 text-left text-[12px] leading-[17px] font-normal normal-case tracking-normal text-white shadow-float animate-rise">
+          {term && <span className="mb-0.5 block font-semibold">{term}</span>}
+          {body}
+        </span>
+      )}
+    </span>
+  );
+}

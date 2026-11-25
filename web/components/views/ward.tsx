@@ -47,7 +47,7 @@ export function Ward() {
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Occupancy" value={`${occupied.length}/${wardBeds.length}`} icon="bed" ring={occupied.length / Math.max(1, wardBeds.length)} tone="info" hint={`${Math.round((occupied.length / Math.max(1, wardBeds.length)) * 100)}% full`} />
         <Stat label="Ready beds" value={wardBeds.filter((b) => b.status === "free").length} icon="check_circle" tone="ok" />
-        <Stat label="NEWS 5 or more" value={scores.filter((s) => s >= 5).length} icon="emergency" tone={scores.some((s) => s >= 5) ? "critical" : "ok"} />
+        <Stat info="NEWS" label="NEWS 5 or more" value={scores.filter((s) => s >= 5).length} icon="emergency" tone={scores.some((s) => s >= 5) ? "critical" : "ok"} />
         <Stat label="Your open tasks" value={mine.length} icon="checklist" tone={mine.length ? "warn" : "ok"} />
       </div>
 
@@ -131,7 +131,7 @@ export function Handover() {
 
   return (
     <>
-      <PageHeader eyebrow="Inpatient" title="Shift handover" subtitle="SBAR drafted from the live record. Read it, then hand over in person." />
+      <PageHeader eyebrow="Inpatient" title="Shift handover" info="SBAR" subtitle="SBAR drafted from the live record. Read it, then hand over in person." />
       <div className="grid gap-5 lg:grid-cols-[280px_1fr]">
         <Card bodyClass="p-2" className="self-start">
           {ward.map((x) => {
@@ -180,7 +180,7 @@ export function Discharges() {
   const withPlan = encounters.filter((e) => e.department === "ward" && tasks.some((t) => t.encounter_id === e.id));
   return (
     <>
-      <PageHeader eyebrow="Inpatient" title="Discharges" subtitle="Each step unlocks when the one before it is done. The bed is released last." />
+      <PageHeader eyebrow="Inpatient" title="Discharges" info="Discharge" subtitle="Each step unlocks when the one before it is done. The bed is released last." />
       {withPlan.length === 0 ? <Card><Empty icon="logout" title="No discharges planned" /></Card>
         : <div className="space-y-5">{withPlan.map((e) => <DischargePlan key={e.id} e={e} />)}</div>}
     </>
@@ -284,7 +284,7 @@ export function BedBoard() {
       <PageHeader eyebrow="Patient flow" title="Bed board" subtitle="Every bed in the hospital, live."
         actions={<Segmented value={filter} onChange={setFilter} options={[{ id: "all", label: "All" }, { id: "free", label: "Free" }, { id: "cleaning", label: "Cleaning" }, { id: "occupied", label: "Occupied" }]} />} />
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Occupancy" value={`${occ}%`} icon="donut_large" hint={`${count("occupied")} of ${beds.length} beds`} tone={occ > 90 ? "critical" : occ > 80 ? "warn" : undefined} />
+        <Stat info="Occupancy" label="Occupancy" value={`${occ}%`} icon="donut_large" hint={`${count("occupied")} of ${beds.length} beds`} tone={occ > 90 ? "critical" : occ > 80 ? "warn" : undefined} />
         <Stat label="Ready now" value={count("free")} icon="check_circle" tone="ok" />
         <Stat label="Being cleaned" value={count("cleaning")} icon="mop" />
         <Stat label="Out of service" value={count("blocked")} icon="block" />

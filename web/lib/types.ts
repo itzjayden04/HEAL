@@ -41,6 +41,8 @@ export interface Task {
   assigned_role: string | null; assigned_agent: string | null; status: string; tier: Tier; depends_on: number[];
   payload?: { details?: string; priority?: "routine" | "urgent" | "stat"; requested_by?: string; from_tool?: string };
   created_at?: string;
+  /** When the status last changed: for a job in progress, when it was started. */
+  updated_at?: string;
 }
 
 export interface Approval {
@@ -126,4 +128,15 @@ export interface FolderLeaf {
 export interface Folder {
   root: { encounter_id: number; patient_id: number; mrn: string; name: string; status: string; department: string; arrived_at: string; complaint: string | null };
   branches: { key: string; label: string; icon: string; leaves: FolderLeaf[] }[];
+}
+
+/** One account's activity, for the administrator's Staff page. */
+export interface StaffStat {
+  id: number; username: string; display_name: string; role: string; active: boolean; online: boolean; online_as: string | null;
+  last_login_at: string | null; actions_7d: number; actions_24h: number; sign_ins_7d: number; approvals_7d: number;
+  tasks_done_7d: number; notes_signed: number; last_action_at: string | null; waiting_for_role: number;
+}
+export interface StaffStats {
+  totals: { accounts: number; active: number; online: number; never_signed_in: number; disabled: number; actions_24h: number; password_views_7d: number };
+  users: StaffStat[];
 }

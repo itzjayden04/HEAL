@@ -33,7 +33,7 @@ export function Governance() {
 
   return (
     <>
-      <PageHeader eyebrow="Administration" title="Agent governance" subtitle="Which agents run, which tools they hold, and how far each tool may act on its own." />
+      <PageHeader eyebrow="Administration" title="Agent governance" info="Tier" subtitle="Which agents run, which tools they hold, and how far each tool may act on its own." />
       <div className="mb-5 flex items-start gap-3 rounded-xl border border-t2-line bg-t2-bg/70 p-4">
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface text-t2"><Icon name="gpp_maybe" size={19} /></span>
         <div>
@@ -43,9 +43,9 @@ export function Governance() {
       </div>
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Agents running" value={`${agents.filter((a) => a.enabled).length}/${agents.length}`} icon="smart_toy" />
-        <Stat label="T1 auto tools" value={tierCount("T1")} icon="bolt" />
-        <Stat label="T2 approval tools" value={tierCount("T2")} icon="front_hand" tone="warn" />
-        <Stat label="Read-only tools" value={tierCount("T0")} icon="visibility" />
+        <Stat info="T1" label="T1 auto tools" value={tierCount("T1")} icon="bolt" />
+        <Stat info="T2" label="T2 approval tools" value={tierCount("T2")} icon="front_hand" tone="warn" />
+        <Stat info="T0" label="Read-only tools" value={tierCount("T0")} icon="visibility" />
       </div>
       <Tabs className="mb-4" value={tab} onChange={setTab} tabs={[
         { id: "agents", label: "Agents", count: agents.length }, { id: "tools", label: "Tools", count: tools?.length }, { id: "roles", label: "Work types", count: roles?.length },

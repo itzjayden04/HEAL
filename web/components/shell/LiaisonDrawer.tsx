@@ -407,7 +407,7 @@ export function LiaisonDrawer({ side = "right" }: { side?: "left" | "right" }) {
         className={cx("absolute inset-y-0 z-10 w-1.5 cursor-col-resize hover:bg-primary/30", side === "right" ? "-left-[3px]" : "-right-[3px]")} />
       <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-line/70 px-3">
         <div className="flex items-center gap-2.5">
-          <span className="grid h-8 w-8 place-items-center rounded-[9px] text-white" style={{ background: "linear-gradient(150deg, var(--c-mint), var(--c-primary))" }}><Icon name="hub" size={18} fill /></span>
+          <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-primary/12 text-primary"><Icon name="hub" size={18} fill /></span>
           <div className="leading-tight">
             <p className="font-semibold">Liaison</p>
             <p className="flex items-center gap-1 text-[11px] text-muted"><Dot className="bg-sys-green" /> Routing across departments</p>

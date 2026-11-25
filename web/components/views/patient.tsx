@@ -31,7 +31,7 @@ export function PatientDetail() {
           <KeyValue label="Reason">{enc?.chief_complaint ?? "–"}</KeyValue>
           <KeyValue label={enc?.encounter_type === "inpatient" ? "Admitted" : "Arrived"}>{enc ? <span className="tnum">{duration(minutesSince(enc.arrived_at))} ago</span> : "–"}</KeyValue>
           <KeyValue label="Weight"><span className="tnum">{p.weight_kg ?? "–"} kg</span></KeyValue>
-          <KeyValue label="eGFR"><span className={cx("tnum", (p.egfr ?? 99) < 30 && "font-semibold text-critical")}>{p.egfr ?? "–"} mL/min</span></KeyValue>
+          <KeyValue label="eGFR" info="eGFR"><span className={cx("tnum", (p.egfr ?? 99) < 30 && "font-semibold text-critical")}>{p.egfr ?? "–"} mL/min</span></KeyValue>
         </dl>
       </Card>
 

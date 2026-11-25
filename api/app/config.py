@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     deepseek_base_url: str = "https://api.deepseek.com"
     deepseek_model: str = "deepseek-chat"
     cors_origins: str = "http://localhost:3000"
+    # Encrypts the copy of each password an administrator may read. Set it on Railway; without it a key is
+    # derived from DATABASE_URL so existing deploys keep working.
+    secret_key: str | None = None
 
     @property
     def sqlalchemy_url(self) -> str:

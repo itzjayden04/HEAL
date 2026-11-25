@@ -31,6 +31,7 @@ export function Approvals() {
       <PageHeader
         eyebrow="Human in the loop"
         title="Approvals"
+        info="Approval"
         subtitle="Agents can only suggest clinical actions. Each one waits here until the right clinician approves or rejects it."
       />
       <Tabs className="mb-5" value={tab} onChange={setTab} tabs={[
@@ -146,7 +147,7 @@ export function AuditLog() {
 
   return (
     <>
-      <PageHeader eyebrow="Governance" title="Audit log" subtitle="Every agent tool call and every human decision, append-only." />
+      <PageHeader eyebrow="Governance" title="Audit log" info="Audit log" subtitle="Every agent tool call and every human decision, append-only." />
       <Card bodyClass="">
         <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
           <Segmented value={who} onChange={setWho} options={[{ id: "all", label: "Everyone" }, { id: "agent", label: "Agents" }, { id: "human", label: "Humans" }]} />

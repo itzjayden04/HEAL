@@ -8,7 +8,7 @@ from app import tools  # noqa: F401  (registers agent tools)
 from app.config import get_settings
 from app import hospital
 from app.db import SessionLocal, init_db
-from app.auth import at_work, ensure_admin
+from app.auth import at_work, ensure_accounts
 from app.routers import auth, clinical, health, liaison, registry
 
 logging.basicConfig(level=logging.INFO)
@@ -17,9 +17,9 @@ logging.basicConfig(level=logging.INFO)
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     init_db()
-    ensure_admin()
     with SessionLocal() as db:  # bring work types, agents and tools in line with app/hospital.py
         logging.getLogger("heal").info("Hospital catalogue synced: %s new", hospital.sync(db))
+    logging.getLogger("heal").info("Accounts: %s created (one per work type)", ensure_accounts())
     yield
 
 

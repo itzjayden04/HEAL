@@ -19,6 +19,13 @@ def list_manifests(db: Session = Depends(get_db)):
 
 @router.get("/manifests/{role}", response_model=ManifestOut)
 def get_manifest(role: str, db: Session = Depends(get_db)):
+    """A workspace's layout. Staff get only their own; administrators may open any."""
+    from app.auth import _current
+
+    user = _current.get()
+    _, mine = actor()
+    if role != mine and (user is None or user.role != "admin"):
+        raise HTTPException(403, "That workspace belongs to another role")
     m = db.scalar(select(RoleManifest).where(RoleManifest.role == role))
     if m is None:
         raise HTTPException(404, f"No manifest for role '{role}'")
