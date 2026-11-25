@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Header, Logo } from "@/components/shell/Header";
+import { HelpSheet } from "@/components/shell/Help";
 import { LiaisonDrawer } from "@/components/shell/LiaisonDrawer";
 import { BottomPanel } from "@/components/shell/Panel";
 import { MobileNav, Sidebar } from "@/components/shell/Sidebar";
@@ -52,6 +53,7 @@ function Shell() {
         {layout.navSide === "right" && nav}
       </div>
       <MobileNav />
+      <HelpSheet />
     </div>
   );
 }

@@ -26,7 +26,7 @@ export function PharmacyVerify() {
 
   return (
     <>
-      <PageHeader eyebrow="Pharmacy" title="Order verification" subtitle="Doses come from the formulary rules, never from the model. You check them before they reach the ward."
+      <PageHeader eyebrow="Pharmacy" title="Order verification" info="Verification" subtitle="Doses come from the formulary rules, never from the model. You check them before they reach the ward."
         actions={<Segmented value={f} onChange={setF} options={[{ id: "todo", label: "Open", count: orders.filter((a) => !a.payload.verified_by).length }, { id: "all", label: "All", count: orders.length }]} />} />
       <div className="grid gap-5 xl:grid-cols-[360px_1fr]">
         <Card bodyClass="p-2" className="self-start">
@@ -134,7 +134,7 @@ export function Formulary() {
 
   return (
     <>
-      <PageHeader eyebrow="Pharmacy" title="Formulary" subtitle="The rules every dose is calculated from. Your pharmacy owns these values." />
+      <PageHeader eyebrow="Pharmacy" title="Formulary" info="Formulary" subtitle="The rules every dose is calculated from. Your pharmacy owns these values." />
       {error && <ErrorNote error={error} />}
       <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
         <Card bodyClass="">

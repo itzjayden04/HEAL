@@ -74,7 +74,13 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000 and sign in as **admin / admin** (created on first start when there are no users). Change that password from the account menu. Add staff from *Staff accounts*; each account's role decides its workspace. Administrators can view any workspace from the account menu (*View workspace as*).
+Open http://localhost:3000, **pick a role, then sign in**. Every start makes sure there is one account per role, with the role's key as both username and password (`admin`/`admin`, `midwife`/`midwife`, `icu_nurse`/`icu_nurse`, and so on for all 41 roles). Existing accounts are never overwritten.
+
+- **Staff** reach only their own role's page. The server refuses another role's workspace, admin endpoints and front-desk registration.
+- **Administrator** sees everything: every role's page (account menu, *Open a role's page*), **Staff** (accounts, activity statistics, who is signed in), the **Front desk** as a fallback, agent governance and the audit log.
+- **Passwords** are set only by the administrator; staff cannot change their own. The administrator can read a staff member's current password on the Staff page (hidden until asked, and every look is written to the audit log). That copy is encrypted with `SECRET_KEY`; set it on Railway (any long random string).
+
+Around the app: the **dynamic island** at the top tracks live progress for your role (the job you started, rings for your shift, what needs you), **/** opens help and quick jump, **(i)** buttons explain jargon, and a toast confirms each action.
 
 ### Liaison chat
 
@@ -92,7 +98,7 @@ Liaison (ideas from MyTadbir's intent router):
 
 Each request is filed into the patient's **case folder** (the visit is the folder, document types are branches, items are leaves), shown on the patient page.
 
-### Walkthrough (about 3 minutes, as admin using *View workspace as*)
+### Walkthrough (about 3 minutes, as admin using *Open a role's page*, or sign in as each role)
 
 1. **Reception**: register a walk-in. They join the triage queue.
 2. **ED Nurse**: open them in Triage, record vitals, press *Suggest triage level*, approve the level.

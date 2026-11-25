@@ -41,7 +41,7 @@ function NavItem({ icon, label, active, count, onClick, urgent }: {
 }
 
 export function Sidebar({ side = "left" }: { side?: "left" | "right" }) {
-  const { manifest, agents, view, go, user, role } = useHeal();
+  const { manifest, agents, view, go } = useHeal();
   const counts = useCounts();
   const mine = agents.filter((a) => manifest?.manifest.agents.includes(a.name));
   const nav = manifest?.manifest.nav ?? [];
@@ -57,12 +57,6 @@ export function Sidebar({ side = "left" }: { side?: "left" | "right" }) {
             <NavItem key={n.id} icon={navIcon(n.icon)} label={n.label} active={view === n.id} count={counts[n.id]} urgent={n.id === "approvals"} onClick={() => go(n.id)} />
           ))}
         </div>
-        {user.role === "admin" && role === "admin" && (
-          <div className="mt-5 space-y-0.5">
-            <p className="hidden px-2 pb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint lg:block">Settings</p>
-            <NavItem icon="manage_accounts" label="Staff accounts" active={view === "staff"} onClick={() => go("staff")} />
-          </div>
-        )}
 
         {mine.length > 0 && (
           <div className="hidden pt-6 lg:block">

@@ -252,3 +252,7 @@
   -webkit-backdrop-filter: saturate(180%) blur(28px);
 }
 @utility press { transition: transform 0.12s ease; &:active { transform: scale(0.97); } }
+
+/* Toasts fade and drop away when they leave. */
+.toast-out { animation: toast-out 0.3s ease-in forwards; }
+@keyframes toast-out { to { opacity: 0; transform: translateY(8px) scale(0.96); } }

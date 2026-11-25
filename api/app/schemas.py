@@ -53,6 +53,7 @@ class TaskOut(ORM):
     depends_on: list[int]
     payload: dict = {}
     created_at: datetime | None = None
+    updated_at: datetime | None = None
 
 
 class ApprovalOut(ORM):
