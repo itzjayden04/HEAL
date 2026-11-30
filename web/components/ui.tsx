@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Tier } from "@/lib/types";
 import { GLOSSARY } from "./glossary";
+import { CountText } from "./motion";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 export { cx };
@@ -16,12 +17,13 @@ export function Icon({ name, className = "", fill = false, size = 18 }: { name: 
 }
 
 type BtnVariant = "primary" | "secondary" | "ghost" | "danger" | "approve-soft";
+// Each variant is a purpose, and each purpose has one motion (see "motion" in globals.css).
 const BTN: Record<BtnVariant, string> = {
-  primary: "bg-primary text-on-primary hover:bg-primary-hover shadow-card",
-  secondary: "bg-surface text-ink border border-line hover:bg-canvas hover:border-line-strong",
-  ghost: "text-muted hover:text-ink hover:bg-well",
-  danger: "text-critical hover:bg-critical-bg",
-  "approve-soft": "bg-primary-soft text-primary hover:bg-primary-line/50",
+  primary: "fx-primary bg-primary text-on-primary hover:bg-primary-hover shadow-card",
+  secondary: "fx-soft bg-surface text-ink border border-line hover:bg-canvas hover:border-line-strong",
+  ghost: "fx-soft text-muted hover:text-ink hover:bg-well",
+  danger: "fx-danger text-critical",
+  "approve-soft": "fx-primary bg-primary-soft text-primary hover:bg-primary-line/50",
 };
 
 export function Button({
@@ -31,7 +33,7 @@ export function Button({
     <button
       {...rest}
       className={cx(
-        "press inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors disabled:opacity-40",
+        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold disabled:opacity-40",
         size === "sm" ? "h-7 px-3 text-[12px]" : "h-9 px-4 text-body",
         BTN[variant], className,
       )}
@@ -52,13 +54,13 @@ export function Kbd({ children, className = "" }: { children: React.ReactNode; c
 }
 
 export function Card({
-  title, subtitle, icon, action, children, className = "", bodyClass = "p-4", id, info,
+  title, subtitle, icon, action, children, className = "", bodyClass = "p-4", id, info, lift = false,
 }: {
   title?: React.ReactNode; subtitle?: React.ReactNode; icon?: string; action?: React.ReactNode; info?: string;
-  children: React.ReactNode; className?: string; bodyClass?: string; id?: string;
+  children: React.ReactNode; className?: string; bodyClass?: string; id?: string; lift?: boolean;
 }) {
   return (
-    <section id={id} className={cx("animate-rise rounded-card bg-surface shadow-card", className)}>
+    <section id={id} className={cx("animate-rise rounded-card bg-surface shadow-card", lift && "lift", className)}>
       {title && (
         <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-1.5">
           <div className="flex min-w-0 items-center gap-2.5">
@@ -167,24 +169,77 @@ export function AllergyChip({ allergies }: { allergies: string[] }) {
 
 const TONE_COLOR = { critical: "var(--c-red)", warn: "var(--c-orange)", ok: "var(--c-green)", info: "var(--c-blue)" } as const;
 
-/** Dashboard widget: coloured symbol tile, a big number and, optionally, a ring like the iOS battery widget. */
-export function Stat({ label, value, hint, icon, tone, ring, info }: {
+export type Weight = "hero" | "major" | "minor";
+
+/** Weight cards: how big a number is drawn says how much it matters. One hero per row (the thing this role watches
+ *  most), majors beside it, minors for context. A non-zero critical number pulses so it is never missed. */
+export function Stat({ label, value, hint, icon, tone, ring, info, weight = "major", onClick }: {
   label: string; value: React.ReactNode; hint?: React.ReactNode; icon?: string; tone?: "warn" | "critical" | "ok" | "info"; ring?: number; info?: string;
+  weight?: Weight; onClick?: () => void;
 }) {
   const color = tone ? TONE_COLOR[tone] : "var(--c-primary)";
+  const alarm = tone === "critical" && value !== 0 && value !== "0";
+  const Tag = onClick ? "button" : "div";
+  if (weight === "hero") {
+    return (
+      <Tag onClick={onClick} style={{ ["--tint" as string]: color }}
+        className={cx("lift relative col-span-2 flex items-center gap-5 overflow-hidden rounded-card px-5 py-4 text-left shadow-card", onClick && "cursor-pointer")}>
+        <span aria-hidden className="absolute inset-0 bg-surface" />
+        <span aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(120deg, color-mix(in srgb, ${color} 13%, transparent), transparent 65%)` }} />
+        {icon && <span aria-hidden className="absolute -right-3 -bottom-6 opacity-[0.07]" style={{ color }}><Icon name={icon} size={120} fill /></span>}
+        <div className="relative min-w-0 flex-1">
+          <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.05em]" style={{ color }}>
+            {alarm && <span className="h-2 w-2 rounded-full animate-pulse-ring" style={{ background: color }} />}
+            <span className="truncate">{label}</span>{info && <Info term={info} />}
+          </div>
+          <div className="mt-1 text-[44px] leading-[48px] font-bold tracking-[-0.04em] tnum" style={tone ? { color } : undefined}><CountText value={value} /></div>
+          {hint && <div className="mt-0.5 truncate text-[12.5px] text-muted">{hint}</div>}
+        </div>
+        {ring != null ? <Ring value={ring} color={color} size={76} stroke={7} icon={icon} />
+          : icon && <span className="relative"><IconTile icon={icon} color={color} size={48} /></span>}
+      </Tag>
+    );
+  }
+  const minor = weight === "minor";
   return (
-    <div className="animate-rise flex items-center gap-3 rounded-card bg-surface px-4 py-3.5 shadow-card">
+    <Tag onClick={onClick} className={cx("lift relative flex items-center gap-3 overflow-hidden rounded-card bg-surface text-left shadow-card", minor ? "px-3.5 py-3" : "px-4 py-3.5",
+      alarm && "ring-1 ring-critical-line", onClick && "cursor-pointer")}>
+      {alarm && <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-critical" />}
       <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2 text-[12px] font-medium text-muted">
-          {icon && ring == null && <IconTile icon={icon} color={color} size={22} />}
+        <div className={cx("flex items-center gap-2 font-medium text-muted", minor ? "text-[11.5px]" : "text-[12px]")}>
+          {icon && ring == null && <IconTile icon={icon} color={color} size={minor ? 18 : 22} />}
           <span className="truncate">{label}</span>
           {info && <Info term={info} />}
         </div>
-        <div className="mt-1.5 text-[26px] leading-8 font-bold tracking-[-0.03em] tnum" style={tone ? { color } : undefined}>{value}</div>
+        <div className={cx("font-bold tracking-[-0.03em] tnum", minor ? "mt-1 text-[20px] leading-6 text-ink-2" : "mt-1.5 text-[26px] leading-8")} style={tone && !minor ? { color } : undefined}>
+          <CountText value={value} />
+        </div>
         {hint && <div className="truncate text-[12px] text-muted">{hint}</div>}
       </div>
-      {ring != null && <Ring value={ring} color={color} size={52} icon={icon} />}
-    </div>
+      {ring != null && <Ring value={ring} color={color} size={minor ? 40 : 52} icon={icon} />}
+    </Tag>
+  );
+}
+
+/** Row of weight cards. Five tracks on wide screens: a hero takes two, the rest take one each. */
+export function StatGrid({ children, className = "mb-6" }: { children: React.ReactNode; className?: string }) {
+  return <div className={cx("stagger grid grid-cols-2 gap-3 lg:grid-cols-5", className)}>{children}</div>;
+}
+
+/** Labelled facts in a tidy grid instead of a sentence joined with dots. */
+export function Facts({ items, cols = 3, className = "" }: {
+  items: ([string, React.ReactNode] | false | null | undefined)[]; cols?: 2 | 3 | 4; className?: string;
+}) {
+  const list = items.filter(Boolean) as [string, React.ReactNode][];
+  return (
+    <dl className={cx("grid gap-x-5 gap-y-2.5", cols === 2 ? "grid-cols-2" : cols === 3 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-2 sm:grid-cols-4", className)}>
+      {list.map(([k, v]) => (
+        <div key={k} className="min-w-0">
+          <dt className="text-label font-semibold uppercase text-faint">{k}</dt>
+          <dd className="mt-0.5 truncate text-ink">{v ?? "–"}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 
@@ -255,7 +310,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, className = "" }
           aria-selected={value === t.id}
           onClick={() => onChange(t.id)}
           className={cx(
-            "-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 pb-2.5 text-body font-medium transition-colors",
+            "fx-toggle -mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 pb-2.5 text-body font-medium",
             value === t.id ? "border-primary text-ink" : "border-transparent text-muted hover:text-ink",
           )}
         >
@@ -276,8 +331,9 @@ export function Segmented<T extends string>({ options, value, onChange }: {
         <button
           key={o.id}
           onClick={() => onChange(o.id)}
+          aria-pressed={value === o.id}
           className={cx(
-            "flex h-7 items-center gap-1.5 rounded-[7px] px-3 text-[12px] font-semibold transition-all",
+            "fx-toggle flex h-7 items-center gap-1.5 rounded-[7px] px-3 text-[12px] font-semibold",
             value === o.id ? "bg-seg text-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-muted hover:text-ink",
           )}
         >
@@ -304,8 +360,8 @@ export function Empty({ icon = "check_circle", title, children, action }: {
   icon?: string; title: string; children?: React.ReactNode; action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center px-6 py-12 text-center">
-      <IconTile icon={icon} size={48} color="var(--c-primary)" />
+    <div className="flex flex-col items-center px-6 py-12 text-center animate-rise">
+      <span className="buddy-bob"><IconTile icon={icon} size={48} color="var(--c-primary)" /></span>
       <h3 className="mt-3 text-title font-semibold">{title}</h3>
       {children && <p className="mt-1 max-w-sm text-muted">{children}</p>}
       {action && <div className="mt-4">{action}</div>}

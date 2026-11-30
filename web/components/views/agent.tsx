@@ -9,10 +9,12 @@ import { approverText, DEPARTMENT_LABEL, ROLE_LABEL, roleColor } from "@/lib/rol
 import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { AgentTool, MyAgent, Note, StaffStats, Tool, ToolParam } from "@/lib/types";
+import { toast } from "@/lib/toast";
+import { BUDDIES, Buddy } from "../buddy";
 import { NoteSheet } from "../notes";
 import { Sheet } from "../overlay";
 import { DraftList, JobList, teamJobs } from "../shell/Panel";
-import { Button, Card, cx, Empty, ErrorNote, Field, Icon, IconTile, inputCls, Kbd, PageHeader, Pill, Ring, Segmented, Skeleton, Stat, TierBadge } from "../ui";
+import { Button, Card, cx, Empty, ErrorNote, Field, Icon, IconTile, inputCls, Kbd, PageHeader, Pill, Ring, Segmented, Skeleton, Stat, StatGrid, TierBadge } from "../ui";
 
 const KIND: Record<string, { label: string; icon: string; color: string; hint: string }> = {
   T0: { label: "Looks things up", icon: "visibility", color: "var(--c-blue)", hint: "Reads only. Changes nothing." },
@@ -28,8 +30,56 @@ function toolIcon(t: AgentTool) {
   return "edit_document";
 }
 
+/** Name your agent and pick its character. Saved on your account, so it follows you to any computer. */
+function Personalise({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { agentLook, setAgentLook } = useHeal();
+  const [name, setName] = useState(agentLook.custom ? agentLook.name : "");
+  const [avatar, setAvatar] = useState(agentLook.avatar);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => { if (open) { setName(agentLook.name === agentLook.defaultName ? "" : agentLook.name); setAvatar(agentLook.avatar); setErr(null); } }, [open, agentLook]);
+  async function save(reset = false) {
+    setBusy(true); setErr(null);
+    try { await setAgentLook(reset ? { agent_name: null, agent_avatar: null } : { agent_name: name.trim() || null, agent_avatar: avatar === "robot" ? null : avatar }); onClose(); }
+    catch (e) { setErr((e as Error).message); }
+    finally { setBusy(false); }
+  }
+  return (
+    <Sheet open={open} onClose={onClose} title="Make it yours" subtitle="Give your agent a name and a face. Only you see it.">
+      <div className="flex flex-col items-center py-4">
+        <Buddy key={avatar} kind={avatar} size={104} ring className="morph-in" />
+        <p className="mt-3 text-heading font-bold tracking-[-0.02em]">{name.trim() || agentLook.defaultName}</p>
+        <p className="text-[12px] text-muted">{name.trim() ? `Your ${agentLook.defaultName.toLowerCase()}` : "Default name"}</p>
+      </div>
+      <Field label="Name" hint={`${name.length}/40`}>
+        <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder={agentLook.defaultName} className={inputCls} />
+      </Field>
+      <p className="mt-5 mb-2 text-[12px] font-medium text-ink-2">Character</p>
+      <div role="radiogroup" aria-label="Character" className="stagger grid grid-cols-5 gap-2">
+        {BUDDIES.map((b) => (
+          <button key={b.id} role="radio" aria-checked={avatar === b.id} onClick={() => setAvatar(b.id)} title={b.label}
+            className={cx("fx-toggle flex flex-col items-center gap-1 rounded-2xl border p-2 text-[11px] font-medium",
+              avatar === b.id ? "border-primary bg-primary-soft text-primary" : "border-line bg-surface text-muted hover:border-line-strong hover:text-ink")}>
+            <Buddy kind={b.id} size={40} still={avatar !== b.id} />
+            {b.label}
+          </button>
+        ))}
+      </div>
+      {err && <div className="mt-4"><ErrorNote error={err} /></div>}
+      <div className="mt-6 flex items-center justify-between gap-2">
+        <Button variant="danger" icon="restart_alt" disabled={busy || !agentLook.custom} onClick={() => save(true)}>Use default</Button>
+        <div className="flex gap-2">
+          <Button variant="ghost" onClick={onClose}>Cancel</Button>
+          <Button variant="primary" icon="check" disabled={busy} onClick={() => save()}>{busy ? "Saving…" : "Save"}</Button>
+        </div>
+      </div>
+    </Sheet>
+  );
+}
+
 export function MyAgentView() {
-  const { approvals, tasks, role, manifest, param } = useHeal();
+  const { approvals, tasks, role, manifest, param, agentLook } = useHeal();
+  const [personalise, setPersonalise] = useState(false);
   const { data, error, reload } = useApi<MyAgent>(`/api/me/agent?t=${approvals.length}-${tasks.length}`);
   const [q, setQ] = useState("");
   const [run, setRun] = useState<{ agent: string; tool: AgentTool } | null>(null);
@@ -52,20 +102,27 @@ export function MyAgentView() {
 
   return (
     <>
-      <div className="mb-6 flex flex-wrap items-center gap-4">
-        <IconTile icon={manifest?.manifest.icon ?? "smart_toy"} color={color} size={64} />
+      <div className="mb-6 flex flex-wrap items-center gap-4 animate-rise">
+        <button onClick={() => setPersonalise(true)} title="Change name and character" className="group relative">
+          <Buddy kind={agentLook.avatar} size={76} ring />
+          <span className="absolute -right-1 -bottom-1 grid h-7 w-7 place-items-center rounded-full bg-surface text-primary shadow-card transition-transform group-hover:scale-110 group-hover:rotate-12">
+            <Icon name="edit" size={15} />
+          </span>
+        </button>
         <div className="min-w-0 flex-1">
           <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">{data.work_type_label} · {DEPARTMENT_LABEL[manifest?.department ?? ""]}</p>
-          <h1 className="text-[28px] leading-[34px] font-bold tracking-[-0.03em]">{data.name}</h1>
+          <h1 className="text-[28px] leading-[34px] font-bold tracking-[-0.03em]">{agentLook.name}</h1>
           <p className="mt-1 text-muted">{data.summary} It works only for you, and every step it takes is logged in your name.</p>
         </div>
+        <Button icon="palette" onClick={() => setPersonalise(true)}>Personalise</Button>
       </div>
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Tools" value={all.length} icon="construction" />
+      <Personalise open={personalise} onClose={() => setPersonalise(false)} />
+      <StatGrid>
+        <Stat weight="hero" info="Sign-off" label="Waiting for your signature" value={waiting} icon="front_hand" tone={waiting ? "warn" : "ok"} hint={waiting ? "Drafts your agent wrote for you" : "Nothing to sign"} />
         <Stat label="Runs for you" value={uses} icon="history" />
-        <Stat info="Sign-off" label="Waiting for your signature" value={waiting} icon="front_hand" tone={waiting ? "warn" : undefined} />
+        <Stat weight="minor" label="Tools" value={all.length} icon="construction" />
         <Stat info="T1" label="Can act alone" value={all.filter((x) => x.tool.tier === "T1").length} icon="bolt" tone="ok" />
-      </div>
+      </StatGrid>
 
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <h2 className="text-title font-semibold">What your agent can do</h2>
@@ -344,7 +401,7 @@ function KV({ obj }: { obj: Record<string, unknown> }) {
 // ---------------------------------------------------------------- home: greeting, shift checklist, quick actions
 /** The centred greeting at the top of a home page, with the agent one click away. */
 export function Greeting({ primary }: { primary?: React.ReactNode }) {
-  const { manifest, user, go, toggleLiaison } = useHeal();
+  const { manifest, user, go, toggleLiaison, agentLook } = useHeal();
   const first = user.display_name.replace(/^Dr\.?\s*/, "").split(" ")[0];
   return (
     <section className="mx-auto mb-8 flex max-w-2xl flex-col items-center pt-2 text-center animate-rise">
@@ -355,7 +412,12 @@ export function Greeting({ primary }: { primary?: React.ReactNode }) {
       <h1 className="mt-1 text-display font-bold tracking-[-0.03em]">{greeting()}, {first}</h1>
       {manifest?.manifest.summary && <p className="mt-1 text-muted">{manifest.manifest.summary}</p>}
       <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-        {primary ?? <Button variant="primary" icon="smart_toy" className="h-11 px-6 text-[15px]" onClick={() => go("agent")}>Open my agent</Button>}
+        {primary ?? (
+          <Button variant="primary" className="h-11 pr-6 pl-1.5 text-[15px]" onClick={() => go("agent")}>
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-on-primary/90"><Buddy kind={agentLook.avatar} size={28} /></span>
+            Open {agentLook.name}
+          </Button>
+        )}
         <Button icon="hub" className="h-11 px-5" onClick={toggleLiaison}>Ask Liaison</Button>
       </div>
       <p className="mt-3 text-[12px] text-faint">Press <Kbd className="ml-0 inline">/</Kbd> to jump anywhere or look up a term.</p>
@@ -376,8 +438,9 @@ export function ShiftCard() {
           const on = done.includes(i);
           return (
             <li key={label}>
-              <button onClick={() => toggle(i)} className="flex w-full items-center gap-3 rounded-[10px] px-2 py-2 text-left hover:bg-ink/[0.03]">
-                <span className={cx("grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 transition-colors", on ? "border-sys-green bg-sys-green text-white" : "border-line-strong")}>
+              <button role="checkbox" aria-checked={on} onClick={() => { toggle(i); if (!on && n + 1 === items.length) toast("Shift checklist complete", "ok", { icon: "celebration", detail: "Nice work. It shows on your status island." }); }}
+                className="flex w-full items-center gap-3 rounded-[10px] px-2 py-2 text-left transition-colors hover:bg-ink/[0.03] active:scale-[0.99]">
+                <span className={cx("fx-toggle grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 transition-colors", on ? "border-sys-green bg-sys-green text-white" : "border-line-strong")} aria-checked={on}>
                   {on && <Icon name="check" size={14} />}
                 </span>
                 <span className={cx("flex-1", on && "text-faint line-through")}>{label}</span>
@@ -402,7 +465,7 @@ export function QuickActions() {
     <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
       {mine.map((t) => (
         <button key={t.name} onClick={() => go("agent", t.name)} title={t.description}
-          className="press flex items-center gap-3 rounded-card bg-surface p-3 text-left shadow-card transition-shadow hover:shadow-float">
+          className="fx-soft lift flex items-center gap-3 rounded-card bg-surface p-3 text-left shadow-card">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-primary/10 text-primary">
             <Icon name={t.tier === "T2" ? "front_hand" : t.tier === "T0" ? "visibility" : "bolt"} size={19} />
           </span>
@@ -425,12 +488,12 @@ export function TeamHome() {
   return (
     <>
       <Greeting />
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Open team jobs" value={jobs.length} icon="inbox" />
+      <StatGrid>
+        <Stat weight="hero" label="Open team jobs" value={jobs.length} icon="inbox" tone="info" hint={urgent ? `${urgent} urgent` : "None urgent"} />
         <Stat label="Urgent" value={urgent} icon="priority_high" tone={urgent ? "critical" : undefined} />
         <Stat info="Sign-off" label="Waiting for your signature" value={waiting.length} icon="front_hand" tone={waiting.length ? "warn" : undefined} />
-        <Stat info="Agent" label="Your agent's tools" value={manifest?.manifest.tools.length ?? 0} icon="construction" />
-      </div>
+        <Stat weight="minor" info="Agent" label="Your agent's tools" value={manifest?.manifest.tools.length ?? 0} icon="construction" />
+      </StatGrid>
       <QuickActions />
       <div className="grid gap-5 lg:grid-cols-[3fr_2fr]">
         <div className="space-y-5">
@@ -457,16 +520,16 @@ export function AdminHome() {
   return (
     <>
       <Greeting primary={<Button variant="primary" icon="manage_accounts" className="h-11 px-6 text-[15px]" onClick={() => go("staff")}>Manage staff</Button>} />
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Staff signed in" info="Online" value={t?.online ?? "–"} icon="groups" tone="ok" ring={t ? t.online / Math.max(1, t.active) : undefined} hint={t ? `of ${t.active} accounts` : undefined} />
+      <StatGrid>
+        <Stat weight="hero" label="Staff signed in" info="Online" value={t?.online ?? "–"} icon="groups" tone="ok" ring={t ? t.online / Math.max(1, t.active) : undefined} hint={t ? `of ${t.active} accounts` : undefined} />
         <Stat label="Agents running" value={`${running}/${agents.length}`} icon="smart_toy" tone={running < agents.length ? "warn" : "info"} />
         <Stat label="Sign-offs waiting" info="Approval" value={pending.length} icon="front_hand" tone={pending.length ? "warn" : undefined} hint="Across the hospital" />
-        <Stat label="Waiting room" value={waitingRoom} icon="chair" hint="You can cover the front desk" />
-      </div>
+        <Stat weight="minor" label="Waiting room" value={waitingRoom} icon="chair" hint="You can cover the front desk" />
+      </StatGrid>
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {([["staff", "manage_accounts", "Staff", "Accounts, passwords, activity"], ["front-desk", "assignment_ind", "Front desk", "Register a walk-in"],
           ["governance", "shield_person", "Agent governance", "Pause agents, see tiers"], ["audit", "receipt_long", "Audit log", "Every action, people and agents"]] as const).map(([v, icon, label, hint]) => (
-          <button key={v} onClick={() => go(v)} className="press flex items-center gap-3 rounded-card bg-surface p-3 text-left shadow-card transition-shadow hover:shadow-float">
+          <button key={v} onClick={() => go(v)} className="fx-soft lift flex items-center gap-3 rounded-card bg-surface p-3 text-left shadow-card">
             <IconTile icon={icon} size={36} />
             <span className="min-w-0"><span className="block font-semibold">{label}</span><span className="block truncate text-[12px] text-muted">{hint}</span></span>
           </button>

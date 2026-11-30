@@ -11,7 +11,7 @@ import { toast } from "@/lib/toast";
 import { useApi } from "@/lib/useApi";
 import type { ManifestSummary, StaffStat, StaffStats, StaffUser } from "@/lib/types";
 import { Sheet } from "../overlay";
-import { Avatar, Button, Card, cx, Dot, Empty, ErrorNote, Field, Icon, Info, inputCls, PageHeader, Pill, SearchInput, Segmented, Skeleton, Stat } from "../ui";
+import { Avatar, Button, Card, cx, Dot, Empty, ErrorNote, Field, Icon, Info, inputCls, PageHeader, Pill, SearchInput, Segmented, Skeleton, Stat, StatGrid } from "../ui";
 
 type Sort = "role" | "active" | "online";
 
@@ -39,12 +39,12 @@ export function Staff() {
       <PageHeader eyebrow="Administration" title="Staff"
         subtitle="Every account, what each person has done this week, and their sign-in details. Only you can set passwords."
         actions={<><SearchInput value={q} onChange={setQ} placeholder="Search staff" className="w-56" /><Button variant="primary" icon="person_add" onClick={() => setEdit("new")}>Add staff</Button></>} />
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Signed in now" info="Online" value={t ? t.online : "–"} icon="person_check" tone="ok" ring={t ? t.online / Math.max(1, t.active) : undefined} hint={t ? `of ${t.active} active accounts` : undefined} />
+      <StatGrid>
+        <Stat weight="hero" label="Signed in now" info="Online" value={t ? t.online : "–"} icon="person_check" tone="ok" ring={t ? t.online / Math.max(1, t.active) : undefined} hint={t ? `of ${t.active} active accounts` : undefined} />
         <Stat label="Actions in 24 hours" value={t?.actions_24h ?? "–"} icon="bolt" tone="info" hint="Sign-offs, jobs, notes, sign-ins" />
         <Stat label="Never signed in" value={t?.never_signed_in ?? "–"} icon="person_off" tone={t?.never_signed_in ? "warn" : undefined} hint={t?.disabled ? `${t.disabled} disabled` : "No disabled accounts"} />
-        <Stat label="Password views, 7 days" info="Audit log" value={t?.password_views_7d ?? "–"} icon="key" hint="Each one is in the audit log" />
-      </div>
+        <Stat weight="minor" label="Password views, 7 days" info="Audit log" value={t?.password_views_7d ?? "–"} icon="key" hint="Each one is in the audit log" />
+      </StatGrid>
       <div className="mb-4 flex items-center gap-3">
         <Segmented value={sort} onChange={setSort} options={[{ id: "role", label: "By role" }, { id: "active", label: "Most active" }, { id: "online", label: "Online" }]} />
       </div>

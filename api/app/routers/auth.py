@@ -44,7 +44,8 @@ class UserPatch(BaseModel):
 
 def out(u: User, db: Session | None = None) -> dict:
     d = {"id": u.id, "username": u.username, "display_name": u.display_name, "title": u.title, "role": u.role,
-         "work_types": list(dict.fromkeys([u.role, *(u.work_types or [])])), "active": u.active, "last_login_at": u.last_login_at}
+         "work_types": list(dict.fromkeys([u.role, *(u.work_types or [])])), "active": u.active, "last_login_at": u.last_login_at,
+         "agent_name": u.agent_name, "agent_avatar": u.agent_avatar}
     if db is not None:
         d["allowed_work_types"] = work_types_of(db, u)
     return d
@@ -107,6 +108,30 @@ def logout(authorization: str | None = Header(None), db: Session = Depends(get_d
 def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
     return {**out(user, db), "work_type": current_role(),
             "work_types": [_work_type_label(db, r) for r in work_types_of(db, user)]}
+
+
+# The avatars the web app can draw (web/components/buddy.tsx). Anything else falls back to the default.
+AGENT_AVATARS = {"robot", "cat", "bear", "bunny", "fox", "panda", "owl", "penguin", "frog", "chick"}
+
+
+class AgentLookIn(BaseModel):
+    agent_name: str | None = Field(default=None, max_length=40)
+    agent_avatar: str | None = None
+
+
+@router.put("/auth/me/agent")
+def set_agent_look(body: AgentLookIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Each person names their own agent and picks its character. Blank resets to the default."""
+    name = (body.agent_name or "").strip() or None
+    avatar = body.agent_avatar or None
+    if avatar is not None and avatar not in AGENT_AVATARS:
+        raise HTTPException(422, "Pick one of the characters shown")
+    u = db.get(User, user.id)
+    u.agent_name, u.agent_avatar = name, avatar
+    audit.record(db, actor=u.display_name, actor_type="human", role=current_role(), action="agent.personalised",
+                 entity="user", entity_id=u.id, details={"agent_name": name, "agent_avatar": avatar})
+    db.commit()
+    return {"agent_name": u.agent_name, "agent_avatar": u.agent_avatar}
 
 
 @router.post("/auth/password", status_code=403)

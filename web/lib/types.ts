@@ -72,6 +72,8 @@ export interface StaffUser {
   id: number; username: string; display_name: string; title: string | null; role: string; active: boolean; last_login_at: string | null;
   /** Every work type this person may sign in as (their main role first). */
   work_types: string[];
+  /** The name and character this person gave their agent. Null means the default. */
+  agent_name?: string | null; agent_avatar?: string | null;
 }
 
 /** One work type a person can sign in as, with what the chooser needs to show it. */

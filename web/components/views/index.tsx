@@ -4,6 +4,7 @@ import { useHeal } from "@/lib/store";
 import { Empty } from "../ui";
 import { Governance } from "./admin";
 import { AdminHome, MyAgentView, TeamHome } from "./agent";
+import { ActivityLog } from "./activity";
 import { Approvals, AuditLog, Notifications, TaskInbox } from "./common";
 import { EdBoard, PhysicianOverview, Triage } from "./ed";
 import { PatientDetail } from "./patient";
@@ -22,17 +23,18 @@ const VIEWS: Record<string, React.ComponentType> = {
   "front-desk": FrontDesk, arrivals: Arrivals, triage: Triage, "ed-board": () => <EdBoard />, "my-patients": () => <EdBoard mine />,
   worklist: RadiologyWorklist, reports: RadiologyReport, verify: PharmacyVerify, formulary: Formulary,
   ward: Ward, handover: Handover, discharges: Discharges, approvals: Approvals, tasks: TaskInbox, beds: BedBoard,
-  audit: AuditLog, notifications: Notifications, patient: PatientDetail, governance: Governance, staff: Staff, agent: MyAgentView,
+  audit: AuditLog, activity: ActivityLog, notifications: Notifications, patient: PatientDetail, governance: Governance, staff: Staff, agent: MyAgentView,
 };
 
 // Pages every role has. Everything else must be on the role's own navigation; administrators may open any page.
-const EVERYONE = new Set(["home", "agent", "notifications", "patient"]);
+const EVERYONE = new Set(["home", "agent", "notifications", "patient", "activity"]);
 
 export function Views() {
   const { view, role, manifest, go, user } = useHeal();
   if (!manifest) return null;
   const Home = HOME[role] ?? TeamHome;
-  const allowed = user.role === "admin" || EVERYONE.has(view) || manifest.manifest.nav.some((n) => n.id === view);
+  // The audit log is for administrators only; everyone else has the activity log.
+  const allowed = view === "audit" ? user.role === "admin" : user.role === "admin" || EVERYONE.has(view) || manifest.manifest.nav.some((n) => n.id === view);
   const View = view === "home" ? Home : allowed ? VIEWS[view] : undefined;
   if (!View) return <Empty icon="explore_off" title="Nothing here" action={<button className="text-primary" onClick={() => go("home")}>Back to overview</button>}>This page is not part of your workspace.</Empty>;
   return <View key={`${role}-${view}`} />;

@@ -4,6 +4,7 @@ import "material-symbols/outlined.css";
 import "./globals.css";
 import { THEME_SCRIPT } from "@/lib/theme";
 import { Toaster } from "@/lib/toast";
+import { Ripples } from "@/components/motion";
 
 export const metadata: Metadata = {
   title: "HEAL",
@@ -16,7 +17,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
-      <body className="font-sans">{children}<Toaster /></body>
+      <body className="font-sans">{children}<Toaster /><Ripples /></body>
     </html>
   );
 }

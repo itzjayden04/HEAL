@@ -26,7 +26,7 @@ export function Menu({ trigger, children, align = "right", width = 280, label }:
   const ref = useClickAway(() => setOpen(false), open);
   return (
     <div ref={ref} className="relative">
-      <button aria-label={label} aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)} className="press block">
+      <button aria-label={label} aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)} className="block transition-transform active:scale-95">
         {trigger(open)}
       </button>
       {open && (
@@ -56,14 +56,14 @@ export function MenuItem({ icon, label, detail, onClick, destructive, checked, t
   const close = useContext(MenuCtx);
   return (
     <button role="menuitem" disabled={disabled} onClick={() => { onClick?.(); close(); }}
-      className={cx("flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-body transition-colors hover:bg-ink/[0.06] disabled:opacity-40",
-        destructive ? "text-critical" : "text-ink")}>
-      {icon && (tile ? <IconTile icon={icon} size={24} /> : <Icon name={icon} size={19} className={destructive ? "" : "text-muted"} />)}
+      className={cx("group/mi flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-2 text-left text-body transition-[background-color,transform] hover:bg-ink/[0.06] active:scale-[0.98] disabled:opacity-40",
+        destructive ? "fx-danger text-critical" : "text-ink")}>
+      {icon && <span className="transition-transform duration-300 group-hover/mi:translate-x-0.5 group-hover/mi:scale-110">{tile ? <IconTile icon={icon} size={24} /> : <Icon name={icon} size={19} className={destructive ? "" : "text-muted"} />}</span>}
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{label}</span>
         {detail && <span className="block truncate text-[12px] text-muted">{detail}</span>}
       </span>
-      {checked && <Icon name="check" size={18} className="text-primary" />}
+      {checked && <span className="morph-in text-primary"><Icon name="check" size={18} /></span>}
     </button>
   );
 }
@@ -81,9 +81,9 @@ export function Sheet({ open, onClose, title, subtitle, children, width = 520, a
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50">
-      <button aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" />
+      <button aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/30 backdrop-blur-[2px] animate-[fade_0.25s_ease-out]" />
       <section role="dialog" aria-modal style={{ ["--w" as string]: `${width}px` }}
-        className="absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col rounded-t-[22px] bg-canvas shadow-float animate-rise md:inset-y-3 md:right-3 md:left-auto md:max-h-none md:w-[var(--w)] md:max-w-[calc(100vw-1.5rem)] md:rounded-[22px]">
+        className="absolute inset-x-0 bottom-0 flex max-h-[88dvh] flex-col rounded-t-[22px] bg-canvas shadow-float md:inset-y-3 md:right-3 md:left-auto md:max-h-none md:w-[var(--w)] md:max-w-[calc(100vw-1.5rem)] md:rounded-[22px] sheet-in">
         <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-line-strong md:hidden" />
         <header className="flex items-start gap-3 px-5 pt-4 pb-3">
           <div className="min-w-0 flex-1">
@@ -91,7 +91,7 @@ export function Sheet({ open, onClose, title, subtitle, children, width = 520, a
             {subtitle && <p className="mt-0.5 text-muted">{subtitle}</p>}
           </div>
           {actions}
-          <button aria-label="Close" onClick={onClose} className="press grid h-8 w-8 place-items-center rounded-full bg-well text-muted hover:text-ink">
+          <button aria-label="Close" onClick={onClose} className="fx-icon grid h-8 w-8 place-items-center rounded-full bg-well text-muted hover:text-ink">
             <Icon name="close" size={18} />
           </button>
         </header>

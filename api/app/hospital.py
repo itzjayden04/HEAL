@@ -308,7 +308,7 @@ def tool_rows() -> list[tuple]:
 # ---------------------------------------------------------------- work types
 SHARED = ["patients.lookup", "tasks.worklist", "notes.my_drafts"]
 SHARED_NAV = [("approvals", "Approvals", "check-circle"), ("tasks", "Task inbox", "inbox"),
-              ("beds", "Bed board", "bed"), ("audit", "Audit log", "scroll")]
+              ("beds", "Bed board", "bed"), ("activity", "Activity log", "history")]
 
 
 def nav(*items):
@@ -337,7 +337,7 @@ ROLES: list[Role] = [
          "Register arrivals, book follow-ups and keep the waiting room moving.",
          ("reception_agent", "Registration Agent", "Drafts registrations and manages the arrival queue."),
          ["reception.register", "reception.queue", "tasks.create", "beds.free"],
-         nav=nav(("front-desk", "Front desk", "clipboard"), ("arrivals", "Arrivals", "users"), *SHARED_NAV[1:3]),
+         nav=nav(("front-desk", "Front desk", "clipboard"), ("arrivals", "Arrivals", "users"), *SHARED_NAV[1:]),
          home_panels=["register_patient", "arrivals", "bed_summary"]),
 
     # ---- emergency
@@ -536,7 +536,7 @@ ROLES: list[Role] = [
          "Staff accounts, agent governance and the audit log.",
          ("liaison", "Liaison", "Coordinates hand-offs between departments and tracks task dependencies."),
          [], nav=nav(("governance", "Agent governance", "shield"), ("staff", "Staff", "users"), ("front-desk", "Front desk", "clipboard"),
-                     *SHARED_NAV), home_panels=["governance"]),
+                     *SHARED_NAV, ("audit", "Audit log", "scroll")), home_panels=["governance"]),
 ]
 
 ROLE_BY_NAME = {r.role: r for r in ROLES}

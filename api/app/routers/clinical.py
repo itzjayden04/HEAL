@@ -5,7 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app import audit
-from app.auth import actor
+from app.auth import actor, require_admin
 from app.db import get_db
 from app.dosing import DosingError, compute_dose
 from app.models import Approval, AuditLog, Bed, Encounter, FormularyDrug, Patient, Task, Tier
@@ -261,9 +261,34 @@ def sign_report(approval_id: int, body: ReportIn, db: Session = Depends(get_db))
     return a
 
 
-@router.get("/audit", response_model=list[AuditOut])
+@router.get("/audit", response_model=list[AuditOut], dependencies=[Depends(require_admin)])
 def list_audit(limit: int = Query(100, le=500), db: Session = Depends(get_db)):
+    """The full, append-only audit log. Administrators only; everyone else has their activity log."""
     return db.scalars(select(AuditLog).order_by(AuditLog.ts.desc(), AuditLog.id.desc()).limit(limit)).all()
+
+
+@router.get("/activity", response_model=list[AuditOut])
+def list_activity(limit: int = Query(100, le=500), db: Session = Depends(get_db)):
+    """What happened around you: your own actions, your work type's, your agents' tool calls, and your team's jobs.
+    An administrator sees the whole hospital."""
+    from sqlalchemy import and_, or_
+
+    from app.models import RoleManifest
+
+    who, role = actor()
+    stmt = select(AuditLog).order_by(AuditLog.ts.desc(), AuditLog.id.desc()).limit(limit)
+    if role != "admin":
+        m = db.scalar(select(RoleManifest).where(RoleManifest.role == role))
+        agents = [a for a in ((m.manifest or {}).get("agents", []) if m else []) if a != "liaison"]
+        dept = m.department if m else None
+        team_tasks = select(Task.id).where(or_(Task.assigned_role == role, Task.department == dept))
+        stmt = stmt.where(or_(
+            AuditLog.actor == who,
+            AuditLog.role == role,
+            and_(AuditLog.actor_type == "agent", AuditLog.actor.in_(agents or [""])),
+            and_(AuditLog.entity == "task", AuditLog.entity_id.in_(team_tasks)),
+        ))
+    return db.scalars(stmt).all()
 
 
 # ---------------------------------------------------------------- notes (drafted by agents, signed by people)

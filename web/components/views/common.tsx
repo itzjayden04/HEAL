@@ -164,7 +164,7 @@ export function AuditLog() {
                 <th>Entity</th><th>Tier</th><th />
               </tr>
             </thead>
-            <tbody>
+            <tbody className="stagger-rows">
               {rows.map((e) => (
                 <Fragment key={e.id}>
                   <tr onClick={() => setOpen(open === e.id ? null : e.id)} className="cursor-pointer hover:bg-canvas">
@@ -204,7 +204,7 @@ export function AuditLog() {
 // ---------------------------------------------------------------- notifications page
 export function Notifications() {
   const h = useHeal();
-  const { data: audit } = useApi<AuditEntry[]>(`/api/audit?limit=100&t=${h.approvals.length}`);
+  const { data: audit } = useApi<AuditEntry[]>(`/api/activity?limit=100&t=${h.approvals.length}`);
   const [kind, setKind] = useState<"all" | "critical" | "approval" | "update">("all");
   const notes = buildNotes(h, audit ?? []);
   const shown = notes.filter((n) => kind === "all" || n.kind === kind);
