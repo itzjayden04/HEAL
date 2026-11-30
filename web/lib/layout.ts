@@ -1,38 +1,104 @@
 "use client";
-// Workbench layout, VS Code style: a navigation side bar, the Liaison panel and a bottom panel, each of which can be
-// shown or hidden and moved. Saved per person in this browser.
-import { useCallback, useEffect, useState } from "react";
+// Workbench layout: three slots around the page (left, right, bottom). Each slot holds at most one panel, so the
+// chat and the navigation can never pile up on the same side. Moving a panel into a taken slot swaps the two
+// when the other panel fits where this one was; otherwise the other panel is hidden. Saved per person in this browser.
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "./toast";
 
+export type Slot = "left" | "right" | "bottom";
+export type PanelId = "nav" | "liaison" | "work";
+export type PanelTab = "jobs" | "drafts" | "activity";
+/** Kept for older imports: the sides a vertical panel can sit on. */
 export type Side = "left" | "right";
-export type Dock = "left" | "right" | "bottom";
-export type PanelTab = "liaison" | "activity" | "drafts" | "jobs";
+
+export const PANEL: Record<PanelId, { label: string; icon: string; fits: Slot[] }> = {
+  nav: { label: "Navigation", icon: "side_navigation", fits: ["left", "right"] },
+  liaison: { label: "Liaison chat", icon: "hub", fits: ["left", "right", "bottom"] },
+  work: { label: "Jobs panel", icon: "inbox", fits: ["left", "right", "bottom"] },
+};
+export const SLOTS: Slot[] = ["left", "bottom", "right"];
 
 export interface Layout {
-  nav: boolean;
-  navSide: Side;
-  liaison: boolean;
-  liaisonDock: Dock;
+  slots: Record<Slot, PanelId | null>;
+  /** Where each panel goes back to when it is shown again. */
+  home: Record<PanelId, Slot>;
   liaisonWidth: number;
-  panel: boolean;
+  workWidth: number;
   panelHeight: number;
   panelTab: PanelTab;
 }
 
 export const DEFAULT_LAYOUT: Layout = {
-  nav: true, navSide: "left", liaison: false, liaisonDock: "right", liaisonWidth: 380,
-  panel: false, panelHeight: 280, panelTab: "jobs",
+  slots: { left: "nav", right: null, bottom: null },
+  home: { nav: "left", liaison: "right", work: "bottom" },
+  liaisonWidth: 380, workWidth: 340, panelHeight: 280, panelTab: "jobs",
 };
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+export const slotOf = (l: Layout, p: PanelId): Slot | null => SLOTS.find((s) => l.slots[s] === p) ?? null;
+export const shown = (l: Layout, p: PanelId) => slotOf(l, p) !== null;
+
+/** Put panel `p` in `to` (null hides it). Returns the new layout and a sentence saying what moved. */
+export function place(l: Layout, p: PanelId, to: Slot | null): { next: Layout; said: string } {
+  const from = slotOf(l, p);
+  const slots = { ...l.slots };
+  const home = { ...l.home };
+  const name = PANEL[p].label;
+  if (to === null) {
+    if (from) { slots[from] = null; home[p] = from; }
+    return { next: { ...l, slots, home }, said: `${name} hidden` };
+  }
+  if (!PANEL[p].fits.includes(to)) return { next: l, said: `${name} can't sit at the ${to}` };
+  if (from === to) return { next: l, said: `${name} is already on the ${to}` };
+  const other = slots[to];
+  if (from) slots[from] = null;
+  slots[to] = p;
+  home[p] = to;
+  let said = `${name} moved to the ${to}`;
+  if (other) {
+    if (from && PANEL[other].fits.includes(from)) {
+      slots[from] = other; home[other] = from;
+      said = `${name} and ${PANEL[other].label.toLowerCase()} swapped places`;
+    } else {
+      const free = PANEL[other].fits.find((x) => !slots[x]);
+      if (free) {
+        slots[free] = other; home[other] = free;
+        said = `${name} moved to the ${to}. ${PANEL[other].label} moved to the ${free}`;
+      } else {
+        home[other] = to;
+        said = `${name} moved to the ${to}. ${PANEL[other].label} is hidden to make room`;
+      }
+    }
+  }
+  return { next: { ...l, slots, home }, said };
+}
+
+/** Show or hide a panel. Showing goes back to its last slot, or the first free slot it fits. */
+export function toggle(l: Layout, p: PanelId): { next: Layout; said: string } {
+  if (shown(l, p)) return place(l, p, null);
+  const free = [l.home[p], ...PANEL[p].fits].find((s) => PANEL[p].fits.includes(s) && !l.slots[s]);
+  const r = place(l, p, free ?? l.home[p]);
+  return { next: r.next, said: free ? `${PANEL[p].label} shown` : r.said };
+}
+
+function migrate(saved: Record<string, unknown>): Partial<Layout> {
+  if (saved.slots) return saved as Partial<Layout>;
+  return {}; // layouts from before slots: start fresh
+}
+
 export function useLayout(username: string) {
   const key = `heal.layout.${username}`;
   const [layout, setState] = useState<Layout>(DEFAULT_LAYOUT);
+  const current = useRef(layout);
+  current.current = layout;
 
   useEffect(() => {
-    let saved: Partial<Layout> = {};
+    let saved: Record<string, unknown> = {};
     try { saved = JSON.parse(localStorage.getItem(key) || "{}"); } catch {}
-    setState({ ...DEFAULT_LAYOUT, liaison: window.innerWidth >= 1600, ...saved });
+    const wide = window.innerWidth >= 1600;
+    const base: Layout = wide ? { ...DEFAULT_LAYOUT, slots: { ...DEFAULT_LAYOUT.slots, right: "liaison" } } : DEFAULT_LAYOUT;
+    setState({ ...base, ...migrate(saved) });
   }, [key]);
 
   const setLayout = useCallback((change: Partial<Layout> | ((l: Layout) => Partial<Layout>)) => {
@@ -43,38 +109,41 @@ export function useLayout(username: string) {
     });
   }, [key]);
 
+  /** Move or toggle a panel and say what happened in a toast. */
+  const apply = useCallback((fn: (l: Layout) => { next: Layout; said: string }) => {
+    const prev = current.current;
+    const r = fn(prev);
+    if (r.next === prev) { toast(r.said, "warn"); return; }
+    const save = (l: Layout) => {
+      current.current = l;
+      setState(l);
+      try { localStorage.setItem(key, JSON.stringify(l)); } catch {}
+    };
+    save(r.next);
+    const [head, ...rest] = r.said.split(". ");
+    toast(head, "info", { icon: "dashboard_customize", detail: rest.join(". ") || undefined, action: { label: "Undo", run: () => save(prev) } });
+  }, [key]);
+
   const reset = useCallback(() => {
     try { localStorage.removeItem(key); } catch {}
     setState(DEFAULT_LAYOUT);
+    toast("Layout reset", "info");
   }, [key]);
 
-  // Keyboard shortcuts, as in VS Code: Ctrl/Cmd+B navigation, Ctrl/Cmd+J panel, Ctrl/Cmd+Alt+B Liaison.
+  // Keyboard shortcuts, as in VS Code: Ctrl/Cmd+B navigation, Ctrl/Cmd+J jobs panel, Ctrl/Cmd+Alt+B Liaison.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.shiftKey) return;
       const k = e.code;
-      if (k === "KeyB" && e.altKey) { e.preventDefault(); setLayout((l) => toggleLiaison(l)); }
-      else if (k === "KeyB") { e.preventDefault(); setLayout((l) => ({ nav: !l.nav })); }
-      else if (k === "KeyJ") { e.preventDefault(); setLayout((l) => ({ panel: !l.panel })); }
+      if (k === "KeyB" && e.altKey) { e.preventDefault(); apply((l) => toggle(l, "liaison")); }
+      else if (k === "KeyB") { e.preventDefault(); apply((l) => toggle(l, "nav")); }
+      else if (k === "KeyJ") { e.preventDefault(); apply((l) => toggle(l, "work")); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [setLayout]);
+  }, [apply]);
 
-  return { layout, setLayout, reset };
-}
-
-/** Liaison docked at the bottom lives as a tab of the panel, so showing it means showing the panel on that tab. */
-export function toggleLiaison(l: Layout): Partial<Layout> {
-  if (l.liaisonDock === "bottom") {
-    const showing = l.panel && l.panelTab === "liaison";
-    return { panel: !showing, panelTab: "liaison", liaison: !showing };
-  }
-  return { liaison: !l.liaison };
-}
-
-export function liaisonVisible(l: Layout) {
-  return l.liaisonDock === "bottom" ? l.panel && l.panelTab === "liaison" : l.liaison;
+  return { layout, setLayout, apply, reset };
 }
 
 /** Drag handle for resizing a panel. `axis` x resizes width, y resizes height; `invert` when dragging toward the origin grows it. */

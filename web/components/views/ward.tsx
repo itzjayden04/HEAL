@@ -7,7 +7,7 @@ import { useHeal } from "@/lib/store";
 import type { Bed, Encounter, Task, Vitals } from "@/lib/types";
 import { PatientBanner, VitalsGrid } from "../clinical";
 import {
-  AllergyChip, Avatar, Button, Card, cx, Empty, ErrorNote, Icon, PageHeader, Pill, Segmented, Stat, TierBadge,
+  AllergyChip, Avatar, Button, Card, cx, Empty, ErrorNote, Icon, PageHeader, Pill, Segmented, Stat, StatGrid, TierBadge,
 } from "../ui";
 
 const WARDS = ["Ward 3A", "Ward 3B"];
@@ -44,12 +44,12 @@ export function Ward() {
     <>
       <PageHeader eyebrow="Inpatient" title={ward} subtitle="Acute medicine. Tap a bed to open the patient."
         actions={<Segmented value={ward} onChange={setWard} options={WARDS.map((w) => ({ id: w, label: w.replace("Ward ", "") }))} />} />
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Occupancy" value={`${occupied.length}/${wardBeds.length}`} icon="bed" ring={occupied.length / Math.max(1, wardBeds.length)} tone="info" hint={`${Math.round((occupied.length / Math.max(1, wardBeds.length)) * 100)}% full`} />
-        <Stat label="Ready beds" value={wardBeds.filter((b) => b.status === "free").length} icon="check_circle" tone="ok" />
+      <StatGrid className="mb-5">
+        <Stat weight="hero" label="Occupancy" value={`${occupied.length}/${wardBeds.length}`} icon="bed" ring={occupied.length / Math.max(1, wardBeds.length)} tone="info" hint={`${Math.round((occupied.length / Math.max(1, wardBeds.length)) * 100)}% full`} />
+        <Stat weight="minor" label="Ready beds" value={wardBeds.filter((b) => b.status === "free").length} icon="check_circle" tone="ok" />
         <Stat info="NEWS" label="NEWS 5 or more" value={scores.filter((s) => s >= 5).length} icon="emergency" tone={scores.some((s) => s >= 5) ? "critical" : "ok"} />
         <Stat label="Your open tasks" value={mine.length} icon="checklist" tone={mine.length ? "warn" : "ok"} />
-      </div>
+      </StatGrid>
 
       <div className="grid gap-5 2xl:grid-cols-[1fr_360px]">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -283,12 +283,12 @@ export function BedBoard() {
     <>
       <PageHeader eyebrow="Patient flow" title="Bed board" subtitle="Every bed in the hospital, live."
         actions={<Segmented value={filter} onChange={setFilter} options={[{ id: "all", label: "All" }, { id: "free", label: "Free" }, { id: "cleaning", label: "Cleaning" }, { id: "occupied", label: "Occupied" }]} />} />
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat info="Occupancy" label="Occupancy" value={`${occ}%`} icon="donut_large" hint={`${count("occupied")} of ${beds.length} beds`} tone={occ > 90 ? "critical" : occ > 80 ? "warn" : undefined} />
+      <StatGrid className="mb-5">
+        <Stat weight="hero" info="Occupancy" label="Occupancy" ring={occ / 100} value={`${occ}%`} icon="donut_large" hint={`${count("occupied")} of ${beds.length} beds`} tone={occ > 90 ? "critical" : occ > 80 ? "warn" : undefined} />
         <Stat label="Ready now" value={count("free")} icon="check_circle" tone="ok" />
         <Stat label="Being cleaned" value={count("cleaning")} icon="mop" />
-        <Stat label="Out of service" value={count("blocked")} icon="block" />
-      </div>
+        <Stat weight="minor" label="Out of service" value={count("blocked")} icon="block" />
+      </StatGrid>
       <div className="space-y-4">
         {wards.map((w) => {
           const list = beds.filter((b) => b.ward === w);

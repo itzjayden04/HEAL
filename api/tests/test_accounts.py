@@ -112,3 +112,31 @@ def test_staff_stats(client):
     assert st["totals"]["online"] >= 2
     row = next(u for u in st["users"] if u["username"] == "surgeon")
     assert row["online"] and row["sign_ins_7d"] == 1
+
+
+def test_audit_log_is_admin_only_and_everyone_has_an_activity_log(client):
+    nurse = _h(_login(client, "ward_nurse", "ward_nurse", "ward_nurse"))
+    admin = _h(_login(client, "admin", "admin", "admin"))
+    assert client.get("/api/audit", headers=nurse).status_code == 403
+    assert client.get("/api/audit", headers=admin).status_code == 200
+    nav = [n["id"] for n in client.get("/api/manifests/ward_nurse", headers=nurse).json()["manifest"]["nav"]]
+    assert "activity" in nav and "audit" not in nav
+    admin_nav = [n["id"] for n in client.get("/api/manifests/admin", headers=admin).json()["manifest"]["nav"]]
+    assert {"activity", "audit"} <= set(admin_nav)
+    client.put("/api/auth/me/agent", headers=nurse, json={"agent_name": "Mochi", "agent_avatar": "cat"})
+    mine = client.get("/api/activity", headers=nurse).json()
+    assert any(e["action"] == "agent.personalised" for e in mine)
+    assert all(e["role"] in (None, "ward_nurse") or e["actor_type"] == "agent" or e["entity"] == "task" for e in mine)
+    assert len(client.get("/api/activity", headers=admin).json()) >= len(mine)
+
+
+def test_people_name_their_own_agent_or_get_the_default(client):
+    h = _h(_login(client, "midwife", "midwife", "midwife"))
+    assert client.get("/api/auth/me", headers=h).json()["agent_name"] is None
+    r = client.put("/api/auth/me/agent", headers=h, json={"agent_name": "  Bubbles ", "agent_avatar": "penguin"})
+    assert r.status_code == 200 and r.json() == {"agent_name": "Bubbles", "agent_avatar": "penguin"}
+    me = client.get("/api/auth/me", headers=h).json()
+    assert (me["agent_name"], me["agent_avatar"]) == ("Bubbles", "penguin")
+    assert client.put("/api/auth/me/agent", headers=h, json={"agent_avatar": "dragon"}).status_code == 422
+    client.put("/api/auth/me/agent", headers=h, json={"agent_name": "", "agent_avatar": None})
+    assert client.get("/api/auth/me", headers=h).json()["agent_name"] is None

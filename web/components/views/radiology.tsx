@@ -5,7 +5,7 @@ import { age, ago, clock } from "@/lib/format";
 import { useHeal } from "@/lib/store";
 import type { Approval } from "@/lib/types";
 import { PatientLine } from "../clinical";
-import { AllergyChip, Button, Card, cx, Empty, ErrorNote, Field, Icon, inputCls, PageHeader, Pill, Segmented, Stat, TierBadge, TriagePill, tableCls } from "../ui";
+import { AllergyChip, Button, Card, cx, Empty, ErrorNote, Field, Icon, inputCls, PageHeader, Pill, Segmented, Stat, StatGrid, TierBadge, TriagePill, tableCls } from "../ui";
 
 function studyState(a: Approval) {
   if (a.payload.report) return { label: "Reported", tone: "ok" as const };
@@ -26,12 +26,12 @@ export function RadiologyWorklist() {
     <>
       <PageHeader eyebrow="Radiology" title="Worklist" subtitle="Studies appear once the agent suggests them. You can read a study after a physician orders it."
         actions={<Segmented value={f} onChange={setF} options={[{ id: "open", label: "Open" }, { id: "all", label: "All" }]} />} />
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Ready to read" value={studies.filter((a) => a.status === "approved" && !a.payload.report).length} icon="radiology" tone="warn" />
+      <StatGrid className="mb-5">
+        <Stat weight="hero" label="Ready to read" hint="Approved studies with no report yet" value={studies.filter((a) => a.status === "approved" && !a.payload.report).length} icon="radiology" tone="warn" />
         <Stat label="Awaiting physician order" value={studies.filter((a) => a.status === "pending").length} icon="hourglass_top" />
-        <Stat label="Reported" value={studies.filter((a) => a.payload.report).length} icon="task_alt" tone="ok" />
+        <Stat weight="minor" label="Reported" value={studies.filter((a) => a.payload.report).length} icon="task_alt" tone="ok" />
         <Stat label="High acuity" value={studies.filter((a) => (triage(a) ?? 9) <= 2).length} icon="emergency" tone="critical" />
-      </div>
+      </StatGrid>
       <Card bodyClass="">
         {rows.length === 0 ? <Empty icon="radiology" title="Worklist clear">New imaging suggestions from the ED appear here.</Empty> : (
           <div className="overflow-x-auto">

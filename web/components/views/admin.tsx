@@ -5,7 +5,7 @@ import { DEPARTMENT_LABEL, ROLE_ICON, ROLE_LABEL, roleColor } from "@/lib/roles"
 import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { Agent, ManifestSummary, Tier, Tool } from "@/lib/types";
-import { Card, cx, ErrorNote, Icon, IconTile, PageHeader, Pill, Stat, Tabs, TierBadge, tableCls } from "../ui";
+import { Card, cx, ErrorNote, Icon, IconTile, PageHeader, Pill, Stat, StatGrid, Tabs, TierBadge, tableCls } from "../ui";
 
 function Toggle({ on, onChange, disabled }: { on: boolean; onChange: () => void; disabled?: boolean }) {
   return (
@@ -41,12 +41,12 @@ export function Governance() {
           <p className="mt-0.5 text-ink-2">They get no database session. A guard rolls back any attempt to write a clinical record, and T3 actions can never be given to an agent.</p>
         </div>
       </div>
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Agents running" value={`${agents.filter((a) => a.enabled).length}/${agents.length}`} icon="smart_toy" />
+      <StatGrid className="mb-5">
+        <Stat weight="hero" label="Agents running" ring={agents.length ? agents.filter((a) => a.enabled).length / agents.length : 0} tone="ok" hint="Pause any agent from the list below" value={`${agents.filter((a) => a.enabled).length}/${agents.length}`} icon="smart_toy" />
         <Stat info="T1" label="T1 auto tools" value={tierCount("T1")} icon="bolt" />
         <Stat info="T2" label="T2 approval tools" value={tierCount("T2")} icon="front_hand" tone="warn" />
-        <Stat info="T0" label="Read-only tools" value={tierCount("T0")} icon="visibility" />
-      </div>
+        <Stat weight="minor" info="T0" label="Read-only tools" value={tierCount("T0")} icon="visibility" />
+      </StatGrid>
       <Tabs className="mb-4" value={tab} onChange={setTab} tabs={[
         { id: "agents", label: "Agents", count: agents.length }, { id: "tools", label: "Tools", count: tools?.length }, { id: "roles", label: "Work types", count: roles?.length },
       ]} />

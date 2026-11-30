@@ -6,7 +6,7 @@ import { api, post } from "@/lib/api";
 import { ago, titleCase } from "@/lib/format";
 import { DEPARTMENT_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
-import { clamp, startDrag } from "@/lib/layout";
+import { clamp, type Slot, startDrag } from "@/lib/layout";
 import { useApi } from "@/lib/useApi";
 import type { AuditEntry, ChatMessage, ChatThread, Leaf } from "@/lib/types";
 import { cx, Dot, Icon, Segmented, TierBadge } from "../ui";
@@ -281,7 +281,7 @@ export function Chat() {
             <p className="mt-1 text-[12.5px] text-muted">Several things in one message are fine. Liaison opens case folders, routes each request to the right team, and asks when it isn’t sure. Attach a PDF or photo of a letter, or speak instead of typing. Clinical steps still need a human to sign.</p>
             <div className="mt-4 space-y-2">
               {(EXAMPLES[role] ?? EXAMPLES.ed_physician).map((x) => (
-                <button key={x} onClick={() => send(x)} className="press block w-full rounded-2xl bg-surface px-3 py-2.5 text-left text-[12.5px] shadow-card hover:text-primary">“{x}”</button>
+                <button key={x} onClick={() => send(x)} className="fx-soft block w-full rounded-2xl bg-surface px-3 py-2.5 text-left text-[12.5px] shadow-card hover:text-primary">“{x}”</button>
               ))}
             </div>
           </div>
@@ -329,7 +329,7 @@ export function Chat() {
             </button>
           )}
           <button type="submit" aria-label="Send" disabled={!canSend}
-            className="press grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-on-primary transition-opacity disabled:opacity-30">
+            className="fx-primary grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary text-on-primary disabled:opacity-30">
             <Icon name="arrow_upward" size={19} />
           </button>
         </form>
@@ -344,7 +344,7 @@ export function Chat() {
 
 export function Activity() {
   const { tasks, encounters, patient, approvals, go } = useHeal();
-  const { data: audit } = useApi<AuditEntry[]>(`/api/audit?limit=30&t=${approvals.length}-${tasks.length}`);
+  const { data: audit } = useApi<AuditEntry[]>(`/api/activity?limit=30&t=${approvals.length}-${tasks.length}`);
   const title = (id: number) => tasks.find((t) => t.id === id)?.title ?? `Task ${id}`;
   const handoffs = tasks.filter((t) => t.status !== "done" && (t.depends_on.length > 0 || t.assigned_agent === "liaison"));
   const agentEvents = (audit ?? []).filter((e) => e.actor_type === "agent" && e.action.startsWith("tool.")).slice(0, 8);
@@ -362,7 +362,7 @@ export function Activity() {
             const waiting = t.depends_on.map(title);
             return (
               <li key={t.id}>
-                <button onClick={() => (p ? go("patient", p.id) : go("tasks"))} className="press w-full rounded-2xl bg-surface p-3 text-left shadow-card">
+                <button onClick={() => (p ? go("patient", p.id) : go("tasks"))} className="fx-soft w-full rounded-2xl bg-surface p-3 text-left shadow-card">
                   <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
                     <span>{DEPARTMENT_LABEL[t.department] ?? t.department}{p ? ` · ${p.full_name}` : ""}</span>
                     <TierBadge tier={t.tier} short />
@@ -396,16 +396,25 @@ export function Activity() {
   );
 }
 
-export function LiaisonDrawer({ side = "right" }: { side?: "left" | "right" }) {
-  const { layout, setLayout, toggleLiaison } = useHeal();
+export function LiaisonDrawer({ side = "right" }: { side?: Slot }) {
+  const { layout, setLayout, togglePanel } = useHeal();
   const [tab, setTab] = useState<"chat" | "activity">("chat");
+  const bottom = side === "bottom";
   const width = layout.liaisonWidth;
   return (
-    <aside style={{ width }} className={cx("relative hidden shrink-0 flex-col border-line/70 bg-canvas lg:flex", side === "right" ? "border-l" : "border-r")}>
-      <div role="separator" aria-orientation="vertical" aria-label="Resize Liaison"
-        onPointerDown={(e) => startDrag(e, "x", width, side === "right", (w) => setLayout({ liaisonWidth: clamp(w, 300, 640) }))}
-        className={cx("absolute inset-y-0 z-10 w-1.5 cursor-col-resize hover:bg-primary/30", side === "right" ? "-left-[3px]" : "-right-[3px]")} />
-      <div className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-line/70 px-3">
+    <aside style={bottom ? { height: layout.panelHeight } : { width }}
+      className={cx("relative hidden shrink-0 flex-col border-line/70 bg-canvas", bottom ? "border-t md:flex slide-from-bottom" : "lg:flex",
+        side === "right" ? "border-l slide-from-right" : side === "left" ? "border-r slide-from-left" : "")}>
+      {bottom ? (
+        <div role="separator" aria-orientation="horizontal" aria-label="Resize Liaison"
+          onPointerDown={(e) => startDrag(e, "y", layout.panelHeight, true, (h) => setLayout({ panelHeight: clamp(h, 180, Math.round(window.innerHeight * 0.75)) }))}
+          className="absolute inset-x-0 -top-[3px] z-10 h-1.5 cursor-row-resize transition-colors hover:bg-primary/30" />
+      ) : (
+        <div role="separator" aria-orientation="vertical" aria-label="Resize Liaison"
+          onPointerDown={(e) => startDrag(e, "x", width, side === "right", (w) => setLayout({ liaisonWidth: clamp(w, 300, 640) }))}
+          className={cx("absolute inset-y-0 z-10 w-1.5 cursor-col-resize transition-colors hover:bg-primary/30", side === "right" ? "-left-[3px]" : "-right-[3px]")} />
+      )}
+      <div className={cx("flex shrink-0 items-center justify-between gap-2 border-b border-line/70 px-3", bottom ? "h-11" : "h-14")}>
         <div className="flex items-center gap-2.5">
           <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-primary/12 text-primary"><Icon name="hub" size={18} fill /></span>
           <div className="leading-tight">
@@ -415,12 +424,12 @@ export function LiaisonDrawer({ side = "right" }: { side?: "left" | "right" }) {
         </div>
         <div className="flex items-center gap-1">
           <Segmented value={tab} onChange={setTab} options={[{ id: "chat", label: "Chat" }, { id: "activity", label: "Activity" }]} />
-          <button aria-label="Close Liaison" onClick={toggleLiaison} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-well hover:text-ink">
-            <Icon name={side === "right" ? "right_panel_close" : "left_panel_close"} size={18} />
+          <button aria-label="Hide Liaison" title="Hide Liaison (Ctrl+Alt+B)" onClick={() => togglePanel("liaison")} className="fx-icon grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-well hover:text-ink">
+            <Icon name={bottom ? "bottom_panel_close" : side === "right" ? "right_panel_close" : "left_panel_close"} size={18} />
           </button>
         </div>
       </div>
-      {tab === "chat" ? <Chat /> : <Activity />}
+      <div key={tab} className="flex min-h-0 flex-1 flex-col animate-rise">{tab === "chat" ? <Chat /> : <Activity />}</div>
     </aside>
   );
 }

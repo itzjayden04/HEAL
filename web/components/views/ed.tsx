@@ -7,7 +7,7 @@ import type { Encounter, Vitals } from "@/lib/types";
 import { ApprovalCard, PatientBanner, PatientLine, VitalsGrid } from "../clinical";
 import {
   Button, Card, cx, Empty, ErrorNote, Field, Icon, inputCls, KeyValue, PageHeader, Pill, SearchInput, Segmented,
-  Skeleton, Stat, StatusPill, TierBadge, TriagePill, tableCls } from "../ui";
+  Skeleton, Stat, StatGrid, StatusPill, TierBadge, TriagePill, tableCls } from "../ui";
 
 const byWait = (a: Encounter, b: Encounter) => +new Date(a.arrived_at) - +new Date(b.arrived_at);
 const waitTone = (m: number) => (m > 240 ? "text-critical" : m > 120 ? "text-t2" : "text-muted");
@@ -185,12 +185,12 @@ export function EdBoard({ mine = false }: { mine?: boolean }) {
   return (
     <>
       <PageHeader eyebrow="Emergency department" title={mine ? "My patients" : "ED board"} subtitle="Live census, sorted by acuity then wait." />
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="In department" value={ed.length} icon="groups" tone="info" ring={ed.length ? ed.filter((e) => e.bed_id).length / ed.length : 0} hint={`${ed.filter((e) => e.bed_id).length} in cubicles`} />
+      <StatGrid className="mb-5">
+        <Stat weight="hero" info="Triage" label="Untriaged" value={ed.filter((e) => !e.triage_level).length} icon="monitor_heart" tone={ed.some((e) => !e.triage_level) ? "critical" : "ok"} ring={ed.length ? ed.filter((e) => e.triage_level).length / ed.length : 1} hint="Ring shows how many are triaged" />
         <Stat label="Waiting for a bed" value={ed.filter((e) => e.status === "waiting").length} icon="chair" tone={ed.some((e) => e.status === "waiting") ? "warn" : undefined} />
-        <Stat info="Triage" label="Untriaged" value={ed.filter((e) => !e.triage_level).length} icon="monitor_heart" tone={ed.some((e) => !e.triage_level) ? "critical" : "ok"} ring={ed.length ? ed.filter((e) => e.triage_level).length / ed.length : 1} hint="Ring shows triaged" />
-        <Stat label="Median wait" value={duration(median)} icon="schedule" hint={waits.length ? `Longest ${duration(waits.at(-1)!)}` : undefined} />
-      </div>
+        <Stat label="In department" value={ed.length} icon="groups" tone="info" ring={ed.length ? ed.filter((e) => e.bed_id).length / ed.length : 0} hint={`${ed.filter((e) => e.bed_id).length} in cubicles`} />
+        <Stat weight="minor" label="Median wait" value={duration(median)} icon="schedule" hint={waits.length ? `Longest ${duration(waits.at(-1)!)}` : undefined} />
+      </StatGrid>
       <Card bodyClass="">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
           <Segmented value={filter} onChange={setFilter} options={[
@@ -248,12 +248,12 @@ export function PhysicianOverview() {
   return (
     <>
       <PageHeader eyebrow="Emergency department" title={`${greeting()}, Dr. ${name}`} subtitle="Your agents have drafted the work below. Nothing clinical happens until you sign it." />
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <StatGrid>
+        <Stat weight="hero" info="Sign-off" label="Waiting for your sign-off" value={pending.length} icon="front_hand" tone={pending.length ? "warn" : "ok"} hint={pending.length ? "Open Approvals to review them" : "Nothing waiting"} />
         <Stat label="Patients under care" value={ed.length} icon="groups" />
-        <Stat info="Sign-off" label="Waiting for your sign-off" value={pending.length} icon="front_hand" tone={pending.length ? "warn" : "ok"} />
         <Stat info="Triage level" label="High acuity (L1–2)" value={ed.filter((e) => (e.triage_level ?? 9) <= 2).length} icon="emergency" tone="critical" />
-        <Stat label="Signed by you" value={decidedToday} icon="task_alt" hint="This session" />
-      </div>
+        <Stat weight="minor" label="Signed by you" value={decidedToday} icon="task_alt" hint="This session" />
+      </StatGrid>
       <div className="grid gap-5 xl:grid-cols-[1fr_420px]">
         <section className="min-w-0">
           <div className="mb-3 flex items-center justify-between">

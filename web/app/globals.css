@@ -253,6 +253,144 @@
 }
 @utility press { transition: transform 0.12s ease; &:active { transform: scale(0.97); } }
 
-/* Toasts fade and drop away when they leave. */
-.toast-out { animation: toast-out 0.3s ease-in forwards; }
+/* ==================================================================== motion
+ * One vocabulary, used everywhere. Buttons get a family by purpose, and every button of that purpose moves alike:
+ *   fx-primary  commit / confirm (Sign in, Save, Approve): lifts, glows in its colour, light sweeps across, ripples.
+ *   fx-soft     neutral / secondary (Cancel, Open, filters): lifts a hair, ripples softly.
+ *   fx-danger   destructive (Reject, Sign out, Remove): warms on hover, gives a short shake when pressed.
+ *   fx-icon     tool icons (close, hide, resize, help): the glyph turns and scales, the button squeezes.
+ *   fx-nav      navigation rows: the glyph slides forward and the active bar grows in.
+ *   fx-toggle   segmented controls, switches and chips: the choice pops when it becomes selected.
+ * Durations: 120ms for presses, 200-260ms for state, 400-600ms for entrances. All of it switches off under
+ * prefers-reduced-motion (bottom of this file). */
+:root { --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1); --ease-spring: cubic-bezier(0.34, 1.45, 0.55, 1); }
+
+.fx-primary, .fx-soft, .fx-danger { position: relative; overflow: hidden; isolation: isolate;
+  transition: transform 0.18s var(--ease-out), box-shadow 0.25s var(--ease-out), background-color 0.2s, color 0.2s, border-color 0.2s, opacity 0.2s; }
+.fx-primary:not(:disabled):hover { transform: translateY(-1px);
+  box-shadow: 0 8px 22px -8px color-mix(in srgb, var(--fx, var(--c-primary)) 70%, transparent), 0 0 0 0.5px rgb(0 0 0 / 0.04); }
+.fx-primary::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.28) 50%, transparent 70%);
+  transform: translateX(-120%); }
+.fx-primary:not(:disabled):hover::before { transform: translateX(120%); transition: transform 0.7s var(--ease-out); }
+.fx-soft:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 4px 12px -6px rgb(0 0 0 / 0.18); }
+.fx-primary:not(:disabled):active, .fx-soft:not(:disabled):active { transform: translateY(0) scale(0.965); transition-duration: 0.08s; }
+.fx-danger:not(:disabled):hover { background-color: var(--c-critical-bg); }
+.fx-danger:not(:disabled):active { animation: fx-shake 0.32s ease-in-out; }
+@keyframes fx-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-1.5px); } }
+
+.fx-icon { transition: transform 0.14s var(--ease-out), background-color 0.2s, color 0.2s; }
+.fx-icon > .icon { transition: transform 0.28s var(--ease-spring); }
+.fx-icon:not(:disabled):hover > .icon { transform: scale(1.12) rotate(-8deg); }
+.fx-icon:not(:disabled):active { transform: scale(0.88); }
+
+.fx-nav { position: relative; transition: background-color 0.2s, color 0.2s, transform 0.12s; }
+.fx-nav .fx-glyph { transition: transform 0.3s var(--ease-spring); }
+.fx-nav:hover .fx-glyph { transform: translateX(2px) scale(1.06); }
+.fx-nav:active { transform: scale(0.98); }
+.fx-nav::before { content: ""; position: absolute; left: -10px; top: 50%; width: 3px; height: 0; border-radius: 3px;
+  background: var(--c-primary); transform: translateY(-50%); transition: height 0.3s var(--ease-spring); }
+.fx-nav[aria-current="page"]::before { height: 20px; }
+
+.fx-toggle { transition: transform 0.12s, background-color 0.2s, color 0.2s, box-shadow 0.2s; }
+.fx-toggle:active { transform: scale(0.95); }
+.fx-toggle[aria-pressed="true"], .fx-toggle[aria-selected="true"], .fx-toggle[aria-checked="true"] { animation: fx-pop 0.32s var(--ease-spring); }
+@keyframes fx-pop { 0% { transform: scale(0.92); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
+
+/* Ripple from the pointer (added by components/motion.tsx on fx-primary, fx-soft and fx-danger). */
+.fx-ripple { position: absolute; z-index: -1; border-radius: 9999px; pointer-events: none; width: 12px; height: 12px;
+  margin: -6px 0 0 -6px; background: currentColor; opacity: 0.22; transform: scale(0); animation: fx-ripple 0.55s var(--ease-out) forwards; }
+@keyframes fx-ripple { to { transform: scale(var(--r, 30)); opacity: 0; } }
+
+/* Success tick for a button that just finished its job. */
+.fx-done { animation: fx-pop 0.4s var(--ease-spring); }
+
+/* ---------------------------------------------------------------- surfaces */
+/* A new page slides up and comes into focus. */
+.page-enter { animation: page-enter 0.42s var(--ease-out) both; }
+@keyframes page-enter { from { opacity: 0; transform: translateY(10px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+
+/* Children arrive one after another. */
+.stagger > * { animation: rise 0.45s var(--ease-out) both; }
+.stagger > :nth-child(1) { animation-delay: 0.02s; } .stagger > :nth-child(2) { animation-delay: 0.06s; }
+.stagger > :nth-child(3) { animation-delay: 0.1s; } .stagger > :nth-child(4) { animation-delay: 0.14s; }
+.stagger > :nth-child(5) { animation-delay: 0.18s; } .stagger > :nth-child(6) { animation-delay: 0.22s; }
+.stagger > :nth-child(7) { animation-delay: 0.26s; } .stagger > :nth-child(8) { animation-delay: 0.3s; }
+.stagger > :nth-child(n+9) { animation-delay: 0.34s; }
+.stagger-rows > tr { animation: rise 0.4s var(--ease-out) both; }
+.stagger-rows > tr:nth-child(1) { animation-delay: 0.03s; } .stagger-rows > tr:nth-child(2) { animation-delay: 0.06s; }
+.stagger-rows > tr:nth-child(3) { animation-delay: 0.09s; } .stagger-rows > tr:nth-child(4) { animation-delay: 0.12s; }
+.stagger-rows > tr:nth-child(5) { animation-delay: 0.15s; } .stagger-rows > tr:nth-child(n+6) { animation-delay: 0.18s; }
+
+/* Cards you can act on rise towards the pointer. */
+.lift { transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out); }
+.lift:hover { transform: translateY(-2px); box-shadow: var(--c-shadow-float); }
+
+/* Side panels slide in from their edge; the bottom panel rises. */
+.slide-from-left { animation: slide-x 0.36s var(--ease-out) both; --from: -16px; }
+.slide-from-right { animation: slide-x 0.36s var(--ease-out) both; --from: 16px; }
+.slide-from-bottom { animation: slide-y 0.36s var(--ease-out) both; }
+@keyframes slide-x { from { opacity: 0; transform: translateX(var(--from)); } to { opacity: 1; transform: none; } }
+@keyframes slide-y { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+/* A value that just changed flashes softly. */
+.flash { animation: flash 0.9s ease-out; }
+@keyframes flash { 0% { background-color: color-mix(in srgb, var(--c-primary) 22%, transparent); } 100% { background-color: transparent; } }
+
+.heartbeat-hover:hover .icon { animation: heartbeat 1.2s ease-in-out infinite; }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.sheet-in { animation: sheet-in 0.42s var(--ease-out) both; }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@media (min-width: 768px) { @keyframes sheet-in { from { opacity: 0; transform: translateX(28px) scale(0.98); } to { opacity: 1; transform: none; } } }
+
+/* ---------------------------------------------------------------- toasts */
+.toast-in { animation: toast-in 0.42s var(--ease-spring) both; }
+.toast-in .toast-icon { animation: fx-pop 0.5s 0.08s var(--ease-spring) both; }
+.toast-out { animation: toast-out 0.28s ease-in forwards; }
+.toast-life { animation: toast-life var(--life) linear forwards; opacity: 0.8; }
+.toast:hover .toast-life { animation-play-state: paused; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(0.92); } to { opacity: 1; transform: none; } }
 @keyframes toast-out { to { opacity: 0; transform: translateY(8px) scale(0.96); } }
+@keyframes toast-life { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* ---------------------------------------------------------------- sign-in */
+.aurora { position: absolute; border-radius: 9999px; filter: blur(70px); opacity: 0.55; will-change: transform; }
+.aurora-a { animation: drift-a 22s ease-in-out infinite alternate; }
+.aurora-b { animation: drift-b 26s ease-in-out infinite alternate; }
+.aurora-c { animation: drift-c 30s ease-in-out infinite alternate; }
+@keyframes drift-a { to { transform: translate(18vw, 8vh) scale(1.15); } }
+@keyframes drift-b { to { transform: translate(-16vw, 12vh) scale(0.9); } }
+@keyframes drift-c { to { transform: translate(10vw, -14vh) scale(1.2); } }
+.ecg-line { stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: ecg 4.8s cubic-bezier(0.6, 0, 0.4, 1) infinite; }
+@keyframes ecg { 0% { stroke-dashoffset: 1400; opacity: 0; } 8% { opacity: 1; } 60% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
+.heartbeat { animation: heartbeat 2.4s ease-in-out infinite; }
+@keyframes heartbeat { 0%, 40%, 100% { transform: scale(1); } 10% { transform: scale(1.08); } 20% { transform: scale(0.98); } 30% { transform: scale(1.05); } }
+.role-card { transition: transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out), border-color 0.3s; }
+.role-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px -14px color-mix(in srgb, var(--tint) 60%, transparent), var(--c-shadow-card); }
+.role-card:hover .role-tile { transform: rotate(-8deg) scale(1.1); }
+.role-card .role-tile { transition: transform 0.4s var(--ease-spring); }
+.role-card .role-go { opacity: 0; transform: translateX(-6px); transition: opacity 0.2s, transform 0.3s var(--ease-spring); }
+.role-card:hover .role-go, .role-card:focus-visible .role-go { opacity: 1; transform: none; }
+.shake { animation: shake 0.42s ease-in-out; }
+@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
+.zoom-away { animation: zoom-away 0.55s var(--ease-out) forwards; }
+@keyframes zoom-away { to { opacity: 0; transform: scale(1.06); filter: blur(6px); } }
+.morph-in { animation: morph-in 0.5s var(--ease-spring) both; }
+@keyframes morph-in { from { opacity: 0; transform: scale(0.6) rotate(-12deg); } to { opacity: 1; transform: none; } }
+
+/* ---------------------------------------------------------------- agent buddy */
+.buddy-bob { animation: buddy-bob 3.2s ease-in-out infinite; transform-origin: 50% 90%; }
+@keyframes buddy-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-2.5%) rotate(-2deg); } }
+.buddy-blink { animation: buddy-blink 4.6s infinite; transform-origin: center; transform-box: fill-box; }
+@keyframes buddy-blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+.buddy-wave { animation: fx-pop 0.5s var(--ease-spring); }
+
+/* ---------------------------------------------------------------- reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+  }
+  .ecg-line, .fx-ripple { display: none; }
+  .toast-life { display: none; }
+}

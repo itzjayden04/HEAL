@@ -2,7 +2,8 @@
 // One shared snapshot of the hospital for every screen, refreshed after each action and every 15 seconds.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { api, post, TOKEN_KEY, VIEW_AS_KEY } from "./api";
-import { type Layout, liaisonVisible, toggleLiaison, useLayout } from "./layout";
+import { type Layout, type PanelId, place, shown, type Slot, toggle, useLayout } from "./layout";
+import { toast } from "./toast";
 import { ROLE_ICON, ROLE_LABEL, type Persona } from "./roles";
 import type { Agent, Approval, Bed, Encounter, Manifest, Me, Patient, Task } from "./types";
 
@@ -31,9 +32,17 @@ export interface Heal extends Snapshot {
   layout: Layout;
   setLayout: (change: Partial<Layout> | ((l: Layout) => Partial<Layout>)) => void;
   resetLayout: () => void;
+  /** Put a panel in a slot (null hides it). A taken slot swaps or hides its panel; never two in one slot. */
+  movePanel: (p: PanelId, to: Slot | null) => void;
+  togglePanel: (p: PanelId) => void;
   liaisonOpen: boolean;
   toggleLiaison: () => void;
+  /** The name and character this person gave their agent, or the defaults. */
+  agentLook: AgentLook;
+  setAgentLook: (look: { agent_name: string | null; agent_avatar: string | null }) => Promise<void>;
 }
+
+export interface AgentLook { name: string; avatar: string; custom: boolean; defaultName: string }
 
 const Ctx = createContext<Heal | null>(null);
 
@@ -56,7 +65,13 @@ export function HealProvider({ user, role, children }: { user: Me; role: string;
   const [status, setStatus] = useState<Heal["status"]>("loading");
   const [error, setError] = useState<string | null>(null);
   const [[view, param], setRoute] = useState<[string, string | null]>(["home", null]);
-  const { layout, setLayout, reset: resetLayout } = useLayout(user.username);
+  const { layout, setLayout, apply, reset: resetLayout } = useLayout(user.username);
+  const [look, setLook] = useState({ agent_name: user.agent_name ?? null, agent_avatar: user.agent_avatar ?? null });
+  const setAgentLook = useCallback(async (l: { agent_name: string | null; agent_avatar: string | null }) => {
+    const saved = await api<typeof l>("/api/auth/me/agent", { method: "PUT", body: JSON.stringify(l) });
+    setLook(saved);
+    toast(saved.agent_name ? `Say hello to ${saved.agent_name}` : "Your agent is back to its default look", "ok", { icon: "waving_hand" });
+  }, []);
 
   const reload = useCallback(async () => {
     try {
@@ -107,11 +122,12 @@ export function HealProvider({ user, role, children }: { user: Me; role: string;
       ...snap, user, role, manifest, status, error, reload,
       switchWorkType: async (r: string) => {
         await post("/api/auth/work-type", { work_type: r });
-        window.location.replace("/");
+        toast("Switching workspace…", "info", { icon: "swap_horiz" });
+        setTimeout(() => window.location.replace("/"), 350);
       },
       signOut: async () => {
         try { await api("/api/auth/logout", { method: "POST" }); } catch {}
-        try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(VIEW_AS_KEY); } catch {}
+        try { localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(VIEW_AS_KEY); sessionStorage.setItem("heal.bye", user.display_name); } catch {}
         window.location.replace("/login");
       },
       persona: {
@@ -124,9 +140,17 @@ export function HealProvider({ user, role, children }: { user: Me; role: string;
       bed: (id) => (id == null ? undefined : beds.get(id)),
       pending: snap.approvals.filter((a) => a.status === "pending" && a.required_role === role),
       view, param, go, layout, setLayout, resetLayout,
-      liaisonOpen: liaisonVisible(layout), toggleLiaison: () => setLayout(toggleLiaison),
+      movePanel: (p, to) => apply((l) => place(l, p, to)),
+      togglePanel: (p) => apply((l) => toggle(l, p)),
+      liaisonOpen: shown(layout, "liaison"), toggleLiaison: () => apply((l) => toggle(l, "liaison")),
+      agentLook: (() => {
+        const def = manifest?.manifest.agents?.find((a) => a !== "liaison") ?? manifest?.manifest.agents?.[0];
+        const defaultName = snap.agents.find((a) => a.name === def)?.display_name ?? "Your agent";
+        return { name: look.agent_name || defaultName, avatar: look.agent_avatar || "robot", custom: !!(look.agent_name || look.agent_avatar), defaultName };
+      })(),
+      setAgentLook,
     };
-  }, [snap, user, role, manifest, status, error, reload, view, param, go, layout, setLayout, resetLayout]);
+  }, [snap, user, role, manifest, status, error, reload, view, param, go, layout, setLayout, resetLayout, apply, look, setAgentLook]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

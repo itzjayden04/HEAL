@@ -5,10 +5,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { patch } from "@/lib/api";
 import { age, ago, clock, duration, minutesSince } from "@/lib/format";
+import { PANEL, type PanelId, type Slot, slotOf } from "@/lib/layout";
 import { useShift } from "@/lib/shift";
 import { ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { applyTheme, readTheme, type ThemePref } from "@/lib/theme";
+import { toast } from "@/lib/toast";
 import { useApi } from "@/lib/useApi";
 import type { AuditEntry, StaffStats } from "@/lib/types";
 import { Menu, MenuItem, MenuSection, Sheet, useClickAway } from "../overlay";
@@ -96,7 +98,7 @@ const SEEN_KEY = "heal.notes.seen";
 function Island() {
   const h = useHeal();
   const isAdmin = h.role === "admin";
-  const { data: audit } = useApi<AuditEntry[]>(`/api/audit?limit=40&t=${h.approvals.length}-${h.tasks.length}`);
+  const { data: audit } = useApi<AuditEntry[]>(`/api/activity?limit=40&t=${h.approvals.length}-${h.tasks.length}`);
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(0);
   const [tick, setTick] = useState(0);
@@ -147,7 +149,7 @@ function Island() {
   return (
     <div ref={ref} className="relative flex justify-center">
       <button onClick={() => { setOpen(!open); if (!open) markRead(); }} aria-expanded={open} aria-label="Status: open what needs you"
-        className="press flex h-9 max-w-[min(440px,64vw)] items-center gap-2.5 rounded-full bg-island py-1 pr-1.5 pl-3 text-white shadow-[0_6px_20px_-6px_rgb(0_0_0/0.5)] transition-all duration-500 dark:ring-1 dark:ring-white/15">
+        className="fx-soft flex h-9 max-w-[min(440px,64vw)] items-center gap-2.5 rounded-full bg-island py-1 pr-1.5 pl-3 text-white shadow-[0_6px_20px_-6px_rgb(0_0_0/0.5)] transition-all duration-500 dark:ring-1 dark:ring-white/15">
         <span key={item.text} className="flex min-w-0 items-center gap-2 animate-rise">
           <span className={cx("grid h-5 w-5 shrink-0 place-items-center rounded-full", item.pulse && "animate-pulse-ring")} style={{ color: item.tone }}>
             <Icon name={item.icon} size={17} fill />
@@ -177,7 +179,7 @@ function Island() {
                     <span className="block truncate text-[13px] font-semibold">{n.task.title}</span>
                     <span className="block truncate text-[12px] text-white/60">In progress {duration(minutesSince(n.since))}{n.patient ? ` · ${n.patient}` : ""}</span>
                   </span>
-                  <button disabled={busy === n.task.id} onClick={() => finish(n.task.id)} className="press h-8 rounded-full bg-white px-3 text-[12px] font-semibold text-black disabled:opacity-50">Done</button>
+                  <button disabled={busy === n.task.id} onClick={() => finish(n.task.id)} className="fx-primary h-8 rounded-full bg-white px-3 text-[12px] font-semibold text-black disabled:opacity-50">Done</button>
                 </div>
               ))}
             </div>
@@ -226,9 +228,9 @@ function Island() {
           </div>
           <div className="grid grid-cols-2 gap-2 border-t border-white/10 p-3">
             {isAdmin
-              ? <button onClick={() => goto("staff")} className="press h-10 rounded-full bg-white/12 text-[13px] font-semibold hover:bg-white/18">Manage staff</button>
-              : <button onClick={() => goto("approvals")} className="press h-10 rounded-full bg-white/12 text-[13px] font-semibold hover:bg-white/18">Approvals</button>}
-            <button onClick={() => goto("notifications")} className="press h-10 rounded-full bg-white text-[13px] font-semibold text-black hover:bg-white/90">All notifications</button>
+              ? <button onClick={() => goto("staff")} className="fx-soft h-10 rounded-full bg-white/12 text-[13px] font-semibold hover:bg-white/18">Manage staff</button>
+              : <button onClick={() => goto("approvals")} className="fx-soft h-10 rounded-full bg-white/12 text-[13px] font-semibold hover:bg-white/18">Approvals</button>}
+            <button onClick={() => goto("notifications")} className="fx-primary h-10 rounded-full bg-white text-[13px] font-semibold text-black hover:bg-white/90">All notifications</button>
           </div>
         </div>
       )}
@@ -249,7 +251,10 @@ function AccountMenu() {
     m.addEventListener("change", f);
     return () => m.removeEventListener("change", f);
   }, [theme]);
-  const pick = (t: ThemePref) => { setTheme(t); applyTheme(t); };
+  const pick = (t: ThemePref) => {
+    setTheme(t); applyTheme(t);
+    toast(t === "system" ? "Appearance follows your device" : `${t === "dark" ? "Dark" : "Light"} appearance on`, "info", { icon: t === "dark" ? "dark_mode" : t === "light" ? "light_mode" : "contrast" });
+  };
 
   return (
     <>
@@ -273,7 +278,7 @@ function AccountMenu() {
         <MenuSection title="Appearance">
           <div className="mx-1.5 mb-1 grid grid-cols-3 gap-1 rounded-[11px] bg-well p-1">
             {([["light", "light_mode", "Light"], ["dark", "dark_mode", "Dark"], ["system", "contrast", "Auto"]] as const).map(([k, icon, label]) => (
-              <button key={k} onClick={() => pick(k)} className={cx("press flex h-12 flex-col items-center justify-center gap-0.5 rounded-[8px] text-[11px] font-semibold",
+              <button key={k} onClick={() => pick(k)} aria-pressed={theme === k} className={cx("fx-toggle flex h-12 flex-col items-center justify-center gap-0.5 rounded-[8px] text-[11px] font-semibold",
                 theme === k ? "bg-seg text-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-muted hover:text-ink")}>
                 <Icon name={icon} size={18} fill={theme === k} />{label}
               </button>
@@ -301,37 +306,76 @@ function AccountMenu() {
   );
 }
 
-// ---------------------------------------------------------------- layout controls (VS Code style)
-function LayoutControls() {
-  const { layout, setLayout, resetLayout, liaisonOpen, toggleLiaison } = useHeal();
-  const mod = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
-  const seg = (on: boolean) => cx("press flex h-12 flex-col items-center justify-center gap-0.5 rounded-[8px] text-[11px] font-semibold",
-    on ? "bg-seg text-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-muted hover:text-ink");
+// ---------------------------------------------------------------- layout controls
+// Three slots around the page. Each panel picks one slot; a slot holds one panel. Picking a taken slot swaps the two
+// panels (or hides the other one when it can't go where this one was), and a toast says what happened, with Undo.
+function SlotMap() {
+  const { layout } = useHeal();
+  const cell = (slot: Slot, cls: string) => {
+    const p = layout.slots[slot];
+    return (
+      <div key={`${slot}-${p}`} className={cx("grid place-items-center rounded-[7px] text-[10px] font-semibold transition-colors", cls,
+        p ? "bg-primary/14 text-primary morph-in" : "border border-dashed border-line-strong text-faint")}>
+        {p ? <span className="flex flex-col items-center gap-0.5"><Icon name={PANEL[p].icon} size={16} />{PANEL[p].label.split(" ")[0]}</span> : "Empty"}
+      </div>
+    );
+  };
   return (
-    <Menu label="Layout" width={280} trigger={(open) => (
-      <span className={cx("press hidden h-8 w-8 place-items-center rounded-lg transition-colors md:grid", open ? "bg-primary/12 text-primary" : "text-muted hover:bg-well hover:text-ink")}>
+    <div className="mx-2 mb-2 grid h-[112px] grid-cols-[64px_1fr_64px] grid-rows-[1fr_40px] gap-1 rounded-[12px] bg-well p-1.5">
+      {cell("left", "row-span-2")}
+      <div className="grid place-items-center rounded-[7px] bg-surface text-[10px] font-medium text-faint">Your page</div>
+      {cell("right", "row-span-2")}
+      {cell("bottom", "")}
+    </div>
+  );
+}
+
+function LayoutControls() {
+  const { layout, movePanel, resetLayout } = useHeal();
+  const mod = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
+  const keys: Record<PanelId, string> = { nav: `${mod}B`, work: `${mod}J`, liaison: mod === "⌘" ? "⌘⌥B" : "Ctrl+Alt+B" };
+  return (
+    <Menu label="Layout" width={380} trigger={(open) => (
+      <span className={cx("fx-icon hidden h-8 w-8 place-items-center rounded-lg md:grid", open ? "bg-primary/12 text-primary" : "text-muted hover:bg-well hover:text-ink")}>
         <Icon name="dashboard_customize" size={18} />
       </span>
     )}>
       <MenuSection title="Show">
-        <MenuItem icon="side_navigation" label="Navigation" detail={`${mod}B`} checked={layout.nav} onClick={() => setLayout({ nav: !layout.nav })} />
-        <MenuItem icon="bottom_panel_open" label="Bottom panel" detail={`${mod}J`} checked={layout.panel} onClick={() => setLayout({ panel: !layout.panel })} />
-        <MenuItem icon="hub" label="Liaison chat" checked={liaisonOpen} onClick={toggleLiaison} />
-      </MenuSection>
-      <MenuSection title="Liaison sits on the">
-        <div className="mx-1.5 mb-1 grid grid-cols-3 gap-1 rounded-[11px] bg-well p-1">
-          {(["left", "bottom", "right"] as const).map((d) => (
-            <button key={d} onClick={() => setLayout(d === "bottom" ? { liaisonDock: d, panel: true, panelTab: "liaison", liaison: true } : { liaisonDock: d, liaison: true, ...(layout.panelTab === "liaison" ? { panelTab: "jobs" } : {}) })}
-              className={seg(layout.liaisonDock === d)}>
-              <Icon name={d === "left" ? "left_panel_open" : d === "right" ? "right_panel_open" : "bottom_panel_open"} size={18} />
-              {d[0].toUpperCase() + d.slice(1)}
-            </button>
-          ))}
+        <SlotMap />
+        <div className="space-y-1.5 px-2 pb-2">
+          {(Object.keys(PANEL) as PanelId[]).map((p) => {
+            const at = slotOf(layout, p);
+            return (
+              <div key={p} className="flex items-center gap-2">
+                <span className="flex min-w-0 flex-1 items-center gap-2 text-[13px] font-medium">
+                  <Icon name={PANEL[p].icon} size={17} className="text-muted" />
+                  <span className="truncate">{PANEL[p].label}</span>
+                  <Kbd className="ml-0">{keys[p]}</Kbd>
+                </span>
+                <div role="radiogroup" aria-label={`Where ${PANEL[p].label} sits`} className="inline-flex rounded-[9px] bg-well p-0.5">
+                  {([null, "left", "bottom", "right"] as (Slot | null)[]).map((slot) => {
+                    const fits = slot === null || PANEL[p].fits.includes(slot);
+                    const taken = slot && layout.slots[slot] && layout.slots[slot] !== p ? layout.slots[slot] : null;
+                    const on = at === slot;
+                    return (
+                      <button key={slot ?? "off"} role="radio" aria-checked={on} disabled={!fits}
+                        title={!fits ? `${PANEL[p].label} can't sit at the bottom` : slot === null ? "Hide" : taken ? `Swap with ${PANEL[taken].label.toLowerCase()}` : `Put it on the ${slot}`}
+                        onClick={() => movePanel(p, slot)}
+                        className={cx("fx-toggle relative grid h-7 w-8 place-items-center rounded-[7px] disabled:opacity-25",
+                          on ? "bg-seg text-primary shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-muted hover:text-ink")}>
+                        <Icon name={slot === null ? "visibility_off" : slot === "left" ? "left_panel_open" : slot === "right" ? "right_panel_open" : "bottom_panel_open"} size={16} fill={on} />
+                        {taken && !on && <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-sys-orange" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+          <p className="pt-1 text-[11px] leading-4 text-faint">One panel per side. Picking a side that is taken (orange dot) swaps the two.</p>
         </div>
       </MenuSection>
       <MenuSection>
-        <MenuItem icon={layout.navSide === "left" ? "dock_to_left" : "dock_to_right"} label={`Move navigation to the ${layout.navSide === "left" ? "right" : "left"}`}
-          onClick={() => setLayout({ navSide: layout.navSide === "left" ? "right" : "left", nav: true })} />
         <MenuItem icon="restart_alt" label="Reset layout" onClick={resetLayout} />
       </MenuSection>
     </Menu>
@@ -343,13 +387,13 @@ export function Header() {
   return (
     <header className="material relative z-40 grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-line/70 px-3 md:px-5">
       <div className="flex min-w-0 items-center gap-4">
-        <button onClick={() => go("home")} aria-label="Home" className="press"><Logo /></button>
+        <button onClick={() => go("home")} aria-label="Home" className="fx-icon heartbeat-hover"><Logo /></button>
         <PatientSearch />
       </div>
       <Island />
       <div className="flex items-center justify-end gap-1.5">
         <button onClick={openHelp} aria-label="Help and shortcuts" title="Help and shortcuts (/)"
-          className="press hidden h-8 items-center gap-1.5 rounded-lg px-2 text-muted transition-colors hover:bg-well hover:text-ink md:flex">
+          className="fx-icon hidden h-8 items-center gap-1.5 rounded-lg px-2 text-muted transition-colors hover:bg-well hover:text-ink md:flex">
           <Icon name="help" size={18} /><Kbd className="ml-0">/</Kbd>
         </button>
         <LayoutControls />
