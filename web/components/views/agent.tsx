@@ -12,6 +12,7 @@ import type { AgentTool, MyAgent, Note, StaffStats, Tool, ToolParam } from "@/li
 import { toast } from "@/lib/toast";
 import { BUDDIES, Buddy } from "../buddy";
 import { NoteSheet } from "../notes";
+import { encounterOptions, patientOptions, Picker, type PickOption } from "../picker";
 import { Sheet } from "../overlay";
 import { DraftList, JobList, teamJobs } from "../shell/Panel";
 import { Button, Card, cx, Empty, ErrorNote, Field, Icon, IconTile, inputCls, Kbd, PageHeader, Pill, Ring, Segmented, Skeleton, Stat, StatGrid, TierBadge } from "../ui";
@@ -213,44 +214,28 @@ const LABEL: Record<string, string> = {
 };
 
 function ParamInput({ p, value, onChange }: { p: ToolParam; value: string; onChange: (v: string) => void }) {
-  const { encounters, patients, patient, bed, beds, approvals } = useHeal();
+  const h = useHeal();
+  const { patient, beds, approvals } = h;
   const wards = useMemo(() => [...new Set(beds.map((b) => b.ward))], [beds]);
   if (p.name === "encounter_id") {
-    return (
-      <select value={value} onChange={(e) => onChange(e.target.value)} className={inputCls}>
-        <option value="">Choose a patient in hospital…</option>
-        {encounters.filter((e) => e.status !== "discharged").map((e) => {
-          const pt = patient(e.patient_id); const b = bed(e.bed_id);
-          return <option key={e.id} value={e.id}>{pt?.full_name} · {b ? `${b.ward} ${b.label}` : DEPARTMENT_LABEL[e.department]} · {e.chief_complaint}</option>;
-        })}
-      </select>
-    );
+    return <Picker value={value} onChange={onChange} options={encounterOptions(h)} placeholder="Choose a patient in hospital…"
+      searchPlaceholder="Name, MRN, bed or complaint" empty="No patients in hospital right now." />;
   }
   if (p.name === "patient_id") {
-    return (
-      <select value={value} onChange={(e) => onChange(e.target.value)} className={inputCls}>
-        <option value="">Choose a patient…</option>
-        {patients.map((x) => <option key={x.id} value={x.id}>{x.full_name} · {x.mrn}</option>)}
-      </select>
-    );
+    return <Picker value={value} onChange={onChange} options={patientOptions(h)} placeholder="Choose a patient…" searchPlaceholder="Name, MRN, ward or complaint" />;
   }
   if (p.name === "imaging_approval_id") {
-    return (
-      <select value={value} onChange={(e) => onChange(e.target.value)} className={inputCls}>
-        <option value="">Choose a signed scan order…</option>
-        {approvals.filter((a) => a.action === "imaging_order" && a.status === "approved" && !a.payload.report).map((a) => (
-          <option key={a.id} value={a.id}>{a.payload.study} · {patient(a.patient_id)?.full_name}</option>
-        ))}
-      </select>
-    );
+    const opts: PickOption[] = approvals.filter((a) => a.action === "imaging_order" && a.status === "approved" && !a.payload.report).map((a) => {
+      const pt = patient(a.patient_id);
+      return { value: String(a.id), label: String(a.payload.study ?? "Scan"), group: "Signed, not reported", icon: <IconTile icon="radiology" size={30} />,
+        facts: [["Patient", pt?.full_name ?? "–"], ["MRN", pt?.mrn ?? "–"], ["Order", `#${a.id}`]] };
+    });
+    return <Picker value={value} onChange={onChange} options={opts} placeholder="Choose a signed scan order…" empty="No signed scans are waiting for a report." />;
   }
   if (p.name === "bed_id") {
-    return (
-      <select value={value} onChange={(e) => onChange(e.target.value)} className={inputCls}>
-        <option value="">Choose a bed waiting for cleaning…</option>
-        {beds.filter((b) => b.status === "cleaning").map((b) => <option key={b.id} value={b.id}>{b.label} · {b.ward}</option>)}
-      </select>
-    );
+    const opts: PickOption[] = beds.filter((b) => b.status === "cleaning").map((b) => ({ value: String(b.id), label: b.label, group: b.ward,
+      icon: <IconTile icon="bed" size={30} />, facts: [["Ward", b.ward], ["Type", b.bed_type], ["Status", "Waiting for cleaning"]] }));
+    return <Picker value={value} onChange={onChange} options={opts} placeholder="Choose a bed waiting for cleaning…" empty="No beds are waiting for cleaning." />;
   }
   if (p.name === "ward") {
     return (
