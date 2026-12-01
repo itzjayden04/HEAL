@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { api, post } from "@/lib/api";
 import { ago } from "@/lib/format";
 import { useHeal } from "@/lib/store";
+import { patientOptions, Picker } from "../picker";
 import { useApi } from "@/lib/useApi";
 import type { Approval, Drug } from "@/lib/types";
 import { describeApproval, PatientBanner } from "../clinical";
@@ -117,14 +118,16 @@ function OrderDetail({ a }: { a: Approval }) {
 // ---------------------------------------------------------------- formulary
 export function Formulary() {
   const { data, error } = useApi<Drug[]>("/api/formulary");
-  const { patients } = useHeal();
+  const heal = useHeal();
+  const { patients } = heal;
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<Drug | null>(null);
   const [pid, setPid] = useState<string>("");
   const [preview, setPreview] = useState<{ dose: number | null; unit: string; steps: string[]; warnings: string[]; contraindicated: boolean } | null>(null);
   const [pErr, setPErr] = useState<string | null>(null);
   const rows = (data ?? []).filter((d) => !q || `${d.name} ${d.drug_class}`.toLowerCase().includes(q.toLowerCase()));
-  const drug = sel ?? rows[0];
+  // #formulary/<drug id> (from search) opens that drug.
+  const drug = sel ?? (heal.view === "formulary" && heal.param ? rows.find((d) => String(d.id) === heal.param) : undefined) ?? rows[0];
 
   useEffect(() => {
     setPreview(null); setPErr(null);
@@ -177,10 +180,7 @@ export function Formulary() {
             </dl>
             <div className="mt-5 border-t border-line pt-4">
               <Field label="Preview a dose for">
-                <select value={pid} onChange={(e) => setPid(e.target.value)} className={inputCls}>
-                  <option value="">Choose a patient…</option>
-                  {patients.map((p) => <option key={p.id} value={p.id}>{p.full_name} · {p.weight_kg} kg · eGFR {p.egfr}</option>)}
-                </select>
+                <Picker value={pid} onChange={setPid} options={patientOptions(heal, "dosing")} placeholder="Choose a patient…" searchPlaceholder="Name or MRN" />
               </Field>
               {pErr && <div className="mt-3"><ErrorNote error={pErr} /></div>}
               {preview && (

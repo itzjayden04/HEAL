@@ -12,12 +12,13 @@ import { useHeal } from "@/lib/store";
 import { applyTheme, readTheme, type ThemePref } from "@/lib/theme";
 import { toast } from "@/lib/toast";
 import { useApi } from "@/lib/useApi";
-import type { AuditEntry, StaffStats } from "@/lib/types";
+import type { AuditEntry, Drug, StaffStats, Tool } from "@/lib/types";
 import { Menu, MenuItem, MenuSection, Sheet, useClickAway } from "../overlay";
 import { Avatar, cx, Icon, Kbd, Ring } from "../ui";
 import { focusFor, type Live } from "./focus";
 import { openHelp } from "./Help";
 import { buildNotes, type Note } from "./notifications";
+import { type Hit, KIND_TITLE, searchAll } from "./search";
 
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
@@ -31,59 +32,94 @@ export function Logo({ compact = false }: { compact?: boolean }) {
 }
 
 // ---------------------------------------------------------------- search
-function PatientSearch() {
-  const { patients, go, encounterOf, bed } = useHeal();
+// Searches everything this role can reach (see search.ts): pages, agent actions, patients, beds, jobs, sign-offs, terms.
+function WorkspaceSearch() {
+  const h = useHeal();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
+  const [at, setAt] = useState(0);
   const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLDivElement>(null);
   const close = useCallback(() => setOpen(false), []);
   const ref = useClickAway(close, open);
+  const { data: tools } = useApi<Tool[]>("/api/tools");
+  const usesFormulary = (h.manifest?.manifest.nav ?? []).some((n) => n.id === "formulary") || (h.manifest?.manifest.tools ?? []).includes("pharmacy.suggest_dose");
+  const { data: drugs } = useApi<Drug[]>(usesFormulary ? "/api/formulary" : null);
 
   useEffect(() => {
-    const h = (e: KeyboardEvent) => {
+    const k = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); input.current?.focus(); setOpen(true); }
     };
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
   }, []);
 
-  const results = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    if (!s) return [];
-    return patients.filter((p) => {
-      const b = bed(encounterOf(p.id)?.bed_id);
-      return p.full_name.toLowerCase().includes(s) || p.mrn.toLowerCase().includes(s) || b?.label.toLowerCase().includes(s);
-    }).slice(0, 6);
-  }, [q, patients, bed, encounterOf]);
+  const groups = useMemo(() => searchAll(h, tools, q, drugs), [h, tools, q, drugs]);
+  const flat = groups.flatMap((g) => g.hits);
+  useEffect(() => { setAt(0); }, [q]);
+  useEffect(() => { list.current?.querySelector(`[data-i="${at}"]`)?.scrollIntoView({ block: "nearest" }); }, [at]);
 
+  const pick = (hit: Hit) => {
+    setOpen(false); setQ(""); input.current?.blur();
+    if (hit.term) { openHelp(); return; }
+    if (hit.go) h.go(hit.go[0], hit.go[1]);
+  };
+
+  let i = -1;
   return (
-    <div ref={ref} className="relative hidden w-full max-w-[300px] md:block">
-      <label className="flex h-9 items-center gap-2 rounded-[10px] bg-well px-2.5 text-muted transition-shadow focus-within:ring-2 focus-within:ring-primary/25">
+    <div ref={ref} className="relative hidden w-full max-w-[360px] md:block">
+      <label className={cx("flex h-9 items-center gap-2 rounded-[10px] bg-well px-2.5 text-muted transition-all focus-within:bg-surface focus-within:shadow-card focus-within:ring-2 focus-within:ring-primary/25")}>
         <Icon name="search" size={18} />
         <input ref={input} value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
+          aria-label="Search pages, actions, patients, beds and jobs" role="combobox" aria-expanded={open && !!q} aria-controls="search-results"
           onKeyDown={(e) => {
-            if (e.key === "Enter" && results[0]) { go("patient", results[0].id); setOpen(false); setQ(""); }
-            if (e.key === "Escape") { setOpen(false); input.current?.blur(); }
+            if (e.key === "ArrowDown") { e.preventDefault(); setAt((a) => Math.min(flat.length - 1, a + 1)); }
+            else if (e.key === "ArrowUp") { e.preventDefault(); setAt((a) => Math.max(0, a - 1)); }
+            else if (e.key === "Enter" && flat[at]) pick(flat[at]);
+            else if (e.key === "Escape") { setOpen(false); input.current?.blur(); }
           }}
-          placeholder="Search" className="min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-faint" />
-        <Kbd>⌘K</Kbd>
+          placeholder="Search patients, pages, actions…" className="min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-faint" />
+        {q ? <button aria-label="Clear search" onClick={() => { setQ(""); input.current?.focus(); }} className="fx-icon grid h-5 w-5 place-items-center rounded-full text-faint hover:text-ink"><Icon name="close" size={15} /></button>
+          : <Kbd>⌘K</Kbd>}
       </label>
-      {open && q && (
-        <div className="material-thick absolute inset-x-0 top-11 z-50 overflow-hidden rounded-2xl p-1.5 shadow-float animate-island">
-          {results.length === 0 && <p className="px-3 py-3 text-muted">No patient matches “{q}”.</p>}
-          {results.map((p) => {
-            const e = encounterOf(p.id);
-            return (
-              <button key={p.id} onClick={() => { go("patient", p.id); setOpen(false); setQ(""); }} className="flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-left hover:bg-ink/[0.06]">
-                <Avatar name={p.full_name} size={30} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{p.full_name} <span className="font-normal text-muted">{age(p.date_of_birth)}{p.sex}</span></span>
-                  <span className="block truncate text-[12px] text-muted">{p.mrn}{e ? ` · ${bed(e.bed_id)?.label ?? e.department.toUpperCase()}` : " · not in hospital"}</span>
-                </span>
-                <Icon name="chevron_right" size={18} className="text-faint" />
-              </button>
-            );
-          })}
+      {open && q.trim() && (
+        <div id="search-results" ref={list} role="listbox"
+          className="absolute top-11 left-0 z-50 max-h-[min(70dvh,560px)] bg-elevated ring-1 ring-line/70 w-[min(600px,calc(100vw-2rem))] overflow-y-auto rounded-2xl p-1.5 shadow-float animate-island scrollbar-thin">
+          {!flat.length && (
+            <div className="px-4 py-6 text-center">
+              <p className="font-medium">Nothing matches “{q}”</p>
+              <p className="mt-1 text-[12px] text-muted">Try a patient name, MRN, bed (3A-02), page or task, e.g. “discharge”.</p>
+            </div>
+          )}
+          {groups.map((g) => (
+            <section key={g.kind} className="pb-1">
+              <p className="flex items-center justify-between px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">
+                {KIND_TITLE[g.kind]}<span className="tnum">{g.hits.length}</span>
+              </p>
+              {g.hits.map((hit) => {
+                i += 1; const me = i;
+                return (
+                  <button key={hit.id} data-i={me} role="option" aria-selected={at === me} onMouseEnter={() => setAt(me)} onClick={() => pick(hit)}
+                    className={cx("flex w-full items-center gap-3 rounded-[11px] px-3 py-2 text-left transition-colors", at === me ? "bg-primary/12" : "hover:bg-ink/[0.04]")}>
+                    {hit.kind === "patient" ? <Avatar name={hit.label} size={30} />
+                      : <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[9px] bg-well text-muted"><Icon name={hit.icon} size={17} /></span>}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate font-medium">{hit.label}</span>
+                      {hit.facts ? (
+                        <span className="mt-0.5 grid grid-cols-[repeat(auto-fit,minmax(90px,1fr))] gap-x-3 text-[11.5px]">
+                          {hit.facts.slice(0, 4).map(([k, v]) => (
+                            <span key={k} className="min-w-0 truncate"><span className="text-faint">{k} </span><span className="text-ink-2">{v}</span></span>
+                          ))}
+                        </span>
+                      ) : hit.hint && <span className="block truncate text-[12px] text-muted">{hit.hint}</span>}
+                    </span>
+                    {at === me && <Icon name="keyboard_return" size={16} className="shrink-0 text-faint" />}
+                  </button>
+                );
+              })}
+            </section>
+          ))}
+          {flat.length > 0 && <p className="border-t border-line/70 px-3 pt-2 pb-1 text-[11px] text-faint">↑ ↓ to move · Enter to open · Esc to close</p>}
         </div>
       )}
     </div>
@@ -388,7 +424,7 @@ export function Header() {
     <header className="material relative z-40 grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-line/70 px-3 md:px-5">
       <div className="flex min-w-0 items-center gap-4">
         <button onClick={() => go("home")} aria-label="Home" className="fx-icon heartbeat-hover"><Logo /></button>
-        <PatientSearch />
+        <WorkspaceSearch />
       </div>
       <Island />
       <div className="flex items-center justify-end gap-1.5">

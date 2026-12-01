@@ -9,6 +9,7 @@ import { cx, ErrorNote, Icon, IconTile } from "@/components/ui";
 import { api, TOKEN_KEY, VIEW_AS_KEY } from "@/lib/api";
 import { greeting } from "@/lib/format";
 import { roleColor } from "@/lib/roles";
+import { applyTheme, readTheme, type ThemePref } from "@/lib/theme";
 import { toast } from "@/lib/toast";
 import type { Me, StaffUser, WorkTypeOption } from "@/lib/types";
 
@@ -47,9 +48,36 @@ export default function Login() {
   return (
     <div className="relative min-h-dvh overflow-hidden bg-canvas px-4">
       <Backdrop tint={role ? roleColor(role.color) : undefined} />
+      <ThemeSwitch />
       {role
         ? <Credentials key={role.role} role={role} onBack={() => setRole(null)} onDone={() => router.replace("/")} />
         : <RolePicker roles={roles} error={loadError} onPick={pick} leaving={leaving} />}
+    </div>
+  );
+}
+
+/** Light, dark or follow the device. Saved in this browser, so the workspace opens the same way after sign-in. */
+function ThemeSwitch() {
+  const [pref, setPref] = useState<ThemePref>("system");
+  useEffect(() => setPref(readTheme()), []);
+  useEffect(() => {
+    if (pref !== "system") return;
+    const m = window.matchMedia("(prefers-color-scheme: dark)");
+    const f = () => applyTheme("system");
+    m.addEventListener("change", f);
+    return () => m.removeEventListener("change", f);
+  }, [pref]);
+  const opts = [["light", "light_mode", "Light"], ["dark", "dark_mode", "Dark"], ["system", "contrast", "Auto"]] as const;
+  return (
+    <div role="radiogroup" aria-label="Appearance" className="fixed top-4 right-4 z-30 flex gap-0.5 rounded-full bg-surface/80 p-1 shadow-card backdrop-blur-xl animate-rise">
+      {opts.map(([k, icon, label]) => (
+        <button key={k} role="radio" aria-checked={pref === k} title={k === "system" ? "Follow my device" : `${label} mode`}
+          onClick={() => { setPref(k); applyTheme(k); toast(k === "system" ? "Appearance follows your device" : `${label} mode on`, "info", { icon }); }}
+          className={cx("fx-toggle flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold",
+            pref === k ? "bg-primary text-on-primary shadow-card" : "text-muted hover:text-ink")}>
+          <Icon name={icon} size={16} fill={pref === k} /><span className="hidden sm:inline">{label}</span>
+        </button>
+      ))}
     </div>
   );
 }
@@ -147,15 +175,35 @@ function RolePicker({ roles, error, onPick, leaving }: { roles: WorkTypeOption[]
       </div>
 
       {roles && (
-        <div role="tablist" aria-label="Filter roles by group" className="stagger mt-6 flex flex-wrap justify-center gap-1.5">
-          {[["all", "All roles", "apps"] as const, ...present.map((g) => [g, g, GROUP_ICON[g] ?? "group"] as const)].map(([id, label, icon]) => (
-            <button key={id} role="tab" aria-selected={group === id} onClick={() => setGroup(id)}
-              className={cx("fx-toggle flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12.5px] font-semibold",
-                group === id ? "border-primary bg-primary text-on-primary shadow-card" : "border-line bg-surface/80 text-muted hover:border-line-strong hover:text-ink")}>
-              <Icon name={icon} size={15} />{label}
-              {id !== "all" && <span className={cx("tnum text-[11px]", group === id ? "text-on-primary/70" : "text-faint")}>{matches.filter((o) => (o.group ?? "Operations") === id).length}</span>}
+        <div className="mx-auto mt-6 max-w-[720px]">
+          <div className="mb-2 flex items-center justify-between px-1">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">Departments</p>
+            <button onClick={() => setGroup("all")} aria-pressed={group === "all"}
+              className={cx("fx-toggle flex h-7 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold",
+                group === "all" ? "bg-primary text-on-primary" : "text-primary hover:bg-primary-soft")}>
+              <Icon name="apps" size={15} /> All roles <span className={cx("tnum", group === "all" ? "text-on-primary/70" : "text-faint")}>{matches.length}</span>
             </button>
-          ))}
+          </div>
+          <div role="tablist" aria-label="Filter roles by department" className="stagger grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {present.map((g) => {
+              const on = group === g;
+              const n = matches.filter((o) => (o.group ?? "Operations") === g).length;
+              return (
+                <button key={g} role="tab" aria-selected={on} onClick={() => setGroup(on ? "all" : g)} disabled={!n}
+                  className={cx("fx-toggle flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left disabled:opacity-40",
+                    on ? "border-primary bg-primary-soft shadow-card" : "border-line bg-surface/80 backdrop-blur hover:border-line-strong")}>
+                  <span className={cx("grid h-8 w-8 shrink-0 place-items-center rounded-[10px]", on ? "bg-primary text-on-primary" : "bg-well text-muted")}>
+                    <Icon name={GROUP_ICON[g] ?? "group"} size={17} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className={cx("block truncate text-[13px] font-semibold", on ? "text-primary" : "text-ink")}>{g}</span>
+                    <span className="block text-[11.5px] text-muted tnum">{n} {n === 1 ? "role" : "roles"}</span>
+                  </span>
+                  {on && <Icon name="close" size={15} className="text-primary" />}
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 
