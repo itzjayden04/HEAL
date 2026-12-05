@@ -1,6 +1,7 @@
 "use client";
-// Sign-in: pick your role first, then your username and password. Staff can only enter their own role;
-// an administrator's account can enter any role. Accounts and passwords are set by the administrator.
+// Sign-in: pick your side (Administration, Doctors, Nursing…), then your role, then your username and password.
+// Every account enters only its own role. The administrator signs in as Administrator and opens other roles'
+// workspaces from inside the admin workspace. Accounts and passwords are set by the administrator.
 // The page moves: soft light drifts behind it, a heartbeat line draws across, role cards rise in and lean towards
 // the pointer, and choosing a role carries its tile into the sign-in form. All of it rests under reduced motion.
 import { useRouter } from "next/navigation";
@@ -19,7 +20,6 @@ const GROUP_ICON: Record<string, string> = {
   "Pharmacy and allied health": "medication", Operations: "apartment",
 };
 const LAST_ROLE = "heal.lastRole";
-const TAGLINES = ["Every role, one hospital.", "Agents do the paperwork.", "People make the decisions.", "Hand-offs that never drop."];
 
 export default function Login() {
   const router = useRouter();
@@ -109,16 +109,6 @@ function Mark({ size = 56 }: { size?: number }) {
   );
 }
 
-function Tagline() {
-  const [i, setI] = useState(0);
-  useEffect(() => { const t = setInterval(() => setI((x) => (x + 1) % TAGLINES.length), 2800); return () => clearInterval(t); }, []);
-  return (
-    <span className="relative inline-block h-6 overflow-hidden align-bottom">
-      <span key={i} className="block animate-rise font-semibold text-primary">{TAGLINES[i]}</span>
-    </span>
-  );
-}
-
 /** Cards lean a few degrees towards the pointer. */
 function useTilt() {
   return {
@@ -150,7 +140,7 @@ function RolePicker({ roles, error, onPick, leaving }: { roles: WorkTypeOption[]
         <Mark />
         <p className="mt-5 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">{greeting()}</p>
         <h1 className="mt-1 text-[32px] leading-[38px] font-bold tracking-[-0.035em]">Sign in to HEAL</h1>
-        <p className="mt-1.5 text-muted">Choose your role. <Tagline /></p>
+        <p className="mt-1.5 text-muted">Pick your side, then your role.</p>
       </div>
 
       <div className="mx-auto flex max-w-[560px] flex-col gap-3">
@@ -175,35 +165,20 @@ function RolePicker({ roles, error, onPick, leaving }: { roles: WorkTypeOption[]
       </div>
 
       {roles && (
-        <div className="mx-auto mt-6 max-w-[720px]">
-          <div className="mb-2 flex items-center justify-between px-1">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">Departments</p>
-            <button onClick={() => setGroup("all")} aria-pressed={group === "all"}
-              className={cx("fx-toggle flex h-7 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold",
-                group === "all" ? "bg-primary text-on-primary" : "text-primary hover:bg-primary-soft")}>
-              <Icon name="apps" size={15} /> All roles <span className={cx("tnum", group === "all" ? "text-on-primary/70" : "text-faint")}>{matches.length}</span>
-            </button>
-          </div>
-          <div role="tablist" aria-label="Filter roles by department" className="stagger grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {present.map((g) => {
-              const on = group === g;
-              const n = matches.filter((o) => (o.group ?? "Operations") === g).length;
-              return (
-                <button key={g} role="tab" aria-selected={on} onClick={() => setGroup(on ? "all" : g)} disabled={!n}
-                  className={cx("fx-toggle flex items-center gap-2.5 rounded-2xl border px-3 py-2.5 text-left disabled:opacity-40",
-                    on ? "border-primary bg-primary-soft shadow-card" : "border-line bg-surface/80 backdrop-blur hover:border-line-strong")}>
-                  <span className={cx("grid h-8 w-8 shrink-0 place-items-center rounded-[10px]", on ? "bg-primary text-on-primary" : "bg-well text-muted")}>
-                    <Icon name={GROUP_ICON[g] ?? "group"} size={17} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className={cx("block truncate text-[13px] font-semibold", on ? "text-primary" : "text-ink")}>{g}</span>
-                    <span className="block text-[11.5px] text-muted tnum">{n} {n === 1 ? "role" : "roles"}</span>
-                  </span>
-                  {on && <Icon name="close" size={15} className="text-primary" />}
-                </button>
-              );
-            })}
-          </div>
+        <div role="tablist" aria-label="Choose your side" className="mx-auto mt-6 flex max-w-[760px] flex-wrap justify-center gap-1.5">
+          {["all", ...present].map((g) => {
+            const on = group === g;
+            const n = g === "all" ? matches.length : matches.filter((o) => (o.group ?? "Operations") === g).length;
+            return (
+              <button key={g} role="tab" aria-selected={on} onClick={() => setGroup(g)} disabled={!n}
+                className={cx("fx-toggle flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold disabled:opacity-40",
+                  on ? "bg-ink text-canvas" : "bg-surface/80 text-ink-2 ring-1 ring-line backdrop-blur hover:text-ink")}>
+                <Icon name={g === "all" ? "apps" : GROUP_ICON[g] ?? "group"} size={16} />
+                {g === "all" ? "Everyone" : g}
+                <span className={cx("tnum text-[11.5px]", on ? "opacity-60" : "text-faint")}>{n}</span>
+              </button>
+            );
+          })}
         </div>
       )}
 

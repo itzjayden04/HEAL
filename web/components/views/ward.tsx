@@ -281,7 +281,7 @@ export function BedBoard() {
 
   return (
     <>
-      <PageHeader eyebrow="Patient flow" title="Bed board" subtitle="Every bed in the hospital, live."
+      <PageHeader eyebrow="Patient flow" title="Bed board" info="Bed board" subtitle="Every bed in the hospital, live."
         actions={<Segmented value={filter} onChange={setFilter} options={[{ id: "all", label: "All" }, { id: "free", label: "Free" }, { id: "cleaning", label: "Cleaning" }, { id: "occupied", label: "Occupied" }]} />} />
       <StatGrid className="mb-5">
         <Stat weight="hero" info="Occupancy" label="Occupancy" ring={occ / 100} value={`${occ}%`} icon="donut_large" hint={`${count("occupied")} of ${beds.length} beds`} tone={occ > 90 ? "critical" : occ > 80 ? "warn" : undefined} />

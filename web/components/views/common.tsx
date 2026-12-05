@@ -81,7 +81,7 @@ export function TaskInbox() {
 
   return (
     <>
-      <PageHeader eyebrow="Work across departments" title="Task inbox" subtitle="Tasks unlock automatically when the work they depend on is done."
+      <PageHeader eyebrow="Work across departments" title="Task inbox" info="Task inbox" subtitle="Tasks unlock automatically when the work they depend on is done."
         actions={<Segmented value={scope} onChange={setScope} options={[
           { id: "mine", label: "Mine", count: tasks.filter((t) => t.assigned_role === role && t.status !== "done").length },
           { id: "all", label: "Everyone", count: tasks.filter((t) => t.status !== "done").length },

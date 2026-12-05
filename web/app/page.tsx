@@ -6,7 +6,7 @@ import { HelpSheet } from "@/components/shell/Help";
 import { LiaisonDrawer } from "@/components/shell/LiaisonDrawer";
 import { WorkPanel } from "@/components/shell/Panel";
 import { MobileNav, Sidebar } from "@/components/shell/Sidebar";
-import { Button, Icon, IconTile, Skeleton } from "@/components/ui";
+import { Button, IconTile, Skeleton } from "@/components/ui";
 import { Views } from "@/components/views";
 import { api, TOKEN_KEY } from "@/lib/api";
 import { HealProvider, useHeal } from "@/lib/store";
@@ -44,22 +44,13 @@ function Shell() {
   };
   const bottom = slots.bottom === "liaison" ? <LiaisonDrawer key="liaison-b" side="bottom" />
     : slots.bottom === "work" ? <WorkPanel key="work-b" placement="bottom" /> : null;
-  const navHidden = slots.left !== "nav" && slots.right !== "nav";
   return (
     <div className="flex h-dvh flex-col">
       <Header />
       <div className="flex min-h-0 flex-1">
-        {navHidden && (
-          // A slim rail keeps the way back in view without covering the page.
-          <div className="hidden w-11 shrink-0 flex-col items-center border-r border-line/70 bg-surface/60 pt-2.5 slide-from-left md:flex">
-            <button onClick={() => togglePanel("nav")} aria-label="Show navigation" title="Show navigation (Ctrl+B)"
-              className="fx-icon grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-well hover:text-ink">
-              <Icon name="left_panel_open" size={18} />
-            </button>
-          </div>
-        )}
         {side("left")}
         <div className="relative flex min-w-0 flex-1 flex-col">
+          <ViewingAs />
           <main id="main" className="min-h-0 min-w-0 flex-1 overflow-y-auto scrollbar-thin">
             <div key={view} className="page-enter mx-auto max-w-[1440px] px-4 pt-5 pb-24 md:px-8 md:pt-7">
               {status === "loading" ? <Loading /> : status === "error" ? <Offline /> : <Views />}
@@ -71,6 +62,18 @@ function Shell() {
       </div>
       <MobileNav />
       <HelpSheet />
+    </div>
+  );
+}
+
+/** When the administrator has opened another role's workspace, a thin bar says so and leads back. */
+function ViewingAs() {
+  const { user, role, manifest, switchWorkType } = useHeal();
+  if (user.role !== "admin" || role === "admin") return null;
+  return (
+    <div className="flex items-center justify-center gap-3 border-b border-line/70 bg-primary-soft px-4 py-1.5 text-[12.5px]">
+      <span className="text-ink-2">Administrator, working as <span className="font-semibold text-ink">{manifest?.display_name ?? role}</span></span>
+      <button onClick={() => switchWorkType("admin")} className="fx-soft rounded-full px-2.5 py-0.5 font-semibold text-primary hover:bg-primary/10">Back to admin</button>
     </div>
   );
 }

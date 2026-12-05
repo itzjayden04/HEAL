@@ -1,11 +1,11 @@
 "use client";
-// Top bar: search on the left, the status island in the middle, Liaison and the account menu on the right.
+// Top bar: search on the left; the status island and the Open agent button in the middle; the greeting and the
+// account menu on the right. No logo here: the bar is for work.
 // The island replaces separate bells and counters: it shows the one thing that matters most right now,
 // and opens into everything that needs you plus an at-a-glance row of rings.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { patch } from "@/lib/api";
-import { age, ago, clock, duration, minutesSince } from "@/lib/format";
-import { PANEL, type PanelId, type Slot, slotOf } from "@/lib/layout";
+import { duration, minutesSince } from "@/lib/format";
 import { useShift } from "@/lib/shift";
 import { ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
@@ -13,7 +13,8 @@ import { applyTheme, readTheme, type ThemePref } from "@/lib/theme";
 import { toast } from "@/lib/toast";
 import { useApi } from "@/lib/useApi";
 import type { AuditEntry, Drug, StaffStats, Tool } from "@/lib/types";
-import { Menu, MenuItem, MenuSection, Sheet, useClickAway } from "../overlay";
+import { Menu, MenuItem, MenuSection, useClickAway } from "../overlay";
+import { Buddy } from "../buddy";
 import { Avatar, cx, Icon, Kbd, Ring } from "../ui";
 import { focusFor, type Live } from "./focus";
 import { openHelp } from "./Help";
@@ -127,8 +128,9 @@ function WorkspaceSearch() {
 }
 
 // ---------------------------------------------------------------- dynamic island
-// Tracks live progress for the role you signed in as (see focus.ts): the job you have started, the shift at a
-// glance as rings, and what needs you. Collapsed, it takes turns showing the most important live items.
+// Live progress for the role you are working as (see focus.ts). Collapsed, it is one quiet line: a progress ring for
+// the role's main measure and the most important live item. Open, it shows the job in progress, three progress bars
+// and a short list of what needs you. Nothing else: notifications have their own page.
 const SEEN_KEY = "heal.notes.seen";
 
 function Island() {
@@ -138,19 +140,13 @@ function Island() {
   const [open, setOpen] = useState(false);
   const [seen, setSeen] = useState(0);
   const [tick, setTick] = useState(0);
-  const [now, setNow] = useState<string>("");
   const [busy, setBusy] = useState<number | null>(null);
   const { data: staff } = useApi<StaffStats>(isAdmin ? `/api/staff/stats?t=${Math.floor(tick / 8)}` : null);
   const close = useCallback(() => setOpen(false), []);
   const ref = useClickAway(close, open);
   const shift = useShift(h.user.username, h.role, h.manifest?.manifest.group);
   useEffect(() => { try { setSeen(Number(localStorage.getItem(SEEN_KEY) ?? 0)); } catch {} }, []);
-  useEffect(() => {
-    const t = () => setNow(clock(new Date().toISOString()));
-    t();
-    const i = setInterval(() => { setTick((x) => x + 1); t(); }, 4000);
-    return () => clearInterval(i);
-  }, []);
+  useEffect(() => { const i = setInterval(() => setTick((x) => x + 1), 5000); return () => clearInterval(i); }, []);
 
   const focus = focusFor(h, { progress: shift.progress, done: shift.done.filter((i) => i < shift.items.length).length, total: shift.items.length }, staff);
   const notes = buildNotes(h, audit ?? []);
@@ -158,11 +154,12 @@ function Island() {
   const critical = notes.filter((n) => n.kind === "critical" && (["pharmacist", "admin"].includes(h.role)
     || h.approvals.find((a) => a.id === n.approvalId)?.required_role === h.role));
   const mine = notes.filter((n) => n.kind === "approval");
-  const unread = notes.filter((n) => +new Date(n.ts) > seen).length;
+  const unread = [...critical, ...mine].filter((n) => +new Date(n.ts) > seen).length;
   const live = critical.length && !focus.live.some((l) => l.pulse)
     ? [{ icon: "gpp_bad", text: critical[0].title, tone: "var(--c-red)", pulse: true, go: "notifications" } as Live, ...focus.live] : focus.live;
   const item: Live = live.length ? live[tick % live.length] : { icon: "check_circle", text: "All clear", tone: "var(--c-green)" };
-  const lead = focus.now[0];
+  const main = focus.gauges[0];
+  const bars = focus.gauges.slice(0, 3);
 
   function markRead() {
     const t = Date.now();
@@ -181,96 +178,97 @@ function Island() {
     try { await patch(`/api/tasks/${id}`, { status: "done", changed_by: h.persona.name, role: h.role }); await h.reload(); }
     catch {} finally { setBusy(null); }
   }
+  // One list of what needs you: safety blocks and sign-offs first, then the role's live items. No repeats.
+  const needs = [
+    ...[...critical, ...mine].slice(0, 3).map((n) => ({ key: `n${n.id}`, icon: n.icon, text: n.title, sub: n.body, tone: n.kind === "critical" ? "var(--c-red)" : "var(--c-orange)", onClick: () => openNote(n) })),
+    ...live.filter((l) => !l.pulse || !critical.length).map((l, i) => ({ key: `l${i}`, icon: l.icon, text: l.text, sub: undefined as string | undefined, tone: l.tone, onClick: () => goto(l.go, l.param) })),
+  ].slice(0, 4);
 
   return (
     <div ref={ref} className="relative flex justify-center">
-      <button onClick={() => { setOpen(!open); if (!open) markRead(); }} aria-expanded={open} aria-label="Status: open what needs you"
-        className="fx-soft flex h-9 max-w-[min(440px,64vw)] items-center gap-2.5 rounded-full bg-island py-1 pr-1.5 pl-3 text-white shadow-[0_6px_20px_-6px_rgb(0_0_0/0.5)] transition-all duration-500 dark:ring-1 dark:ring-white/15">
-        <span key={item.text} className="flex min-w-0 items-center gap-2 animate-rise">
-          <span className={cx("grid h-5 w-5 shrink-0 place-items-center rounded-full", item.pulse && "animate-pulse-ring")} style={{ color: item.tone }}>
-            <Icon name={item.icon} size={17} fill />
-          </span>
-          <span className="truncate text-[12.5px] font-semibold">{item.text}</span>
+      <button onClick={() => { setOpen(!open); if (!open) markRead(); }} aria-expanded={open} aria-label={`${focus.title}: ${item.text}. Open live progress`}
+        className="fx-soft flex h-9 max-w-[min(380px,56vw)] items-center gap-2 rounded-full bg-island py-1 pr-3 pl-1 text-white shadow-[0_6px_20px_-8px_rgb(0_0_0/0.5)] transition-all duration-500 dark:ring-1 dark:ring-white/15">
+        {main ? <Ring value={main.value} color={main.color} size={28} stroke={3} icon={main.icon} />
+          : <span className="grid h-7 w-7 place-items-center"><Icon name="check_circle" size={17} fill /></span>}
+        <span key={item.text} className="flex min-w-0 items-center gap-1.5 animate-rise">
+          {item.pulse && <span className="h-1.5 w-1.5 shrink-0 animate-pulse-ring rounded-full" style={{ background: item.tone }} />}
+          <span className="truncate text-[12.5px] font-medium">{item.text}</span>
         </span>
-        <span className="ml-1 flex shrink-0 items-center gap-1.5">
-          {live.length > 1 && <span className="flex gap-0.5">{live.map((l, i) => <span key={i} className={cx("h-1 w-1 rounded-full", i === tick % live.length ? "bg-white" : "bg-white/30")} />)}</span>}
-          <span className="hidden text-[12px] font-medium text-white/60 tnum sm:inline">{now}</span>
-          {lead ? <Ring value={shift.progress} color="var(--c-green)" size={26} stroke={3} icon="play_arrow" />
-            : <span className="grid h-7 min-w-7 place-items-center rounded-full bg-white/12 px-1.5 text-[11px] font-bold tnum">{unread || <Icon name="expand_more" size={16} />}</span>}
-        </span>
+        {unread > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-sys-orange px-1 text-[10.5px] font-bold tnum">{unread}</span>}
       </button>
 
       {open && (
-        <div className="fixed inset-x-3 top-14 z-50 mx-auto max-w-[460px] overflow-hidden rounded-[26px] bg-island text-white dark:ring-1 dark:ring-white/15 sm:absolute sm:inset-x-auto sm:top-11 sm:w-[460px] shadow-[0_30px_80px_-20px_rgb(0_0_0/0.6)] animate-island">
-          <div className="flex items-center justify-between px-5 pt-4">
-            <p className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-white/50">{focus.title} · {h.manifest?.display_name}</p>
-            <span className="text-[12px] text-white/50 tnum">{now}</span>
+        <div className="fixed inset-x-3 top-14 z-50 mx-auto max-w-[400px] overflow-hidden rounded-[24px] bg-island text-white dark:ring-1 dark:ring-white/15 sm:absolute sm:inset-x-auto sm:top-11 sm:w-[400px] shadow-[0_30px_80px_-20px_rgb(0_0_0/0.6)] animate-island">
+          <div className="flex items-baseline justify-between gap-3 px-5 pt-4">
+            <p className="truncate text-[14px] font-semibold">{focus.title}</p>
+            <p className="shrink-0 text-[11.5px] text-white/50">{h.manifest?.display_name}</p>
           </div>
+
           {focus.now.length > 0 && (
             <div className="mx-3 mt-3 space-y-1.5">
-              {focus.now.slice(0, 3).map((n) => (
-                <div key={n.task.id} className="flex items-center gap-3 rounded-2xl bg-white/8 px-3 py-2.5">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sys-green/20 text-sys-green"><Icon name="play_arrow" size={18} fill /></span>
+              {focus.now.slice(0, 2).map((n) => (
+                <div key={n.task.id} className="flex items-center gap-3 rounded-2xl bg-white/8 px-3 py-2">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-sys-green animate-pulse-ring" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-semibold">{n.task.title}</span>
-                    <span className="block truncate text-[12px] text-white/60">In progress {duration(minutesSince(n.since))}{n.patient ? ` · ${n.patient}` : ""}</span>
+                    <span className="block truncate text-[13px] font-medium">{n.task.title}</span>
+                    <span className="block truncate text-[11.5px] text-white/55">{duration(minutesSince(n.since))}{n.patient ? ` · ${n.patient}` : ""}</span>
                   </span>
-                  <button disabled={busy === n.task.id} onClick={() => finish(n.task.id)} className="fx-primary h-8 rounded-full bg-white px-3 text-[12px] font-semibold text-black disabled:opacity-50">Done</button>
+                  <button disabled={busy === n.task.id} onClick={() => finish(n.task.id)} className="fx-primary h-7 rounded-full bg-white px-3 text-[12px] font-semibold text-black disabled:opacity-50">Done</button>
                 </div>
               ))}
             </div>
           )}
-          <div className="grid grid-cols-4 gap-2 px-4 pt-4 pb-3">
-            {focus.gauges.map((g) => (
-              <button key={g.key} onClick={() => goto(g.go)} className="flex flex-col items-center gap-1.5 rounded-2xl py-1 text-center hover:bg-white/6">
-                <Ring value={g.value} color={g.color} size={54} stroke={5} icon={g.icon} />
-                <span className="text-[11px] font-semibold leading-tight">{g.label}<span className="block font-normal text-white/55 tnum">{g.text}</span></span>
+
+          <div className="space-y-2.5 px-5 pt-4 pb-4">
+            {bars.map((g) => (
+              <button key={g.key} onClick={() => goto(g.go)} disabled={!g.go} className="group block w-full text-left">
+                <span className="flex items-baseline justify-between text-[12px]">
+                  <span className="font-medium text-white/85 group-hover:text-white">{g.label}</span>
+                  <span className="text-white/50 tnum">{g.text}</span>
+                </span>
+                <span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/10">
+                  <span className="block h-full rounded-full transition-[width] duration-700" style={{ width: `${Math.round(Math.max(0, Math.min(1, g.value)) * 100)}%`, background: g.color }} />
+                </span>
               </button>
             ))}
           </div>
-          <div className="max-h-[42dvh] overflow-y-auto border-t border-white/10 px-2 py-2 scrollbar-thin">
-            {live.length > 0 && (
-              <div className="pb-1">
-                <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-white/45">Live</p>
-                {live.slice(0, 5).map((l, i) => (
-                  <button key={i} onClick={() => goto(l.go, l.param)} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left hover:bg-white/8">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/10" style={{ color: l.tone }}><Icon name={l.icon} size={17} fill /></span>
-                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{l.text}</span>
-                    <Icon name="chevron_right" size={16} className="text-white/30" />
-                  </button>
-                ))}
-              </div>
-            )}
-            {[["Needs you", [...critical, ...mine]], ["Recent", notes.filter((n) => n.kind === "update").slice(0, 4)]].map(([title, list]) =>
-              (list as Note[]).length > 0 && (
-                <div key={title as string} className="pb-1">
-                  <p className="px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-white/45">{title as string}</p>
-                  {(list as Note[]).slice(0, 5).map((n) => (
-                    <button key={n.id} onClick={() => openNote(n)} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left hover:bg-white/8">
-                      <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full"
-                        style={{ background: n.kind === "critical" ? "var(--c-red)" : n.kind === "approval" ? "var(--c-orange)" : "rgb(255 255 255 / 0.12)" }}>
-                        <Icon name={n.icon} size={17} fill />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-[13px] font-semibold">{n.title}</span>
-                        <span className="block truncate text-[12px] text-white/60">{n.body}</span>
-                      </span>
-                      <span className="shrink-0 text-[11px] text-white/40 tnum">{ago(n.ts).replace(" ago", "")}</span>
-                    </button>
-                  ))}
-                </div>
-              ))}
-            {!live.length && !critical.length && !mine.length && <p className="px-3 py-6 text-center text-white/60">Nothing needs you right now.</p>}
+
+          <div className="border-t border-white/10 px-2 py-2">
+            {needs.length ? needs.map((n) => (
+              <button key={n.key} onClick={n.onClick} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left hover:bg-white/8">
+                <span style={{ color: n.tone }}><Icon name={n.icon} size={18} fill /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px]">{n.text}</span>
+                  {n.sub && <span className="block truncate text-[11.5px] text-white/50">{n.sub}</span>}
+                </span>
+                <Icon name="chevron_right" size={16} className="text-white/25" />
+              </button>
+            )) : <p className="px-3 py-4 text-center text-[13px] text-white/55">Nothing needs you right now.</p>}
           </div>
-          <div className="grid grid-cols-2 gap-2 border-t border-white/10 p-3">
-            {isAdmin
-              ? <button onClick={() => goto("staff")} className="fx-soft h-10 rounded-full bg-white/12 text-[13px] font-semibold hover:bg-white/18">Manage staff</button>
-              : <button onClick={() => goto("approvals")} className="fx-soft h-10 rounded-full bg-white/12 text-[13px] font-semibold hover:bg-white/18">Approvals</button>}
-            <button onClick={() => goto("notifications")} className="fx-primary h-10 rounded-full bg-white text-[13px] font-semibold text-black hover:bg-white/90">All notifications</button>
+
+          <div className="flex items-center gap-2 border-t border-white/10 p-3">
+            <button onClick={() => goto(isAdmin ? "staff" : "tasks")} className="fx-primary h-9 flex-1 rounded-full bg-white text-[13px] font-semibold text-black hover:bg-white/90">
+              {isAdmin ? "Manage staff" : "Open my jobs"}
+            </button>
+            <button onClick={() => goto("notifications")} className="fx-soft h-9 rounded-full px-4 text-[13px] font-medium text-white/70 hover:bg-white/10 hover:text-white">All updates</button>
           </div>
         </div>
       )}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- open agent
+// The one way into the chat with your agent, in the middle of the bar next to the island.
+function OpenAgent() {
+  const { agentLook, liaisonOpen, toggleLiaison } = useHeal();
+  return (
+    <button onClick={toggleLiaison} aria-pressed={liaisonOpen} title={liaisonOpen ? "Close the agent chat" : `Ask ${agentLook.name}`}
+      className={cx("fx-soft flex h-9 shrink-0 items-center gap-2 rounded-full pr-3 pl-1 text-[13px] font-semibold transition-colors",
+        liaisonOpen ? "bg-primary text-on-primary" : "bg-well text-ink hover:bg-line")}>
+      <Buddy kind={agentLook.avatar} size={28} />
+      <span className="hidden sm:inline">{liaisonOpen ? "Close agent" : "Open agent"}</span>
+    </button>
   );
 }
 
@@ -294,14 +292,10 @@ function AccountMenu() {
 
   return (
     <>
-      <Menu label="Account" width={300} trigger={(open) => (
-        <span className={cx("flex items-center gap-2.5 rounded-full py-1 pr-2 pl-1 transition-colors hover:bg-well", open && "bg-well")}>
+      <Menu label="Account" width={280} trigger={(open) => (
+        <span className={cx("flex items-center gap-2 rounded-full py-1 pr-1 pl-3 transition-colors hover:bg-well", open && "bg-well")}>
+          <span className="hidden max-w-[180px] truncate text-[13px] text-ink-2 md:block">Hello, <span className="font-semibold text-ink">{helloName(h.user.display_name, h.user.role)}</span></span>
           <Avatar name={h.persona.name} size={30} />
-          <span className="hidden max-w-[160px] text-left leading-tight xl:block">
-            <span className="block truncate text-[12.5px] font-semibold">{h.persona.name}</span>
-            <span className="block truncate text-[11px] text-muted">{h.manifest?.display_name ?? ROLE_LABEL[h.role]}</span>
-          </span>
-          <Icon name="expand_more" size={16} className="hidden text-faint xl:block" />
         </span>
       )}>
         <div className="flex items-center gap-3 px-2.5 pt-2 pb-3">
@@ -321,8 +315,13 @@ function AccountMenu() {
             ))}
           </div>
         </MenuSection>
-        {h.user.work_types.length > 1 && (
-          <MenuSection title={isAdmin ? "Open a role's page" : "Work type"}>
+        {isAdmin && h.role !== "admin" && (
+          <MenuSection>
+            <MenuItem icon="admin_panel_settings" label="Back to admin" detail={`Viewing as ${ROLE_LABEL[h.role]}`} onClick={() => h.switchWorkType("admin")} />
+          </MenuSection>
+        )}
+        {!isAdmin && h.user.work_types.length > 1 && (
+          <MenuSection title="Work type">
             <div className="max-h-64 overflow-y-auto scrollbar-thin">
               {h.user.work_types.map((w) => (
                 <MenuItem key={w.role} icon={w.icon} label={w.display_name} checked={h.role === w.role}
@@ -332,8 +331,8 @@ function AccountMenu() {
           </MenuSection>
         )}
         <MenuSection>
-          {isAdmin && <MenuItem icon="manage_accounts" label="Staff" onClick={() => h.go("staff")} />}
-          <MenuItem icon="keyboard" label="Help and shortcuts" detail="/" onClick={openHelp} />
+          <MenuItem icon="help" label="Help and shortcuts" detail="/" onClick={openHelp} />
+          <MenuItem icon="restart_alt" label="Reset layout" onClick={h.resetLayout} />
           <MenuItem icon="logout" label="Sign out" destructive onClick={h.signOut} />
         </MenuSection>
         {!isAdmin && <p className="px-3 pb-2 text-[11.5px] text-faint">Need a new password? Ask your administrator.</p>}
@@ -342,99 +341,18 @@ function AccountMenu() {
   );
 }
 
-// ---------------------------------------------------------------- layout controls
-// Three slots around the page. Each panel picks one slot; a slot holds one panel. Picking a taken slot swaps the two
-// panels (or hides the other one when it can't go where this one was), and a toast says what happened, with Undo.
-function SlotMap() {
-  const { layout } = useHeal();
-  const cell = (slot: Slot, cls: string) => {
-    const p = layout.slots[slot];
-    return (
-      <div key={`${slot}-${p}`} className={cx("grid place-items-center rounded-[7px] text-[10px] font-semibold transition-colors", cls,
-        p ? "bg-primary/14 text-primary morph-in" : "border border-dashed border-line-strong text-faint")}>
-        {p ? <span className="flex flex-col items-center gap-0.5"><Icon name={PANEL[p].icon} size={16} />{PANEL[p].label.split(" ")[0]}</span> : "Empty"}
-      </div>
-    );
-  };
-  return (
-    <div className="mx-2 mb-2 grid h-[112px] grid-cols-[64px_1fr_64px] grid-rows-[1fr_40px] gap-1 rounded-[12px] bg-well p-1.5">
-      {cell("left", "row-span-2")}
-      <div className="grid place-items-center rounded-[7px] bg-surface text-[10px] font-medium text-faint">Your page</div>
-      {cell("right", "row-span-2")}
-      {cell("bottom", "")}
-    </div>
-  );
-}
-
-function LayoutControls() {
-  const { layout, movePanel, resetLayout } = useHeal();
-  const mod = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
-  const keys: Record<PanelId, string> = { nav: `${mod}B`, work: `${mod}J`, liaison: mod === "⌘" ? "⌘⌥B" : "Ctrl+Alt+B" };
-  return (
-    <Menu label="Layout" width={380} trigger={(open) => (
-      <span className={cx("fx-icon hidden h-8 w-8 place-items-center rounded-lg md:grid", open ? "bg-primary/12 text-primary" : "text-muted hover:bg-well hover:text-ink")}>
-        <Icon name="dashboard_customize" size={18} />
-      </span>
-    )}>
-      <MenuSection title="Show">
-        <SlotMap />
-        <div className="space-y-1.5 px-2 pb-2">
-          {(Object.keys(PANEL) as PanelId[]).map((p) => {
-            const at = slotOf(layout, p);
-            return (
-              <div key={p} className="flex items-center gap-2">
-                <span className="flex min-w-0 flex-1 items-center gap-2 text-[13px] font-medium">
-                  <Icon name={PANEL[p].icon} size={17} className="text-muted" />
-                  <span className="truncate">{PANEL[p].label}</span>
-                  <Kbd className="ml-0">{keys[p]}</Kbd>
-                </span>
-                <div role="radiogroup" aria-label={`Where ${PANEL[p].label} sits`} className="inline-flex rounded-[9px] bg-well p-0.5">
-                  {([null, "left", "bottom", "right"] as (Slot | null)[]).map((slot) => {
-                    const fits = slot === null || PANEL[p].fits.includes(slot);
-                    const taken = slot && layout.slots[slot] && layout.slots[slot] !== p ? layout.slots[slot] : null;
-                    const on = at === slot;
-                    return (
-                      <button key={slot ?? "off"} role="radio" aria-checked={on} disabled={!fits}
-                        title={!fits ? `${PANEL[p].label} can't sit at the bottom` : slot === null ? "Hide" : taken ? `Swap with ${PANEL[taken].label.toLowerCase()}` : `Put it on the ${slot}`}
-                        onClick={() => movePanel(p, slot)}
-                        className={cx("fx-toggle relative grid h-7 w-8 place-items-center rounded-[7px] disabled:opacity-25",
-                          on ? "bg-seg text-primary shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-muted hover:text-ink")}>
-                        <Icon name={slot === null ? "visibility_off" : slot === "left" ? "left_panel_open" : slot === "right" ? "right_panel_open" : "bottom_panel_open"} size={16} fill={on} />
-                        {taken && !on && <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-sys-orange" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-          <p className="pt-1 text-[11px] leading-4 text-faint">One panel per side. Picking a side that is taken (orange dot) swaps the two.</p>
-        </div>
-      </MenuSection>
-      <MenuSection>
-        <MenuItem icon="restart_alt" label="Reset layout" onClick={resetLayout} />
-      </MenuSection>
-    </Menu>
-  );
+/** "Hello, Admin" for the administrator; otherwise the name on the account, without a title. */
+function helloName(name: string, accountRole: string) {
+  if (accountRole === "admin") return "Admin";
+  return name.replace(/^(Dr|Mr|Ms|Mrs)\.?\s+/i, "").split(/\s+/).slice(0, 2).join(" ");
 }
 
 export function Header() {
-  const { go } = useHeal();
   return (
     <header className="material relative z-40 grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-line/70 px-3 md:px-5">
-      <div className="flex min-w-0 items-center gap-4">
-        <button onClick={() => go("home")} aria-label="Home" className="fx-icon heartbeat-hover"><Logo /></button>
-        <WorkspaceSearch />
-      </div>
-      <Island />
-      <div className="flex items-center justify-end gap-1.5">
-        <button onClick={openHelp} aria-label="Help and shortcuts" title="Help and shortcuts (/)"
-          className="fx-icon hidden h-8 items-center gap-1.5 rounded-lg px-2 text-muted transition-colors hover:bg-well hover:text-ink md:flex">
-          <Icon name="help" size={18} /><Kbd className="ml-0">/</Kbd>
-        </button>
-        <LayoutControls />
-        <AccountMenu />
-      </div>
+      <div className="flex min-w-0 items-center"><WorkspaceSearch /></div>
+      <div className="flex items-center gap-2"><Island /><OpenAgent /></div>
+      <div className="flex items-center justify-end"><AccountMenu /></div>
     </header>
   );
 }

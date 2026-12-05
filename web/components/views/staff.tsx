@@ -36,7 +36,7 @@ export function Staff() {
 
   return (
     <>
-      <PageHeader eyebrow="Administration" title="Staff"
+      <PageHeader eyebrow="Administration" title="Staff" info="Staff"
         subtitle="Every account, what each person has done this week, and their sign-in details. Only you can set passwords."
         actions={<><SearchInput value={q} onChange={setQ} placeholder="Search staff" className="w-56" /><Button variant="primary" icon="person_add" onClick={() => setEdit("new")}>Add staff</Button></>} />
       <StatGrid>

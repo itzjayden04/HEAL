@@ -61,11 +61,16 @@ def _work_type_label(db: Session, role: str) -> dict:
 
 @router.post("/auth/login")
 def login(body: LoginIn, db: Session = Depends(get_db)):
-    """Sign in to one role. The role is picked first; the account must hold it. Administrators may enter any role."""
+    """Sign in to one role. The role is picked first; the account must hold it. The administrator account signs in
+    only as Administrator; it opens other roles' workspaces from inside the admin workspace (POST /auth/work-type)."""
     u = db.scalar(select(User).where(func.lower(User.username) == body.username.strip().lower()))
     if u is None or not u.active or not check_password(body.password, u.password_hash):
         raise HTTPException(401, "Wrong username or password")
     allowed = work_types_of(db, u)
+    if u.role == "admin" and body.work_type and body.work_type != "admin":
+        raise HTTPException(403, "The administrator account signs in as Administrator. Open other roles from the admin workspace.")
+    if u.role == "admin":
+        allowed = ["admin"]
     if body.work_type and body.work_type not in allowed:
         label = _work_type_label(db, body.work_type)["display_name"]
         raise HTTPException(403, f"This account can't sign in as {label}. Pick the role on your account.")
@@ -91,6 +96,8 @@ def choose_work_type(body: WorkTypeIn, authorization: str | None = Header(None),
     if body.work_type not in work_types_of(db, user):
         raise HTTPException(403, "You don't have that work type")
     s = session_of(db, authorization)
+    if user.role == "admin" and body.work_type != "admin" and s.role != "admin":
+        raise HTTPException(409, "Go back to the admin workspace first, then open another role from there")
     s.role = body.work_type
     audit.record(db, actor=user.display_name, actor_type="human", role=body.work_type, action="user.work_type",
                  entity="user", entity_id=user.id, details={"work_type": body.work_type})

@@ -19,12 +19,10 @@ def list_manifests(db: Session = Depends(get_db)):
 
 @router.get("/manifests/{role}", response_model=ManifestOut)
 def get_manifest(role: str, db: Session = Depends(get_db)):
-    """A workspace's layout. Staff get only their own; administrators may open any."""
-    from app.auth import _current
-
-    user = _current.get()
+    """A workspace's layout: only the one this session is working in. An administrator who wants another role's
+    workspace opens it from the admin workspace (POST /auth/work-type), which moves the session there first."""
     _, mine = actor()
-    if role != mine and (user is None or user.role != "admin"):
+    if role != mine:
         raise HTTPException(403, "That workspace belongs to another role")
     m = db.scalar(select(RoleManifest).where(RoleManifest.role == role))
     if m is None:

@@ -38,7 +38,7 @@ export function FrontDesk() {
 
   return (
     <>
-      <PageHeader eyebrow="Reception" title="Front desk" subtitle="Register a walk-in. They join the triage queue straight away." />
+      <PageHeader eyebrow="Reception" title="Front desk" info="Front desk" subtitle="Register a walk-in. They join the triage queue straight away." />
       <div className="grid gap-5 xl:grid-cols-[1fr_400px]">
         <Card title="New registration" icon="person_add" action={<TierBadge tier="T1" />}>
           <form onSubmit={submit} className="space-y-5 pt-1">
@@ -120,7 +120,7 @@ export function Arrivals() {
   const list = encounters.filter((e) => e.department === "ed" && (f === "all" || e.status === f)).sort((a, b) => +new Date(b.arrived_at) - +new Date(a.arrived_at));
   return (
     <>
-      <PageHeader eyebrow="Reception" title="Arrivals" subtitle="Everyone who came through the front door today."
+      <PageHeader eyebrow="Reception" title="Arrivals" info="Arrivals" subtitle="Everyone who came through the front door today."
         actions={<Segmented value={f} onChange={setF} options={[{ id: "all", label: "All" }, { id: "waiting", label: "Waiting" }, { id: "in_treatment", label: "In ED" }]} />} />
       <Card bodyClass="">
         {list.length === 0 ? <Empty icon="door_open" title="No arrivals" /> : (

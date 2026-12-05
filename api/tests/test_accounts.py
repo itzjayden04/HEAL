@@ -76,9 +76,21 @@ def test_staff_reach_only_their_own_role(client):
     assert client.post("/api/auth/password", headers=h, json={"current": "midwife", "new": "other1"}).status_code == 403
 
 
-def test_admin_sees_everything_and_covers_the_front_desk(client):
+def test_admin_signs_in_only_as_admin_and_opens_roles_from_the_admin_workspace(client):
+    # The admin account can't use another role's sign-in, even with the right password.
+    assert _login(client, "admin", "admin", "surgeon").status_code == 403
     h = _h(_login(client, "admin", "admin", "admin"))
+    # No peeking at another workspace without opening it from the admin workspace.
+    assert client.get("/api/manifests/surgeon", headers=h).status_code == 403
+    assert client.post("/api/auth/work-type", headers=h, json={"work_type": "surgeon"}).status_code == 200
     assert client.get("/api/manifests/surgeon", headers=h).status_code == 200
+    # From another role's workspace, the way to a third role is back through admin.
+    assert client.post("/api/auth/work-type", headers=h, json={"work_type": "pharmacist"}).status_code == 409
+    assert client.post("/api/auth/work-type", headers=h, json={"work_type": "admin"}).status_code == 200
+
+
+def test_admin_covers_the_front_desk(client):
+    h = _h(_login(client, "admin", "admin", "admin"))
     nav = [n["id"] for n in client.get("/api/manifests/admin", headers=h).json()["manifest"]["nav"]]
     assert {"governance", "staff", "front-desk"} <= set(nav)
     r = client.post("/api/patients", headers=h, json={"full_name": "Walk In", "date_of_birth": "1990-01-01", "sex": "M",

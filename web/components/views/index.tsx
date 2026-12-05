@@ -26,7 +26,8 @@ const VIEWS: Record<string, React.ComponentType> = {
   audit: AuditLog, activity: ActivityLog, notifications: Notifications, patient: PatientDetail, governance: Governance, staff: Staff, agent: MyAgentView,
 };
 
-// Pages every role has. Everything else must be on the role's own navigation; administrators may open any page.
+// Pages every role has. Everything else must be on the workspace's own navigation, for administrators too: an
+// administrator sees another role's pages only after opening that role's workspace from the admin home.
 const EVERYONE = new Set(["home", "agent", "notifications", "patient", "activity"]);
 
 export function Views() {
@@ -34,7 +35,7 @@ export function Views() {
   if (!manifest) return null;
   const Home = HOME[role] ?? TeamHome;
   // The audit log is for administrators only; everyone else has the activity log.
-  const allowed = view === "audit" ? user.role === "admin" : user.role === "admin" || EVERYONE.has(view) || manifest.manifest.nav.some((n) => n.id === view);
+  const allowed = view === "audit" ? user.role === "admin" && role === "admin" : EVERYONE.has(view) || manifest.manifest.nav.some((n) => n.id === view);
   const View = view === "home" ? Home : allowed ? VIEWS[view] : undefined;
   if (!View) return <Empty icon="explore_off" title="Nothing here" action={<button className="text-primary" onClick={() => go("home")}>Back to overview</button>}>This page is not part of your workspace.</Empty>;
   return <View key={`${role}-${view}`} />;
