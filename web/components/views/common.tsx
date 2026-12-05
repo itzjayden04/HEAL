@@ -7,7 +7,6 @@ import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { AuditEntry, Task, Tier } from "@/lib/types";
 import { ApprovalCard } from "../clinical";
-import { buildNotes } from "../shell/notifications";
 import {
   Avatar, Button, Card, cx, Empty, ErrorNote, Icon, PageHeader, Pill, SearchInput, Segmented, Skeleton, Tabs, TierBadge, tableCls } from "../ui";
 
@@ -58,80 +57,146 @@ export function Approvals() {
   );
 }
 
-// ---------------------------------------------------------------- task inbox (kanban)
-const COLUMNS: { id: string; label: string; icon: string }[] = [
-  { id: "blocked", label: "Blocked", icon: "lock" },
+// ---------------------------------------------------------------- task inbox
+// Compact rows first (what, for whom, how long it has waited); pick one to see everything about it on the right.
+const STAGES: { id: string; label: string; icon: string }[] = [
   { id: "pending", label: "To do", icon: "radio_button_unchecked" },
   { id: "in_progress", label: "In progress", icon: "progress_activity" },
+  { id: "blocked", label: "Waiting on other work", icon: "lock" },
   { id: "done", label: "Done", icon: "check_circle" },
 ];
+const PRIO_RANK = { stat: 0, urgent: 1, routine: 2 } as const;
+const PRIO_DOT = { stat: "bg-sys-red", urgent: "bg-sys-orange", routine: "bg-line-strong" } as const;
 
 export function TaskInbox() {
-  const { tasks, role, encounters, patient, reload, persona } = useHeal();
+  const { tasks, role, encounters, patient, reload, persona, go, param } = useHeal();
   const [scope, setScope] = useState<"mine" | "all">(() => (tasks.some((t) => t.assigned_role === role) ? "mine" : "all"));
+  const [q, setQ] = useState("");
+  const [sel, setSel] = useState<number | null>(param && /^\d+$/.test(param) ? Number(param) : null);
+  const [showDone, setShowDone] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const shown = tasks.filter((t) => scope === "all" || t.assigned_role === role);
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+  const who = (t: Task) => patient(encounters.find((e) => e.id === t.encounter_id)?.patient_id);
+  const shown = tasks.filter((t) => (scope === "all" || t.assigned_role === role)
+    && words.every((w) => `${t.title} ${who(t)?.full_name ?? ""} ${t.department} ${t.payload?.details ?? ""}`.toLowerCase().includes(w)));
   const title = (id: number) => tasks.find((t) => t.id === id)?.title ?? `Task ${id}`;
+  const current = tasks.find((t) => t.id === sel) ?? null;
 
   async function move(t: Task, status: string) {
     setErr(null);
     try { await patch(`/api/tasks/${t.id}`, { status, changed_by: persona.name, role }); await reload(); }
     catch (e) { setErr((e as Error).message); }
   }
+  const actionFor = (t: Task) => t.assigned_role !== role ? null
+    : t.status === "pending" ? <Button size="sm" icon="play_arrow" onClick={(e) => { e.stopPropagation(); move(t, "in_progress"); }}>Start</Button>
+    : t.status === "in_progress" ? <Button size="sm" variant="approve-soft" icon="check" onClick={(e) => { e.stopPropagation(); move(t, "done"); }}>Done</Button> : null;
 
   return (
     <>
-      <PageHeader eyebrow="Work across departments" title="Task inbox" info="Task inbox" subtitle="Tasks unlock automatically when the work they depend on is done."
+      <PageHeader eyebrow="Work across departments" title="Task inbox" info="Task inbox" subtitle="Pick a job to see everything about it. Jobs unlock by themselves when the work they wait on is done."
         actions={<Segmented value={scope} onChange={setScope} options={[
           { id: "mine", label: "Mine", count: tasks.filter((t) => t.assigned_role === role && t.status !== "done").length },
           { id: "all", label: "Everyone", count: tasks.filter((t) => t.status !== "done").length },
         ]} />} />
       {err && <div className="mb-4"><ErrorNote error={err} /></div>}
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-        {COLUMNS.map((c) => {
-          const items = shown.filter((t) => t.status === c.id);
-          return (
-            <section key={c.id} className="min-w-0 rounded-xl bg-well/60 p-2">
-              <h2 className="flex items-center gap-2 px-2 py-2 text-[12px] font-semibold text-ink-2">
-                <Icon name={c.icon} size={16} className="text-faint" /> {c.label}
-                <span className="ml-auto text-faint tnum">{items.length}</span>
-              </h2>
-              <div className="space-y-2">
-                {items.length === 0 && <p className="px-2 py-4 text-center text-[12px] text-faint">Empty</p>}
-                {items.map((t) => {
-                  const enc = encounters.find((e) => e.id === t.encounter_id);
-                  const p = patient(enc?.patient_id);
-                  const mine = t.assigned_role === role;
-                  return (
-                    <article key={t.id} className="animate-rise rounded-lg border border-line bg-surface p-3 shadow-card">
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
-                        <span>{DEPARTMENT_LABEL[t.department] ?? t.department}</span>
-                        <TierBadge tier={t.tier} short />
-                      </div>
-                      <p className={cx("mt-1 font-medium", t.status === "done" && "text-muted line-through")}>{t.title}</p>
-                      {p && <p className="mt-0.5 text-[12px] text-muted">{p.full_name}</p>}
-                      {t.depends_on.length > 0 && t.status === "blocked" && (
-                        <p className="mt-2 flex items-start gap-1.5 rounded-md bg-canvas px-2 py-1.5 text-[11.5px] text-muted">
-                          <Icon name="link" size={14} className="mt-px" /> Waiting on {t.depends_on.map(title).join(", ").toLowerCase()}
-                        </p>
-                      )}
-                      <div className="mt-2.5 flex items-center justify-between">
-                        <span className="flex items-center gap-1.5 text-[11.5px] text-muted">
-                          {t.assigned_agent ? <Icon name="smart_toy" size={14} /> : <Icon name="person" size={14} />}
-                          {t.assigned_role ? ROLE_LABEL[t.assigned_role] : titleCase(t.assigned_agent ?? "")}
-                        </span>
-                        {mine && t.status === "pending" && <Button size="sm" onClick={() => move(t, "in_progress")}>Start</Button>}
-                        {mine && t.status === "in_progress" && <Button size="sm" variant="approve-soft" icon="check" onClick={() => move(t, "done")}>Done</Button>}
-                      </div>
-                    </article>
-                  );
-                })}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <div className="space-y-4">
+          <SearchInput value={q} onChange={setQ} placeholder="Find a job, patient or team" className="max-w-sm" />
+          {STAGES.map((st) => {
+            const items = shown.filter((t) => t.status === st.id)
+              .sort((a, b) => PRIO_RANK[a.payload?.priority ?? "routine"] - PRIO_RANK[b.payload?.priority ?? "routine"] || a.id - b.id);
+            if (!items.length) return null;
+            const folded = st.id === "done" && !showDone;
+            return (
+              <section key={st.id}>
+                <h2 className="mb-1.5 flex items-center gap-2 px-1 text-[12px] font-semibold text-ink-2">
+                  <Icon name={st.icon} size={16} className="text-faint" />{st.label}<span className="text-faint tnum">{items.length}</span>
+                  {st.id === "done" && <button onClick={() => setShowDone(!showDone)} className="ml-auto text-[12px] font-semibold text-primary">{showDone ? "Hide" : "Show"}</button>}
+                </h2>
+                {!folded && (
+                  <ul className="overflow-hidden rounded-card bg-surface shadow-card">
+                    {items.map((t) => {
+                      const p = who(t);
+                      const pr = t.payload?.priority ?? "routine";
+                      return (
+                        <li key={t.id}>
+                          <div role="button" tabIndex={0} onClick={() => setSel(sel === t.id ? null : t.id)} onKeyDown={(e) => e.key === "Enter" && setSel(t.id)}
+                            className={cx("flex cursor-pointer items-center gap-3 border-b border-line/60 px-3.5 py-2.5 transition-colors last:border-0", sel === t.id ? "bg-primary/10" : "hover:bg-canvas")}>
+                            <span className={cx("h-2 w-2 shrink-0 rounded-full", PRIO_DOT[pr])} title={pr} />
+                            <span className="min-w-0 flex-1">
+                              <span className={cx("block truncate text-[13.5px] font-medium", t.status === "done" && "text-muted line-through")}>{t.title}</span>
+                              <span className="block truncate text-[12px] text-muted">{[p?.full_name, t.assigned_role ? ROLE_LABEL[t.assigned_role] : null].filter(Boolean).join(" · ")}</span>
+                            </span>
+                            {t.created_at && t.status !== "done" && <span className="shrink-0 text-[11.5px] text-faint tnum">{ago(t.created_at)}</span>}
+                            <span className="shrink-0">{actionFor(t)}</span>
+                          </div>
+                          {sel === t.id && <div className="border-b border-line/60 bg-canvas px-4 py-3 lg:hidden"><TaskDetail t={t} title={title} /></div>}
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            );
+          })}
+          {!shown.length && <Empty icon="inbox" title={q ? "Nothing matches" : "No jobs"}>{q ? "Try other words." : "Requests other teams send you land here."}</Empty>}
+        </div>
+        <aside className="sticky top-2 hidden lg:block">
+          {current ? (
+            <div className="rounded-card bg-surface p-4 shadow-card animate-rise">
+              <TaskDetail t={current} title={title} />
+              <div className="mt-4 flex flex-wrap gap-2">
+                {actionFor(current)}
+                {who(current) && <Button size="sm" icon="person" onClick={() => go("patient", who(current)!.id)}>Open patient</Button>}
               </div>
-            </section>
-          );
-        })}
+            </div>
+          ) : (
+            <div className="grid h-48 place-items-center rounded-card border border-dashed border-line-strong text-center text-[13px] text-muted">
+              <div><Icon name="touch_app" size={28} className="text-faint" /><p className="mt-1">Pick a job to see its details</p></div>
+            </div>
+          )}
+        </aside>
       </div>
     </>
+  );
+}
+
+function TaskDetail({ t, title }: { t: Task; title: (id: number) => string }) {
+  const { encounters, patient, bed } = useHeal();
+  const enc = encounters.find((e) => e.id === t.encounter_id);
+  const p = patient(enc?.patient_id);
+  const b = bed(enc?.bed_id);
+  const pr = t.payload?.priority ?? "routine";
+  const facts: [string, React.ReactNode][] = [
+    ["Status", STAGES.find((s) => s.id === t.status)?.label ?? t.status],
+    ["Priority", <span key="p" className="inline-flex items-center gap-1.5 capitalize"><span className={cx("h-2 w-2 rounded-full", PRIO_DOT[pr])} />{pr === "stat" ? "Now (stat)" : pr}</span>],
+    ["For", t.assigned_role ? ROLE_LABEL[t.assigned_role] ?? t.assigned_role : titleCase(t.assigned_agent ?? "–")],
+    ["Team", DEPARTMENT_LABEL[t.department] ?? t.department],
+    ["Patient", p ? `${p.full_name} (${p.mrn})` : "–"],
+    ["Where", b ? `${b.ward} ${b.label}` : enc ? DEPARTMENT_LABEL[enc.department] ?? enc.department : "–"],
+    ["Asked by", t.payload?.requested_by ?? (t.assigned_agent ? titleCase(t.assigned_agent) : "–")],
+    ["Created", t.created_at ? `${clock(t.created_at)}, ${ago(t.created_at)}` : "–"],
+  ];
+  return (
+    <div>
+      <div className="flex items-start gap-2">
+        <p className={cx("min-w-0 flex-1 text-[15px] leading-5 font-semibold", t.status === "done" && "text-muted line-through")}>{t.title}</p>
+        <TierBadge tier={t.tier} short />
+      </div>
+      <dl className="mt-3 grid grid-cols-[88px_1fr] gap-x-3 gap-y-1.5 text-[12.5px]">
+        {facts.map(([k, v]) => <Fragment key={k}><dt className="text-muted">{k}</dt><dd className="min-w-0 break-words">{v}</dd></Fragment>)}
+      </dl>
+      {t.payload?.details && (
+        <div className="mt-3 rounded-[10px] bg-well px-3 py-2">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">Details</p>
+          <p className="mt-0.5 whitespace-pre-wrap text-[12.5px] text-ink-2">{t.payload.details}</p>
+        </div>
+      )}
+      {t.depends_on.length > 0 && (
+        <p className="mt-3 flex items-start gap-1.5 text-[12px] text-muted"><Icon name="link" size={14} className="mt-px" />
+          {t.status === "blocked" ? "Waiting on" : "Was waiting on"} {t.depends_on.map(title).join(", ").toLowerCase()}</p>
+      )}
+    </div>
   );
 }
 
@@ -198,52 +263,5 @@ export function AuditLog() {
         </div>
       </Card>
     </>
-  );
-}
-
-// ---------------------------------------------------------------- notifications page
-export function Notifications() {
-  const h = useHeal();
-  const { data: audit } = useApi<AuditEntry[]>(`/api/activity?limit=100&t=${h.approvals.length}`);
-  const [kind, setKind] = useState<"all" | "critical" | "approval" | "update">("all");
-  const notes = buildNotes(h, audit ?? []);
-  const shown = notes.filter((n) => kind === "all" || n.kind === kind);
-  const count = (k: string) => notes.filter((n) => n.kind === k).length;
-
-  return (
-    <div className="mx-auto max-w-3xl">
-      <PageHeader eyebrow="Inbox" title="Notifications" subtitle="Safety blocks first, then what needs you, then everything else." />
-      <Tabs className="mb-4" value={kind} onChange={setKind} tabs={[
-        { id: "all", label: "All", count: notes.length }, { id: "critical", label: "Critical", count: count("critical") },
-        { id: "approval", label: "Needs you", count: count("approval") }, { id: "update", label: "Updates", count: count("update") },
-      ]} />
-      <Card bodyClass="">
-        {shown.length === 0 && <Empty title="You’re all caught up" />}
-        <ul className="divide-y divide-line">
-          {shown.map((n) => (
-            <li key={n.id} className="flex gap-4 px-5 py-4">
-              <span className={cx("grid h-9 w-9 shrink-0 place-items-center rounded-full",
-                n.kind === "critical" ? "bg-critical-bg text-critical" : n.kind === "approval" ? "bg-t2-bg text-t2" : "bg-well text-muted")}>
-                <Icon name={n.icon} size={18} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-start justify-between gap-3">
-                  <p className={cx("font-medium", n.kind === "critical" && "text-critical")}>{n.title}</p>
-                  <span className="shrink-0 text-[12px] text-faint tnum">{ago(n.ts)}</span>
-                </div>
-                <p className="mt-0.5 text-muted">{n.body}</p>
-                {(n.approvalId || n.patientId) && (
-                  <div className="mt-2.5 flex gap-2">
-                    {n.approvalId && <Button size="sm" variant={n.kind === "approval" ? "primary" : "secondary"} onClick={() => h.go("approvals", n.approvalId)}>Review</Button>}
-                    {n.patientId && <Button size="sm" variant="ghost" onClick={() => h.go("patient", n.patientId!)}>Open patient</Button>}
-                  </div>
-                )}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </Card>
-      {count("critical") > 0 && <p className="mt-3 flex items-center gap-1.5 text-[12px] text-muted"><Pill tone="critical">Critical</Pill> items stay pinned until someone rejects the blocked suggestion.</p>}
-    </div>
   );
 }

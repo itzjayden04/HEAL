@@ -6,7 +6,8 @@ import { Governance } from "./admin";
 import { AdminHome, TeamHome } from "./agent";
 import { RoleAssistant } from "./assistant";
 import { ActivityLog } from "./activity";
-import { Approvals, AuditLog, Notifications, TaskInbox } from "./common";
+import { Approvals, AuditLog, TaskInbox } from "./common";
+import { Inbox } from "./inbox";
 import { EdBoard, PhysicianOverview, Triage } from "./ed";
 import { PatientDetail } from "./patient";
 import { Formulary, PharmacyVerify } from "./pharmacy";
@@ -24,7 +25,7 @@ const VIEWS: Record<string, React.ComponentType> = {
   "front-desk": FrontDesk, arrivals: Arrivals, triage: Triage, "ed-board": () => <EdBoard />, "my-patients": () => <EdBoard mine />,
   worklist: RadiologyWorklist, reports: RadiologyReport, verify: PharmacyVerify, formulary: Formulary,
   ward: Ward, handover: Handover, discharges: Discharges, approvals: Approvals, tasks: TaskInbox, beds: BedBoard,
-  audit: AuditLog, activity: ActivityLog, notifications: Notifications, patient: PatientDetail, governance: Governance, staff: Staff, agent: RoleAssistant,
+  audit: AuditLog, activity: ActivityLog, notifications: Inbox, patient: PatientDetail, governance: Governance, staff: Staff, agent: RoleAssistant,
 };
 
 // Pages every role has. Everything else must be on the workspace's own navigation, for administrators too: an

@@ -114,3 +114,77 @@ def test_sign_in_and_roles(db):
         # A nurse cannot sign a physician's approval by claiming the role in the body.
         r = c.post(f"/api/approvals/{pending[0]['id']}/approve", headers=nh, json={"role": "ed_physician", "decided_by": "x"})
         assert r.status_code == 403
+
+
+def test_frames_answer_missing_fields_with_a_tap(db):
+    t = L.new_thread(db, "reception", "Front desk")
+    r = L.chat(db, t, "new patient with abdominal pain")
+    frame = r.data["leaves"][0]["frame"]
+    assert frame["type"] == "fields" and [f["name"] for f in frame["fields"]][:2] == ["full_name", "age"]
+    r = L.chat(db, t, "Siti Aminah, 32", answer={"fields": {"full_name": "Siti Aminah", "age": "32", "sex": "F"}})
+    assert "Opened a case folder for Siti Aminah" in r.text
+    assert db.scalar(select(Patient).where(Patient.full_name == "Siti Aminah")).sex == "F"
+
+
+def test_a_frame_can_be_cancelled(db):
+    t = L.new_thread(db, "reception", "Front desk")
+    L.chat(db, t, "new patient with abdominal pain")
+    r = L.chat(db, t, "Cancel", answer={"cancel": True})
+    assert r.data["leaves"][0]["status"] == "cancelled" and t.pending is None
+
+
+def test_message_intent_drafts_then_sends_after_confirm(db):
+    from app import messages as M
+    from app.auth import ensure_accounts
+    from app.models import Message, User
+
+    ensure_accounts()
+    M.ensure_defaults(db)
+    nurse = db.scalar(select(User).where(User.username == "ed_nurse"))
+    t = L.new_thread(db, "ed_nurse", nurse.display_name, nurse.id)
+    before = db.query(Message).count()
+    r = L.chat(db, t, "send a message to pharmacy: urgent, we are out of ceftriaxone in resus")
+    leaf = r.data["leaves"][0]
+    assert leaf["intent"] == "message" and leaf["status"] == "needs_input"
+    draft = leaf["frame"]["draft"]
+    assert draft["channel"] == "department" and draft["priority"] == "urgent"
+    assert db.query(Message).count() == before  # nothing goes until the person presses Send
+    draft["subject"] = "Ceftriaxone out in resus"
+    r = L.chat(db, t, "Send", answer={"confirm": True, "fields": draft})
+    leaf = r.data["leaves"][0]
+    assert leaf["status"] == "done"
+    m = db.get(Message, db.query(Message).order_by(Message.id.desc()).first().id)
+    assert m.subject == "Ceftriaxone out in resus" and m.sender_username == "ed_nurse" and m.priority == "urgent"
+
+
+def test_only_leads_broadcast_from_chat(db):
+    from app.auth import ensure_accounts
+    from app.models import User
+
+    ensure_accounts()
+    nurse = db.scalar(select(User).where(User.username == "ed_nurse"))
+    t = L.new_thread(db, "ed_nurse", nurse.display_name, nurse.id)
+    r = L.chat(db, t, "announce to everyone that the lifts are down")
+    draft = r.data["leaves"][0]["frame"]["draft"]
+    assert draft["channel"] == "general" and r.data["leaves"][0]["frame"]["can_broadcast"] is False
+    r = L.chat(db, t, "Send", answer={"confirm": True, "fields": draft})
+    assert r.data["leaves"][0]["status"] == "failed"
+
+
+def test_each_person_has_their_own_chat_and_activity(db):
+    from app.main import app
+
+    with TestClient(app) as c:
+        def login(u):
+            tok = c.post("/api/auth/login", json={"username": u, "password": u, "work_type": u}).json()["token"]
+            return {"Authorization": f"Bearer {tok}"}
+        a, b = login("ed_nurse"), login("reception")
+        mine = c.get("/api/liaison/threads/mine", headers=a).json()
+        assert c.get("/api/liaison/threads/mine", headers=a).json()["id"] == mine["id"]
+        assert c.get(f"/api/liaison/threads/{mine['id']}", headers=b).status_code == 404
+        assert c.post(f"/api/liaison/threads/{mine['id']}/messages", headers=b, json={"text": "hi"}).status_code == 404
+        c.post(f"/api/liaison/threads/{mine['id']}/messages", headers=a, json={"text": "get a chest x-ray for Aiman Rahman"})
+        items = c.get("/api/liaison/activity", headers=a).json()["items"]
+        assert items and items[0]["intent"] == "imaging" and items[0]["status"] == "pending"
+        assert items[0]["link"]["view"] == "approvals"
+        assert c.get("/api/liaison/activity", headers=b).json()["items"] == []

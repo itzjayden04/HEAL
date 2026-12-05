@@ -5,6 +5,7 @@
 // and opens into everything that needs you plus an at-a-glance row of rings.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { patch } from "@/lib/api";
+import { PANEL, type PanelId, type Slot, slotOf } from "@/lib/layout";
 import { duration, minutesSince } from "@/lib/format";
 import { useShift } from "@/lib/shift";
 import { ROLE_LABEL } from "@/lib/roles";
@@ -187,7 +188,7 @@ function Island() {
   return (
     <div ref={ref} className="relative flex justify-center">
       <button onClick={() => { setOpen(!open); if (!open) markRead(); }} aria-expanded={open} aria-label={`${focus.title}: ${item.text}. Open live progress`}
-        className="fx-soft flex h-9 max-w-[min(380px,56vw)] items-center gap-2 rounded-full bg-island py-1 pr-3 pl-1 text-white shadow-[0_6px_20px_-8px_rgb(0_0_0/0.5)] transition-all duration-500 dark:ring-1 dark:ring-white/15">
+        className="fx-soft flex h-9 max-w-[min(380px,56vw)] items-center gap-2 rounded-full bg-island py-1 pr-3 pl-1 text-white shadow-[0_6px_20px_-8px_rgb(0_0_0/0.5)] transition-all duration-500" style={{ outline: "1px solid color-mix(in srgb, var(--c-primary) 85%, transparent)", outlineOffset: 0 }}>
         {main ? <Ring value={main.value} color={main.color} size={28} stroke={3} icon={main.icon} />
           : <span className="grid h-7 w-7 place-items-center"><Icon name="check_circle" size={17} fill /></span>}
         <span key={item.text} className="flex min-w-0 items-center gap-1.5 animate-rise">
@@ -198,7 +199,7 @@ function Island() {
       </button>
 
       {open && (
-        <div className="fixed inset-x-3 top-14 z-50 mx-auto max-w-[400px] overflow-hidden rounded-[24px] bg-island text-white dark:ring-1 dark:ring-white/15 sm:absolute sm:inset-x-auto sm:top-11 sm:w-[400px] shadow-[0_30px_80px_-20px_rgb(0_0_0/0.6)] animate-island">
+        <div className="fixed inset-x-3 top-14 z-50 mx-auto max-w-[400px] overflow-hidden rounded-[24px] bg-island text-white sm:absolute sm:inset-x-auto sm:top-11 sm:w-[400px] shadow-[0_30px_80px_-20px_rgb(0_0_0/0.6)] animate-island" style={{ outline: "1px solid color-mix(in srgb, var(--c-primary) 70%, transparent)" }}>
           <div className="flex items-baseline justify-between gap-3 px-5 pt-4">
             <p className="truncate text-[14px] font-semibold">{focus.title}</p>
             <p className="shrink-0 text-[11.5px] text-white/50">{h.manifest?.display_name}</p>
@@ -258,6 +259,99 @@ function Island() {
   );
 }
 
+// ---------------------------------------------------------------- layout controls
+// Three slots around the page. Each panel picks one slot; a slot holds one panel. Picking a taken slot swaps the two
+// panels (or hides the other one when it can't go where this one was), and a toast says what happened, with Undo.
+function SlotMap() {
+  const { layout } = useHeal();
+  const cell = (slot: Slot, cls: string) => {
+    const p = layout.slots[slot];
+    return (
+      <div key={`${slot}-${p}`} className={cx("grid place-items-center rounded-[7px] text-[10px] font-semibold transition-colors", cls,
+        p ? "bg-primary/14 text-primary morph-in" : "border border-dashed border-line-strong text-faint")}>
+        {p ? <span className="flex flex-col items-center gap-0.5"><Icon name={PANEL[p].icon} size={16} />{PANEL[p].label.split(" ")[0]}</span> : "Empty"}
+      </div>
+    );
+  };
+  return (
+    <div className="mx-2 mb-2 grid h-[112px] grid-cols-[64px_1fr_64px] grid-rows-[1fr_40px] gap-1 rounded-[12px] bg-well p-1.5">
+      {cell("left", "row-span-2")}
+      <div className="grid place-items-center rounded-[7px] bg-surface text-[10px] font-medium text-faint">Your page</div>
+      {cell("right", "row-span-2")}
+      {cell("bottom", "")}
+    </div>
+  );
+}
+
+function LayoutControls() {
+  const { layout, movePanel, resetLayout } = useHeal();
+  const mod = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
+  const keys: Record<PanelId, string> = { nav: "", work: `${mod}J`, liaison: mod === "⌘" ? "⌘⌥B" : "Ctrl+Alt+B" };
+  return (
+    <Menu label="Layout" width={380} trigger={(open) => (
+      <span className={cx("fx-icon hidden h-8 w-8 place-items-center rounded-lg md:grid", open ? "bg-primary/12 text-primary" : "text-muted hover:bg-well hover:text-ink")}>
+        <Icon name="dashboard_customize" size={18} />
+      </span>
+    )}>
+      <MenuSection title="Show">
+        <SlotMap />
+        <div className="space-y-1.5 px-2 pb-2">
+          {(Object.keys(PANEL) as PanelId[]).map((p) => {
+            const at = slotOf(layout, p);
+            return (
+              <div key={p} className="flex items-center gap-2">
+                <span className="flex min-w-0 flex-1 items-center gap-2 text-[13px] font-medium">
+                  <Icon name={PANEL[p].icon} size={17} className="text-muted" />
+                  <span className="truncate">{PANEL[p].label}</span>
+                  {keys[p] && <Kbd className="ml-0">{keys[p]}</Kbd>}
+                </span>
+                <div role="radiogroup" aria-label={`Where ${PANEL[p].label} sits`} className="inline-flex rounded-[9px] bg-well p-0.5">
+                  {([null, "left", "bottom", "right"] as (Slot | null)[]).map((slot) => {
+                    const fits = slot === null ? p !== "nav" : PANEL[p].fits.includes(slot);
+                    const taken = slot && layout.slots[slot] && layout.slots[slot] !== p ? layout.slots[slot] : null;
+                    const on = at === slot;
+                    return (
+                      <button key={slot ?? "off"} role="radio" aria-checked={on} disabled={!fits}
+                        title={!fits ? `${PANEL[p].label} can't sit at the bottom` : slot === null ? "Hide" : taken ? `Swap with ${PANEL[taken].label.toLowerCase()}` : `Put it on the ${slot}`}
+                        onClick={() => movePanel(p, slot)}
+                        className={cx("fx-toggle relative grid h-7 w-8 place-items-center rounded-[7px] disabled:opacity-25",
+                          on ? "bg-seg text-primary shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-muted hover:text-ink")}>
+                        <Icon name={slot === null ? "visibility_off" : slot === "left" ? "left_panel_open" : slot === "right" ? "right_panel_open" : "bottom_panel_open"} size={16} fill={on} />
+                        {taken && !on && <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-sys-orange" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+          <p className="pt-1 text-[11px] leading-4 text-faint">One panel per side. Picking a side that is taken (orange dot) swaps the two.</p>
+        </div>
+      </MenuSection>
+      <MenuSection>
+        <MenuItem icon="restart_alt" label="Reset layout" onClick={resetLayout} />
+      </MenuSection>
+    </Menu>
+  );
+}
+
+// VS Code-style toggles: show or hide what sits at the bottom and on the right, next to the layout menu.
+function PanelToggles() {
+  const { layout, togglePanel } = useHeal();
+  const btn = (p: PanelId, icon: string, label: string) => {
+    const at = slotOf(layout, p);
+    const on = at !== null;
+    const glyph = on ? (at === "bottom" ? "bottom_panel_open" : at === "left" ? "left_panel_open" : "right_panel_open") : icon;
+    return (
+      <button key={p} onClick={() => togglePanel(p)} aria-pressed={on} title={`${on ? "Hide" : "Show"} ${label.toLowerCase()}`}
+        className={cx("fx-icon hidden h-8 w-8 place-items-center rounded-lg md:grid", on ? "text-primary hover:bg-primary/10" : "text-muted hover:bg-well hover:text-ink")}>
+        <Icon name={glyph} size={18} fill={on} />
+      </button>
+    );
+  };
+  return <>{btn("work", "bottom_panel_close", "Jobs panel")}{btn("liaison", "right_panel_close", "Liaison chat")}</>;
+}
+
 // ---------------------------------------------------------------- open agent
 // The one way into the chat with your agent, in the middle of the bar next to the island.
 function OpenAgent() {
@@ -275,7 +369,7 @@ function OpenAgent() {
 // ---------------------------------------------------------------- account menu
 function AccountMenu() {
   const h = useHeal();
-  const [theme, setTheme] = useState<ThemePref>("system");
+  const [theme, setTheme] = useState<ThemePref>("light");
   const isAdmin = h.user.role === "admin";
   useEffect(() => setTheme(readTheme()), []);
   useEffect(() => {
@@ -332,7 +426,6 @@ function AccountMenu() {
         )}
         <MenuSection>
           <MenuItem icon="help" label="Help and shortcuts" detail="/" onClick={openHelp} />
-          <MenuItem icon="restart_alt" label="Reset layout" onClick={h.resetLayout} />
           <MenuItem icon="logout" label="Sign out" destructive onClick={h.signOut} />
         </MenuSection>
         {!isAdmin && <p className="px-3 pb-2 text-[11.5px] text-faint">Need a new password? Ask your administrator.</p>}
@@ -352,7 +445,7 @@ export function Header() {
     <header className="material relative z-40 grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-line/70 px-3 md:px-5">
       <div className="flex min-w-0 items-center"><WorkspaceSearch /></div>
       <div className="flex items-center gap-2"><Island /><OpenAgent /></div>
-      <div className="flex items-center justify-end"><AccountMenu /></div>
+      <div className="flex items-center justify-end gap-0.5"><PanelToggles /><LayoutControls /><span className="mx-1 hidden h-5 w-px bg-line md:block" /><AccountMenu /></div>
     </header>
   );
 }

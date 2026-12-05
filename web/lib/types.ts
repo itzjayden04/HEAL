@@ -25,7 +25,15 @@ export interface Assistant { mission: string; features: AssistantFeature[]; unav
 export interface AssistantFeature {
   id: string; title: string; blurb: string; tool: string | null; view: string | null;
   section: "watch" | "write" | "decide" | "handoff"; frontier: boolean; form?: FormField[]; basis?: string;
+  /** Paperwork and requests: the steps of the form (app/forms.py). */
+  special?: "diagnosis" | "prescription";
+  steps?: StepField[]; kit_kind?: "note" | "doc" | "request" | "suggest"; needs_patient?: boolean;
   image_ai?: ("chest" | "wrist")[] | null; unavailable?: boolean;
+}
+export interface StepField {
+  name: string; label: string; type: "choice" | "multi" | "checklist" | "number" | "scale" | "time" | "date" | "text" | "long";
+  required: boolean; options: string[]; unit: string | null; min: number | null; max: number | null; chips: string[];
+  prefill: string | null; exclusive?: string;
 }
 export interface FormField {
   name: string; label: string; type: "int" | "float" | "bool" | "choice" | "text" | "encounter"; unit: string | null;
@@ -127,12 +135,35 @@ export interface Leaf {
   ref?: string; seq: number; intent: string; label: string; department?: string; agent?: string | null; tool?: string | null;
   tier: Tier; confidence?: number; verify?: boolean; status: string; summary: string; text?: string;
   patient_id?: number | null; patient?: string | null; encounter_id?: number | null; approval_id?: number | null;
-  task_id?: number | null; note?: string | null;
+  task_id?: number | null; note?: string | null; frame?: ChatFrame;
 }
+
+/** A field in a Liaison form in the chat. */
+export interface FrameField {
+  name: string; label: string; type: "text" | "number" | "choice" | "choice_text" | "select"; required?: boolean;
+  options?: string[]; unit?: string;
+}
+
+/** A small form Liaison puts in the chat when it needs a pick, a few fields or a yes. */
+export type ChatFrame =
+  | { type: "confirm"; title: string; facts: [string, string][]; submit: string; tier?: Tier }
+  | { type: "choose"; field: string; title: string; options: { value: number | string; label: string; hint?: string }[] }
+  | { type: "patient"; field: string; title: string }
+  | { type: "fields"; title: string; fields: FrameField[]; submit: string }
+  | { type: "message"; title: string; submit: string; can_broadcast: boolean; patient_id: number | null;
+      draft: { channel: string; target: string | null; priority: string; subject: string; body: string } }
+  | { type: "actions"; title: string; options: { label: string; hint?: string; tool?: string | null; view?: string | null }[] };
 
 export interface ChatMessage {
   id: number; author: "user" | "liaison"; text: string; created_at: string;
-  data: { classifier?: string; status?: string; leaves?: Leaf[] };
+  data: { classifier?: string; status?: string; leaves?: Leaf[]; frame?: ChatFrame };
+}
+
+/** One thing this person asked Liaison to do, with its status as it stands now. */
+export interface LiaisonActivityItem {
+  id: string; intent: string; label: string; text: string; summary: string; tier: Tier; status: string; asked_status: string;
+  by: string | null; patient: string | null; mrn: string | null; encounter_id: number | null; role: string;
+  link: { view: string; param?: string; label: string } | null; created_at: string; updated_at: string;
 }
 
 export interface ChatThread {

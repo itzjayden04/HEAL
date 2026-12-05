@@ -36,5 +36,6 @@ def init_db() -> None:
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS password_enc TEXT",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS agent_name VARCHAR(40)",
             "ALTER TABLE users ADD COLUMN IF NOT EXISTS agent_avatar VARCHAR(32)",
+            "ALTER TABLE liaison_threads ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id)",
         ):
             c.execute(text(stmt))

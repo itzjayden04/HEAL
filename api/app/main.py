@@ -9,7 +9,7 @@ from app.config import get_settings
 from app import hospital
 from app.db import SessionLocal, init_db
 from app.auth import at_work, ensure_accounts
-from app.routers import auth, clinical, health, imaging, liaison, registry
+from app.routers import auth, clinical, health, imaging, liaison, messages, registry
 
 logging.basicConfig(level=logging.INFO)
 
@@ -20,6 +20,10 @@ async def lifespan(_: FastAPI):
     with SessionLocal() as db:  # bring work types, agents and tools in line with app/hospital.py
         logging.getLogger("heal").info("Hospital catalogue synced: %s new", hospital.sync(db))
     logging.getLogger("heal").info("Accounts: %s created (one per work type)", ensure_accounts())
+    from app import messages as staff_messages
+
+    with SessionLocal() as db:
+        logging.getLogger("heal").info("Messages: %s first messages posted", staff_messages.ensure_defaults(db))
     from app import imaging_ai
 
     imaging_ai.warm_up()  # loads the image models in the background
@@ -43,3 +47,4 @@ app.include_router(registry.router, prefix="/api", dependencies=signed_in)
 app.include_router(clinical.router, prefix="/api", dependencies=signed_in)
 app.include_router(liaison.router, prefix="/api", dependencies=signed_in)
 app.include_router(imaging.router, prefix="/api", dependencies=signed_in)
+app.include_router(messages.router, prefix="/api", dependencies=signed_in)

@@ -416,20 +416,24 @@ export const tableCls =
   "[&_td]:px-3 [&_td]:py-2.5 [&_th:first-child]:pl-4 [&_td:first-child]:pl-4 [&_th:last-child]:pr-4 [&_td:last-child]:pr-4 [&_tbody_tr]:border-t [&_tbody_tr]:border-line";
 
 /** (i) button that explains a term on hover, focus or tap. Pass a GLOSSARY key, or your own text. */
-export function Info({ term, text, className = "" }: { term?: string; text?: string; className?: string }) {
+export function Info({ term, text, children, label, className = "", align = "center" }: {
+  term?: string; text?: string; children?: React.ReactNode; label?: string; className?: string; align?: "center" | "end";
+}) {
   const [open, setOpen] = useState(false);
-  const body = text ?? (term ? GLOSSARY[term] : undefined);
+  const body = children ?? text ?? (term ? GLOSSARY[term] : undefined);
   if (!body) return null;
   return (
     <span className={cx("group/info relative inline-flex align-middle", className)}
       onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-      <button type="button" aria-label={`What is ${term ?? "this"}?`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(!open); }}
+      <button type="button" aria-label={label ?? `What is ${term ?? "this"}?`} aria-expanded={open}
+        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(!open); }}
         onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
-        className="grid h-4 w-4 place-items-center rounded-full text-faint transition-colors hover:text-primary focus-visible:text-primary">
-        <Icon name="info" size={14} />
+        className="grid h-5 w-5 place-items-center rounded-full text-faint transition-colors hover:bg-well hover:text-primary focus-visible:text-primary">
+        <Icon name="info" size={15} />
       </button>
       {open && (
-        <span role="tooltip" className="absolute bottom-full left-1/2 z-[60] mb-1.5 w-60 -translate-x-1/2 rounded-xl bg-island px-3 py-2 text-left text-[12px] leading-[17px] font-normal normal-case tracking-normal text-white shadow-float animate-rise">
+        <span role="tooltip" className={cx("absolute bottom-full z-[60] mb-1.5 w-64 rounded-xl bg-island px-3 py-2 text-left text-[12px] leading-[17px] font-normal normal-case tracking-normal text-white shadow-float animate-rise",
+          align === "end" ? "right-0" : "left-1/2 -translate-x-1/2")}>
           {term && <span className="mb-0.5 block font-semibold">{term}</span>}
           {body}
         </span>

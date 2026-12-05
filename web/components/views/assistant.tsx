@@ -12,9 +12,11 @@ import { Buddy } from "../buddy";
 import { NoteSheet } from "../notes";
 import { encounterOptions, Picker } from "../picker";
 import { Sheet } from "../overlay";
-import { Button, cx, Empty, ErrorNote, Field, Icon, IconTile, inputCls, Segmented, Skeleton } from "../ui";
+import { Button, cx, Empty, ErrorNote, Field, Icon, IconTile, Info, inputCls, Segmented, Skeleton } from "../ui";
 import { Personalise, RunSheet } from "./agent";
 import { ImageReadSheet } from "./imageread";
+import { DiagnosisSheet, PrescriptionSheet } from "./doctor";
+import { StepSheet } from "./steps";
 
 type Section = "all" | "watch" | "write" | "decide" | "handoff";
 
@@ -33,6 +35,8 @@ const TONE_CLS: Record<string, string> = {
 /** What a feature may do on its own, in plain words. */
 function chip(tool: AgentTool | undefined, f: AssistantFeature): { label: string; cls: string } {
   if (f.unavailable) return { label: "Not available yet", cls: "bg-well text-faint" };
+  if (f.special === "diagnosis") return { label: "Advice, file it if you want", cls: "bg-t1-bg text-t1" };
+  if (f.special === "prescription") return { label: "You sign, pharmacy verifies", cls: "bg-t2-bg text-t2" };
   if (f.image_ai) return { label: "AI pre-read, a radiologist signs", cls: "bg-t2-bg text-t2" };
   if (f.view) return { label: "Opens a page", cls: "bg-well text-muted" };
   if (!tool) return { label: "", cls: "" };
@@ -50,6 +54,7 @@ export function RoleAssistant() {
   const [open, setOpen] = useState<AssistantFeature | null>(null);
   const [opened, setOpened] = useState<string | null>(null);
   const [personalise, setPersonalise] = useState(false);
+  const [rxStart, setRxStart] = useState<{ encounter: string; diagnosis: string } | undefined>();
   const a = manifest?.manifest.assistant;
 
   const tools = useMemo(() => {
@@ -126,20 +131,36 @@ export function RoleAssistant() {
               </h2>
               <div className="stagger grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
                 {list.map((f) => {
-                  const c = chip(f.tool ? tools.get(f.tool)?.tool : undefined, f);
+                  const t = f.tool ? tools.get(f.tool)?.tool : undefined;
+                  const c = chip(t, f);
                   const off = f.unavailable || (!f.view && !!f.tool && !tools.has(f.tool));
+                  // Compact: the name and what it may do. Everything else sits behind (i), on hover or tap.
                   return (
-                    <button key={f.id} onClick={() => choose(f)} disabled={off}
-                      title={f.unavailable ? "No open model good enough for this yet. It will appear here when there is one." : off ? "Your agent is switched off" : undefined}
-                      className="fx-soft lift flex min-h-[92px] flex-col items-start gap-1 rounded-card bg-surface p-3.5 text-left shadow-card disabled:opacity-50">
-                      <span className="flex w-full items-start gap-2">
-                        <span className="min-w-0 flex-1 font-semibold leading-5">{f.title}</span>
-                        {f.frontier && <Icon name="explore" size={15} className="mt-0.5 text-faint" />}
-                        <Icon name={f.view ? "arrow_forward" : "chevron_right"} size={17} className="mt-0.5 text-faint" />
+                    <div key={f.id} className={cx("lift relative flex min-h-[64px] items-center gap-3 rounded-card bg-surface p-3 pr-2 shadow-card hover:z-10 focus-within:z-10", off && "opacity-50")}>
+                      <button onClick={() => choose(f)} disabled={off} aria-label={f.title}
+                        className="absolute inset-0 rounded-card focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-not-allowed" />
+                      <span className="pointer-events-none min-w-0 flex-1">
+                        <span className="flex items-center gap-1.5 font-semibold leading-5">
+                          <span className="truncate">{f.title}</span>
+                          {f.frontier && <Icon name="explore" size={14} className="shrink-0 text-faint" />}
+                        </span>
+                        <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                          {c.label && <span className={cx("rounded-full px-2 py-0.5 text-[11px] font-medium", c.cls)}>{c.label}</span>}
+                          {f.steps && <span className="text-[11px] text-faint">{f.steps.length - 1} steps</span>}
+                          {f.form && <span className="text-[11px] text-faint">{f.form.length} questions</span>}
+                        </span>
                       </span>
-                      <span className="text-[12.5px] leading-[18px] text-muted">{f.blurb}</span>
-                      {c.label && <span className={cx("mt-auto rounded-full px-2 py-0.5 text-[11px] font-medium", c.cls)}>{c.label}</span>}
-                    </button>
+                      <Info label={`About ${f.title}`} align="end" className="relative z-[1]">
+                        <span className="block font-semibold">{f.title}</span>
+                        <span className="mt-0.5 block text-white/80">{f.blurb}</span>
+                        {f.unavailable && <span className="mt-1.5 block text-white/70">No open model is good enough for this yet. It appears here when there is one.</span>}
+                        {off && !f.unavailable && <span className="mt-1.5 block text-white/70">Your agent is switched off by an administrator.</span>}
+                        {f.steps && <span className="mt-1.5 block text-white/70">Steps: {f.steps.filter((x) => x.name !== "_notes").map((x) => x.label).join(" → ")}</span>}
+                        {f.basis && <span className="mt-1.5 block text-white/70">Based on {f.basis}</span>}
+                        {c.label && <span className="mt-1.5 block text-white/70">{c.label}{t?.tier === "T2" ? ". Nothing happens until it is signed." : t?.tier === "T1" ? ". Logged in your name." : "."}</span>}
+                      </Info>
+                      <Icon name={f.view ? "arrow_forward" : "chevron_right"} size={17} className="pointer-events-none shrink-0 text-faint" />
+                    </div>
                   );
                 })}
               </div>
@@ -154,7 +175,17 @@ export function RoleAssistant() {
       {open && open.form && tools.get(open.tool!) && (
         <CalcSheet key={open.id} feature={open} agent={tools.get(open.tool!)!.agent} tool={tools.get(open.tool!)!.tool} onClose={() => setOpen(null)} onDone={reload} />
       )}
-      {open && !open.form && !open.image_ai && open.tool && tools.get(open.tool) && (
+      {open?.special === "diagnosis" && tools.get(open.tool!) && (
+        <DiagnosisSheet agent={tools.get(open.tool!)!.agent} onClose={() => setOpen(null)}
+          onPrescribe={(encounter, diagnosis) => { setRxStart({ encounter, diagnosis }); setOpen(a.features.find((x) => x.special === "prescription") ?? null); }} />
+      )}
+      {open?.special === "prescription" && tools.get(open.tool!) && (
+        <PrescriptionSheet key={rxStart?.encounter ?? "rx"} agent={tools.get(open.tool!)!.agent} start={rxStart} onClose={() => { setOpen(null); setRxStart(undefined); }} />
+      )}
+      {open && open.steps && open.tool && tools.get(open.tool) && (
+        <StepSheet key={open.id} feature={open} agent={tools.get(open.tool)!.agent} tool={tools.get(open.tool)!.tool} onClose={() => setOpen(null)} onDone={reload} />
+      )}
+      {open && !open.form && !open.steps && !open.special && !open.image_ai && open.tool && tools.get(open.tool) && (
         <RunSheet key={open.id} target={tools.get(open.tool)!} onClose={() => setOpen(null)} onDone={reload} />
       )}
     </>

@@ -58,7 +58,7 @@ export default function Login() {
 
 /** Light, dark or follow the device. Saved in this browser, so the workspace opens the same way after sign-in. */
 function ThemeSwitch() {
-  const [pref, setPref] = useState<ThemePref>("system");
+  const [pref, setPref] = useState<ThemePref>("light");
   useEffect(() => setPref(readTheme()), []);
   useEffect(() => {
     if (pref !== "system") return;
