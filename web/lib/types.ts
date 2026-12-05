@@ -16,7 +16,24 @@ export interface Manifest extends ManifestSummary {
     group?: string;
     icon?: string;
     department_label?: string;
+    assistant?: Assistant;
   };
+}
+
+/** A role assistant: a mission line and what the assistant does for that job (app/assistants.py). */
+export interface Assistant { mission: string; features: AssistantFeature[]; pending_image_features: number }
+export interface AssistantFeature {
+  id: string; title: string; blurb: string; tool: string | null; view: string | null;
+  section: "watch" | "write" | "decide" | "handoff"; frontier: boolean; form?: FormField[]; basis?: string;
+}
+export interface FormField {
+  name: string; label: string; type: "int" | "float" | "bool" | "choice" | "text" | "encounter"; unit: string | null;
+  required: boolean; help: string | null; options: { value: string; label: string }[];
+}
+export interface CalcResult {
+  score: number | null; band: string; tone: "ok" | "info" | "warn" | "critical"; summary: string;
+  breakdown: [string, string | number][]; flags: string[]; actions: string[]; basis: string; advisory: string;
+  approval_id?: number; waiting_for?: string; note_id?: number; title?: string; body?: string;
 }
 
 export interface Agent {

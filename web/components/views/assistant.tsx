@@ -1,0 +1,291 @@
+"use client";
+// The role assistant: a teammate who knows your job. Every work type has the same anatomy: a mission line, then what the
+// assistant does for you, grouped by how it helps (keeps watch, writes it, helps you decide, hands off). Clinical help is
+// suggest-only: anything marked "You sign" waits for a named person before it counts.
+import { useEffect, useMemo, useState } from "react";
+import { post } from "@/lib/api";
+import { approverText, roleColor } from "@/lib/roles";
+import { useHeal } from "@/lib/store";
+import { useApi } from "@/lib/useApi";
+import type { AgentTool, AssistantFeature, CalcResult, FormField, MyAgent, Note } from "@/lib/types";
+import { Buddy } from "../buddy";
+import { NoteSheet } from "../notes";
+import { encounterOptions, Picker } from "../picker";
+import { Sheet } from "../overlay";
+import { Button, cx, Empty, ErrorNote, Field, Icon, IconTile, inputCls, Segmented, Skeleton } from "../ui";
+import { Personalise, RunSheet } from "./agent";
+
+type Section = "all" | "watch" | "write" | "decide" | "handoff";
+
+const SECTIONS: { id: Exclude<Section, "all">; label: string; hint: string; icon: string; color: string }[] = [
+  { id: "watch", label: "Keeps watch", hint: "Live lists and boards. Reads only.", icon: "visibility", color: "var(--c-blue)" },
+  { id: "write", label: "Writes it for you", hint: "Drafts the paperwork. You read and sign.", icon: "edit_document", color: "var(--c-green)" },
+  { id: "decide", label: "Helps you decide", hint: "Scores, checks and suggestions. Clinical ones wait for a signature.", icon: "neurology", color: "var(--c-orange)" },
+  { id: "handoff", label: "Hands off", hint: "Sends a job to another team's list.", icon: "send", color: "var(--c-indigo, var(--c-primary))" },
+];
+
+const TONE_CLS: Record<string, string> = {
+  ok: "border-ok-line bg-ok-bg text-ok", info: "border-t1-line bg-t1-bg text-t1",
+  warn: "border-t2-line bg-t2-bg text-t2", critical: "border-critical-line bg-critical-bg text-critical",
+};
+
+/** What a feature may do on its own, in plain words. */
+function chip(tool: AgentTool | undefined, f: AssistantFeature): { label: string; cls: string } {
+  if (f.view) return { label: "Opens a page", cls: "bg-well text-muted" };
+  if (!tool) return { label: "", cls: "" };
+  if (tool.tier === "T2") return { label: tool.approver_role ? `Signed by ${approverText(tool.approver_role)}` : "Needs a signature", cls: "bg-t2-bg text-t2" };
+  if (tool.tier === "T1") return { label: f.section === "handoff" ? "Sends now" : "Drafts, you sign", cls: "bg-ok-bg text-ok" };
+  return f.section === "decide" ? { label: "Advice only, changes nothing", cls: "bg-t1-bg text-t1" } : { label: "Reads only", cls: "bg-t1-bg text-t1" };
+}
+
+export function RoleAssistant() {
+  const { manifest, param, go, agentLook, approvals, tasks, role, user } = useHeal();
+  const isAdmin = user.role === "admin" && role === "admin";
+  const { data, error, reload } = useApi<MyAgent>(isAdmin ? null : `/api/me/agent?t=${approvals.length}-${tasks.length}`);
+  const [section, setSection] = useState<Section>("all");
+  const [q, setQ] = useState("");
+  const [open, setOpen] = useState<AssistantFeature | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
+  const [personalise, setPersonalise] = useState(false);
+  const a = manifest?.manifest.assistant;
+
+  const tools = useMemo(() => {
+    const m = new Map<string, { agent: string; tool: AgentTool }>();
+    data?.team.forEach((ag) => ag.tools.forEach((t) => { if (!m.has(t.name)) m.set(t.name, { agent: ag.name, tool: t }); }));
+    return m;
+  }, [data]);
+
+  // #agent/<tool> opens that feature straight away (quick actions and the / help sheet link here).
+  useEffect(() => {
+    if (!a || !param || opened === param || (!data && !isAdmin)) return;
+    const f = a.features.find((x) => x.tool === param);
+    if (f) { setOpen(f); setOpened(param); }
+  }, [a, param, opened, data, isAdmin]);
+
+  if (!a) return <Empty icon="smart_toy" title="No assistant for this work type yet" />;
+  if (error) return <ErrorNote error={error} />;
+  if (!data && !isAdmin) return <div className="space-y-3"><Skeleton className="h-24 rounded-card" /><Skeleton className="h-64 rounded-card" /></div>;
+
+  const shown = a.features.filter((f) => (section === "all" || f.section === section)
+    && (!q || `${f.title} ${f.blurb}`.toLowerCase().includes(q.toLowerCase())));
+  const counts = Object.fromEntries(SECTIONS.map((s) => [s.id, a.features.filter((f) => f.section === s.id).length]));
+  const waiting = approvals.filter((x) => x.status === "pending" && x.required_role === role).length;
+
+  function choose(f: AssistantFeature) {
+    if (f.view) { go(f.view); return; }
+    setOpen(f);
+  }
+
+  return (
+    <>
+      <header className="mb-6 flex flex-wrap items-center gap-4 animate-rise">
+        <button onClick={() => !isAdmin && setPersonalise(true)} title={isAdmin ? undefined : "Change name and character"} className="group relative">
+          <Buddy kind={agentLook.avatar} size={64} ring />
+          {!isAdmin && (
+            <span className="absolute -right-1 -bottom-1 grid h-6 w-6 place-items-center rounded-full bg-surface text-primary shadow-card transition-transform group-hover:scale-110">
+              <Icon name="edit" size={13} />
+            </span>
+          )}
+        </button>
+        <div className="min-w-0 flex-1">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.06em]" style={{ color: roleColor(manifest?.color) }}>
+            {manifest?.display_name} assistant
+          </p>
+          <h1 className="text-[26px] leading-[32px] font-bold tracking-[-0.03em]">{a.mission}</h1>
+          <p className="mt-1 text-muted">
+            {isAdmin ? "Everything you govern, one tap away." : `${agentLook.name} works only for you. Every step is logged in your name.`}
+            {waiting > 0 && <button onClick={() => go("approvals")} className="ml-2 font-medium text-t2 hover:underline">{waiting} waiting for your signature</button>}
+          </p>
+        </div>
+      </header>
+      {!isAdmin && <Personalise open={personalise} onClose={() => setPersonalise(false)} />}
+
+      <div className="mb-4 flex flex-wrap items-center gap-3">
+        <Segmented<Section> value={section} onChange={setSection}
+          options={[{ id: "all", label: "All", count: a.features.length }, ...SECTIONS.filter((s) => counts[s.id]).map((s) => ({ id: s.id, label: s.label, count: counts[s.id] }))]} />
+        <span className="flex-1" />
+        <label className="flex h-9 w-56 items-center gap-2 rounded-full bg-well px-3">
+          <Icon name="search" size={17} className="text-faint" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find" className="min-w-0 flex-1 bg-transparent outline-none" />
+        </label>
+      </div>
+
+      {!shown.length && <Empty icon="search_off" title="Nothing matches">Try another word.</Empty>}
+      <div className="space-y-6">
+        {SECTIONS.map((s) => {
+          const list = shown.filter((f) => f.section === s.id);
+          if (!list.length) return null;
+          return (
+            <section key={s.id}>
+              <h2 className="mb-2 flex items-center gap-2 text-[13px] font-semibold text-ink-2">
+                <IconTile icon={s.icon} color={s.color} size={22} />{s.label}
+                <span className="font-normal text-faint">{s.hint}</span>
+              </h2>
+              <div className="stagger grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+                {list.map((f) => {
+                  const c = chip(f.tool ? tools.get(f.tool)?.tool : undefined, f);
+                  const off = !f.view && !!f.tool && !tools.has(f.tool);
+                  return (
+                    <button key={f.id} onClick={() => choose(f)} disabled={off} title={off ? "Your agent is switched off" : undefined}
+                      className="fx-soft lift flex min-h-[92px] flex-col items-start gap-1 rounded-card bg-surface p-3.5 text-left shadow-card disabled:opacity-50">
+                      <span className="flex w-full items-start gap-2">
+                        <span className="min-w-0 flex-1 font-semibold leading-5">{f.title}</span>
+                        {f.frontier && <Icon name="explore" size={15} className="mt-0.5 text-faint" />}
+                        <Icon name={f.view ? "arrow_forward" : "chevron_right"} size={17} className="mt-0.5 text-faint" />
+                      </span>
+                      <span className="text-[12.5px] leading-[18px] text-muted">{f.blurb}</span>
+                      {c.label && <span className={cx("mt-auto rounded-full px-2 py-0.5 text-[11px] font-medium", c.cls)}>{c.label}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+
+      {open && open.form && tools.get(open.tool!) && (
+        <CalcSheet key={open.id} feature={open} agent={tools.get(open.tool!)!.agent} tool={tools.get(open.tool!)!.tool} onClose={() => setOpen(null)} onDone={reload} />
+      )}
+      {open && !open.form && open.tool && tools.get(open.tool) && (
+        <RunSheet key={open.id} target={tools.get(open.tool)!} onClose={() => setOpen(null)} onDone={reload} />
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- calculators
+function FormInput({ f, value, onChange }: { f: FormField; value: unknown; onChange: (v: unknown) => void }) {
+  const h = useHeal();
+  if (f.type === "encounter") {
+    return <Picker value={String(value ?? "")} onChange={onChange} options={encounterOptions(h)} placeholder="Choose a patient in hospital…"
+      searchPlaceholder="Name, MRN, bed or complaint" empty="No patients in hospital right now." />;
+  }
+  if (f.type === "bool") {
+    return (
+      <button role="switch" aria-checked={!!value} onClick={() => onChange(!value)}
+        className={cx("fx-toggle flex w-full items-center gap-3 rounded-[10px] border px-3 py-2 text-left", value ? "border-primary bg-primary-soft" : "border-line bg-surface")}>
+        <span className={cx("grid h-5 w-5 shrink-0 place-items-center rounded-[6px] border-2", value ? "border-primary bg-primary text-on-primary" : "border-line-strong")}>
+          {!!value && <Icon name="check" size={14} />}
+        </span>
+        <span className="flex-1">{f.label}</span>
+      </button>
+    );
+  }
+  if (f.type === "choice") {
+    if (f.options.length <= 3 && f.options.every((o) => o.label.length <= 14)) {
+      return <Segmented value={String(value ?? "")} onChange={onChange} options={f.options.map((o) => ({ id: o.value, label: o.label }))} />;
+    }
+    return (
+      <select value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} className={inputCls}>
+        <option value="">Choose…</option>
+        {f.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    );
+  }
+  const numeric = f.type === "int" || f.type === "float";
+  return (
+    <div className="relative">
+      <input value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} inputMode={numeric ? "decimal" : undefined}
+        className={cx(inputCls, f.unit && "pr-16")} />
+      {f.unit && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[12px] text-faint">{f.unit}</span>}
+    </div>
+  );
+}
+
+function CalcSheet({ feature, agent, tool, onClose, onDone }: {
+  feature: AssistantFeature; agent: string; tool: AgentTool; onClose: () => void; onDone: () => void;
+}) {
+  const { reload, go } = useHeal();
+  const [vals, setVals] = useState<Record<string, unknown>>({});
+  const [result, setResult] = useState<CalcResult | null>(null);
+  const [note, setNote] = useState<Note | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const form = feature.form ?? [];
+  const missing = form.some((f) => f.required && f.type !== "bool" && (vals[f.name] === undefined || vals[f.name] === ""));
+  const bools = form.filter((f) => f.type === "bool");
+  const rest = form.filter((f) => f.type !== "bool");
+
+  async function run() {
+    setBusy(true); setErr(null); setResult(null);
+    try {
+      const args: Record<string, unknown> = {};
+      for (const f of form) {
+        const v = vals[f.name];
+        if (v === undefined || v === "") continue;
+        if (f.type === "int" || f.type === "encounter") args[f.name] = parseInt(String(v), 10);
+        else if (f.type === "float") args[f.name] = parseFloat(String(v));
+        else args[f.name] = v;
+      }
+      const r = await post<{ result: CalcResult }>(`/api/agents/${agent}/tools/${tool.name}`, { args });
+      setResult(r.result); onDone(); reload();
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  }
+
+  if (note) return <NoteSheet key={note.id} note={note} onClose={() => { setNote(null); onClose(); }} />;
+  const signer = tool.tier === "T2" ? approverText(tool.approver_role ?? "") : null;
+  return (
+    <Sheet open onClose={onClose} width={560} title={feature.title} subtitle={feature.blurb}>
+      <div className="space-y-4">
+        <div className="space-y-3 rounded-card bg-surface p-4 shadow-card">
+          {rest.map((f) => (
+            <Field key={f.name} label={f.label} hint={f.help ?? (f.required ? undefined : "Optional")}>
+              <FormInput f={f} value={vals[f.name]} onChange={(v) => setVals({ ...vals, [f.name]: v })} />
+            </Field>
+          ))}
+          {bools.length > 0 && (
+            <div className="grid gap-1.5 pt-1">
+              {bools.map((f) => <FormInput key={f.name} f={f} value={vals[f.name]} onChange={(v) => setVals({ ...vals, [f.name]: v })} />)}
+            </div>
+          )}
+        </div>
+        {err && <ErrorNote error={err} />}
+        <Button variant="primary" icon={tool.tier === "T2" ? "front_hand" : "calculate"} className="w-full" disabled={busy || missing} onClick={run}>
+          {busy ? "Working…" : signer ? `Work it out and send to ${signer}` : tool.tier === "T1" ? "Work it out and file a draft" : "Work it out"}
+        </Button>
+        {result && (
+          <div className="space-y-3 animate-rise">
+            <div className={cx("rounded-card border p-4", TONE_CLS[result.tone] ?? TONE_CLS.info)}>
+              <div className="flex items-baseline gap-3">
+                {result.score !== null && result.score !== undefined && <span className="text-[34px] leading-none font-bold tnum">{result.score}</span>}
+                <span className="text-[17px] font-semibold">{result.band}</span>
+              </div>
+              <p className="mt-1 text-ink-2">{result.summary}</p>
+            </div>
+            {result.flags.length > 0 && (
+              <ul className="space-y-1">
+                {result.flags.map((x) => <li key={x} className="flex items-start gap-2 text-critical"><Icon name="error" size={16} className="mt-0.5" fill />{x}</li>)}
+              </ul>
+            )}
+            {result.breakdown.length > 0 && (
+              <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 rounded-card bg-surface p-4 text-[13px] shadow-card">
+                {result.breakdown.map(([k, v]) => <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd className="text-right font-medium tnum">{String(v)}</dd></div>)}
+              </dl>
+            )}
+            {result.actions.length > 0 && (
+              <div className="rounded-card bg-surface p-4 shadow-card">
+                <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-[0.05em] text-muted">Next steps</p>
+                <ul className="space-y-1">{result.actions.map((x) => <li key={x} className="flex gap-2"><Icon name="arrow_right" size={18} className="text-faint" />{x}</li>)}</ul>
+              </div>
+            )}
+            <p className="text-[12px] text-faint">{result.basis}. {result.advisory}</p>
+            {result.approval_id && (
+              <div className="flex items-center gap-3 rounded-card border border-t2-line bg-t2-bg/60 p-3">
+                <Icon name="front_hand" size={18} className="text-t2" fill />
+                <span className="flex-1 text-ink-2">Sent to {result.waiting_for} to sign. It counts only once signed.</span>
+                <Button size="sm" onClick={() => { onClose(); go("approvals"); }}>Approvals</Button>
+              </div>
+            )}
+            {result.note_id && (
+              <Button variant="primary" icon="draw" className="w-full" onClick={() => setNote({
+                id: result.note_id!, body: result.body ?? "", title: result.title ?? feature.title, encounter_id: null, kind: "", drafted_by_agent: agent,
+                requested_by: null, status: "draft", signed_by: null, signed_at: null, created_at: new Date().toISOString(),
+              })}>Read and sign the note</Button>
+            )}
+          </div>
+        )}
+      </div>
+    </Sheet>
+  );
+}
