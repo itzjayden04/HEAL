@@ -162,6 +162,27 @@ class Turn:
             fields.append({"name": "sex", "label": "Sex", "type": "choice", "options": ["M", "F"], "required": False})
         return {"type": "fields", "title": it.label, "fields": fields, "submit": "Continue"}
 
+    def solve(self, g: Guess, seq: int, note: str | None, patient_id: int | None) -> None:
+        """T3: a request that acts on a patient or a machine. HEAL still never does the act itself, but instead of
+        stopping there, the stronger model thinks it through and hands the clinician a worked plan, with the HEAL
+        forms that cover the paperwork around it."""
+        patient = self.db.get(Patient, patient_id) if patient_id else None
+        if patient is None:
+            found = _match_patients(self.db, g.text, g.patient_ref)
+            patient = found[0] if len(found) == 1 else self.focus()
+        enc = _open_encounter(self.db, patient.id) if patient else None
+        plan = think_through(self.db, self.thread.role, g.text, patient, enc)
+        offers = _features_for(self.thread.role, g.text)
+        frame = {"type": "actions", "title": "Forms that fit", "options": offers} if offers else None
+        if plan:
+            self.leaf(g, "advised", plan, seq, patient=patient, encounter_id=enc and enc.id,
+                      result={"plan": plan, "model": "reasoning"}, note=note or "HEAL plans and documents this; a clinician does the act itself.",
+                      frame=frame)
+        else:
+            self.leaf(g, "advised", "This acts on a patient or a machine, so a clinician does it directly. I couldn't reach "
+                      "the reasoning model just now to work out a plan; the forms below cover the paperwork around it.",
+                      seq, patient=patient, encounter_id=enc and enc.id, note=note, frame=frame)
+
     def run(self, agent_name: str, tool: str, **args):
         self.db.commit()  # thread context must not ride along inside a tier-restricted transaction
         agent = self.db.scalar(select(Agent).where(Agent.name == agent_name))
@@ -180,7 +201,7 @@ class Turn:
                patient_id: int | None = None) -> None:
         it = INTENTS[g.intent]
         if g.intent == "out_of_scope":
-            self.leaf(g, "refused", "I can't do that. HEAL never acts on a patient or a machine; a clinician has to do it directly.", seq)
+            self.solve(g, seq, note, patient_id)
             return
 
         # Which patient? Named, numbered or in a bed beats the one we were already talking about.
@@ -629,6 +650,62 @@ def _features_for(role: str, text: str) -> list[dict]:
     return [{"label": f["title"], "hint": f["blurb"], "tool": f["tool"], "view": f["view"]} for _, f in scored[:3]]
 
 
+SOLVE_SYSTEM = """You are Liaison, the assistant inside HEAL, a hospital's operating system, talking to a qualified \
+staff member. They asked for something that acts directly on a patient or a machine (a procedure, giving a drug, \
+changing a device, consent, certifying death). HEAL itself never performs or triggers such an act, but you must \
+still solve the problem for them: think it through and give the clinician a practical, worked plan they can act on.
+
+Write plain text, no markdown headings, at most about 250 words:
+1. One line: what this is and who does it (which role).
+2. Before: the checks, numbered (indications, contraindications, allergies, consent, equipment, monitoring), using \
+the patient facts given; say which facts are missing and matter.
+3. Steps: the procedure or action at the level a senior colleague would brief it, numbered, following standard \
+guidance (name it, e.g. local protocol, resuscitation council, manufacturer instructions).
+4. After: monitoring, documentation and hand-off.
+5. Red flags: when to stop and call for senior help.
+Doses only from standard references, always with the rule used (mg/kg, max) and "check against the formulary". \
+Never invent patient facts. If the request is unsafe or unclear, say so and say what would make it safe."""
+
+THINK_SYSTEM = """You are Liaison, the assistant inside HEAL, a hospital's operating system. The staff member asked \
+something the quick routing couldn't place. Think it through and solve it: give a direct, practical answer or plan \
+in plain text (at most about 200 words, numbered steps when there are steps). You can explain processes, work out \
+how to handle a situation, and say which HEAL forms or teams to use. For a real patient's diagnosis, dose or \
+treatment, give your reasoning as advice for the clinician to confirm, never as a decision. If facts are missing, \
+say which ones and what you'd assume."""
+
+
+def _patient_facts(patient: Patient | None, enc: Encounter | None) -> str:
+    """De-identified facts only: no name or MRN goes to the model."""
+    if patient is None:
+        return "No patient selected."
+    from datetime import date
+
+    age = (date.today() - patient.date_of_birth).days // 365 if patient.date_of_birth else None
+    bits = [f"Age {age}" if age is not None else "", f"sex {patient.sex}",
+            f"allergies: {', '.join(patient.allergies) if patient.allergies else 'none recorded'}"]
+    if enc is not None:
+        if enc.chief_complaint:
+            bits.append(f"presenting with: {enc.chief_complaint}")
+        if enc.vitals:
+            bits.append("latest vitals: " + ", ".join(f"{k.upper()} {v}" for k, v in enc.vitals.items()))
+        bits.append(f"department: {enc.department}")
+    return "; ".join(b for b in bits if b) + "."
+
+
+def think_through(db: Session, role: str, text: str, patient: Patient | None = None, enc: Encounter | None = None,
+                  system: str | None = None) -> str | None:
+    """Ask the stronger DeepSeek model, thinking on. None when there is no model or it fails."""
+    from app.llm import get_llm
+
+    if patient is not None:  # the name and MRN stay in HEAL
+        for bit in sorted({patient.full_name, *patient.full_name.split(), patient.mrn}, key=len, reverse=True):
+            if len(bit) > 2:
+                text = re.sub(rf"\b{re.escape(bit)}\b", "the patient", text, flags=re.I)
+        text = re.sub(r"(the patient\s*)+", "the patient ", text).strip()
+    user = f"Staff role: {role.replace('_', ' ')}\nPatient: {_patient_facts(patient, enc)}\nRequest: {text}"
+    return get_llm().think(system or SOLVE_SYSTEM, user)
+
+
 GENERAL_SYSTEM = """You are Liaison, the assistant inside HEAL, a hospital's operating system. Answer the staff member's question briefly (at most about 100 words, plain sentences). You can explain hospital processes, terms and how to use HEAL. Never decide a diagnosis, dose or treatment for a real patient; say which clinician or HEAL form should do that. If you don't know, say so."""
 
 
@@ -673,10 +750,15 @@ def chat(db: Session, thread: LiaisonThread, text: str, attachments: list[dict] 
 
             llm = get_llm()
             if getattr(llm, "name", "stub") != "stub" and not _recent_docs(db, thread):
-                said = llm.complete(GENERAL_SYSTEM, text, max_tokens=260).strip()
+                # Nothing routable: don't give up. A short question gets the quick model; anything longer or harder
+                # goes to the stronger model with thinking on.
+                hard = len(text.split()) >= 12 or bool(re.search(r"\b(how (do|should|can) (i|we)|plan|what should|solve|manage|handle|why)\b", text, re.I))
+                said = (think_through(db, thread.role, text, turn.focus(), None, THINK_SYSTEM) if hard else None) \
+                    or llm.complete(GENERAL_SYSTEM, text, max_tokens=260).strip()
                 if said:
                     reply = LiaisonMessage(thread_id=thread.id, author="liaison", text=said,
-                                           data={"classifier": "deepseek · general", "status": "answered", "leaves": [], "answer": said})
+                                           data={"classifier": f"deepseek · {'reasoning' if hard else 'general'}", "status": "answered",
+                                                 "leaves": [], "answer": said})
                     db.add(reply)
                     db.commit()
                     return reply

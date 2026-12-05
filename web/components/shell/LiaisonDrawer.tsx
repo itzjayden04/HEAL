@@ -21,6 +21,7 @@ const STATUS: Record<string, { icon: string; color: string; label: string }> = {
   failed: { icon: "error", color: "var(--c-red)", label: "Failed" },
   queued: { icon: "pending", color: "var(--c-gray)", label: "Queued" },
   cancelled: { icon: "cancel", color: "var(--c-gray)", label: "Dropped" },
+  advised: { icon: "psychology", color: "var(--c-purple)", label: "Plan for the clinician" },
 };
 
 const EXAMPLES: Record<string, string[]> = {
@@ -147,7 +148,7 @@ function LeafCard({ l, ctx }: { l: Leaf; ctx: FrameCtx }) {
         <span className="min-w-0 flex-1 truncate text-[12px] font-semibold">{l.label}</span>
         {l.tier && <TierBadge tier={l.tier} short />}
       </div>
-      <p className="mt-1 text-[12.5px] leading-[18px] text-ink-2">{l.summary}</p>
+      <p className="mt-1 whitespace-pre-line text-[12.5px] leading-[18px] text-ink-2">{l.summary}</p>
       <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted">
         {l.department && <span>{DEPARTMENT_LABEL[l.department] ?? l.department}</span>}
         {l.confidence != null && <span className={cx("tnum", l.verify && "font-semibold text-t2")}>{Math.round(l.confidence * 100)}% sure{l.verify ? ", please check" : ""}</span>}
@@ -222,6 +223,9 @@ export function Chat() {
   const picker = useRef<HTMLInputElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const voice = useDictation(setText);
+  // A hard request goes to the stronger model, which can take a while: say so instead of looking stuck.
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { if (!busy) { setSlow(false); return; } const t = setTimeout(() => setSlow(true), 4000); return () => clearTimeout(t); }, [busy]);
   // Scroll only the chat, never the page around it (scrollIntoView would move every scrolling ancestor).
   useEffect(() => { const el = scroller.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }); }, [thread?.messages.length, busy]);
 
@@ -297,7 +301,7 @@ export function Chat() {
         {busy && (
           <div className="flex items-center gap-2 pl-9 text-[12px] text-muted">
             <span className="flex gap-1">{[0, 1, 2].map((i) => <span key={i} className="h-1.5 w-1.5 animate-shimmer rounded-full bg-muted" style={{ animationDelay: `${i * 0.2}s` }} />)}</span>
-            {(thread?.messages.at(-1) as Msg | undefined)?.data.attachments?.length ? "Reading…" : "Routing…"}
+            {(thread?.messages.at(-1) as Msg | undefined)?.data.attachments?.length ? "Reading…" : slow ? "Thinking it through…" : "Routing…"}
           </div>
         )}
         {error && <p className="rounded-xl bg-critical-bg px-3 py-2 text-[12px] text-critical">{error}</p>}
