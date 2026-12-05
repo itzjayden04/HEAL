@@ -3,7 +3,8 @@
 import { useHeal } from "@/lib/store";
 import { Empty } from "../ui";
 import { Governance } from "./admin";
-import { AdminHome, MyAgentView, TeamHome } from "./agent";
+import { AdminHome, TeamHome } from "./agent";
+import { RoleAssistant } from "./assistant";
 import { ActivityLog } from "./activity";
 import { Approvals, AuditLog, Notifications, TaskInbox } from "./common";
 import { EdBoard, PhysicianOverview, Triage } from "./ed";
@@ -23,7 +24,7 @@ const VIEWS: Record<string, React.ComponentType> = {
   "front-desk": FrontDesk, arrivals: Arrivals, triage: Triage, "ed-board": () => <EdBoard />, "my-patients": () => <EdBoard mine />,
   worklist: RadiologyWorklist, reports: RadiologyReport, verify: PharmacyVerify, formulary: Formulary,
   ward: Ward, handover: Handover, discharges: Discharges, approvals: Approvals, tasks: TaskInbox, beds: BedBoard,
-  audit: AuditLog, activity: ActivityLog, notifications: Notifications, patient: PatientDetail, governance: Governance, staff: Staff, agent: MyAgentView,
+  audit: AuditLog, activity: ActivityLog, notifications: Notifications, patient: PatientDetail, governance: Governance, staff: Staff, agent: RoleAssistant,
 };
 
 // Pages every role has. Everything else must be on the role's own navigation; administrators may open any page.

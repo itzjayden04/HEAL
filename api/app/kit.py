@@ -348,3 +348,6 @@ def acuity(ctx) -> list[dict]:
         out.append({"ward": bed.ward, "bed": bed.label, "patient": ctx.get(Patient, e.patient_id).full_name,
                     "warning_score": score, "why": reasons})
     return sorted(out, key=lambda r: -r["warning_score"])
+
+
+from app import calc, watch  # noqa: E402,F401  (role assistant calculators and live watch lists)

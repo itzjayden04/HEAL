@@ -575,6 +575,8 @@ def _approvable(role: str, tools: list[str], rows: dict) -> set[str]:
 
 def manifest_rows() -> list[tuple]:
     """role, display, department, color, manifest"""
+    from app.assistants import assistant_manifest
+
     rows = {r[0]: r for r in tool_rows()}
     agents = {a[0]: a for a in agent_rows()}
     out = []
@@ -590,6 +592,7 @@ def manifest_rows() -> list[tuple]:
             "tools": tools,
             "max_tier": max([_tier_of(t, rows) for t in tools] or ["T0"], key=lambda t: TIER_ORDER[t]),
             "can_approve": sorted(_approvable(r.role, tools, rows)),
+            "assistant": assistant_manifest(r.role),
         }))
     return out
 
@@ -622,3 +625,7 @@ def sync(db) -> dict:
             counts["work_types"] += 1
     db.commit()
     return counts
+
+
+# Role assistants add their features' tools to each work type (app/assistants.py). Imported last: it reads everything above.
+from app import assistants  # noqa: E402,F401

@@ -32,7 +32,7 @@ function toolIcon(t: AgentTool) {
 }
 
 /** Name your agent and pick its character. Saved on your account, so it follows you to any computer. */
-function Personalise({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function Personalise({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { agentLook, setAgentLook } = useHeal();
   const [name, setName] = useState(agentLook.custom ? agentLook.name : "");
   const [avatar, setAvatar] = useState(agentLook.avatar);
@@ -253,6 +253,14 @@ function ParamInput({ p, value, onChange }: { p: ToolParam; value: string; onCha
       </select>
     );
   }
+  if (p.name === "pathway") {
+    return (
+      <select value={value} onChange={(e) => onChange(e.target.value)} className={inputCls}>
+        <option value="">Choose a pathway…</option>
+        {[["sepsis", "Sepsis"], ["stroke", "Stroke"], ["chest_pain", "Chest pain"], ["pe", "Pulmonary embolism"], ["trauma", "Major trauma"]].map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+      </select>
+    );
+  }
   if (p.name === "priority") {
     return <Segmented value={(value || "routine") as "routine"} onChange={onChange}
       options={[{ id: "routine", label: "Routine" }, { id: "urgent", label: "Urgent" }, { id: "stat", label: "Now (stat)" }]} />;
@@ -273,7 +281,7 @@ function coerce(p: ToolParam, v: string): unknown {
   return v;
 }
 
-function RunSheet({ target, onClose, onDone }: { target: { agent: string; tool: AgentTool } | null; onClose: () => void; onDone: () => void }) {
+export function RunSheet({ target, onClose, onDone }: { target: { agent: string; tool: AgentTool } | null; onClose: () => void; onDone: () => void }) {
   const { reload, go } = useHeal();
   const [vals, setVals] = useState<Record<string, string>>({});
   const [result, setResult] = useState<unknown>(null);

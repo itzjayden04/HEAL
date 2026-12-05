@@ -188,7 +188,7 @@ def _decide(approval_id: int, body: DecisionIn, decision: str, db: Session) -> A
         # A department suggestion, once approved, files as a signed document in the visit's folder.
         from app.models import ClinicalNote
 
-        db.add(ClinicalNote(encounter_id=a.encounter_id, department=a.tool.split(".")[0], kind=a.tool.split(".", 1)[1],
+        db.add(ClinicalNote(encounter_id=a.encounter_id, department=a.payload.get("dept") or a.tool.split(".")[0], kind=a.tool.split(".", 1)[1],
                             title=a.payload.get("title") or a.action, body=a.payload["text"], drafted_by_agent=a.requested_by_agent,
                             status="signed", signed_by=body.decided_by, signed_at=datetime.now(timezone.utc)))
     if decision == "approved" and a.action == "report_draft":
