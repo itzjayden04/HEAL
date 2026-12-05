@@ -142,7 +142,7 @@ export function HealProvider({ user, role, children }: { user: Me; role: string;
       view, param, go, layout, setLayout, resetLayout,
       movePanel: (p, to) => apply((l) => place(l, p, to)),
       togglePanel: (p) => apply((l) => toggle(l, p)),
-      liaisonOpen: shown(layout, "liaison"), toggleLiaison: () => apply((l) => toggle(l, "liaison")),
+      liaisonOpen: shown(layout, "liaison"), toggleLiaison: () => setLayout((l) => toggle(l, "liaison").next), // quiet: the button itself shows the state
       agentLook: (() => {
         const def = manifest?.manifest.agents?.find((a) => a !== "liaison") ?? manifest?.manifest.agents?.[0];
         const defaultName = snap.agents.find((a) => a.name === def)?.display_name ?? "Your agent";

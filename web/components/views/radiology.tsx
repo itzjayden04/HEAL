@@ -24,7 +24,7 @@ export function RadiologyWorklist() {
 
   return (
     <>
-      <PageHeader eyebrow="Radiology" title="Worklist" subtitle="Studies appear once the agent suggests them. You can read a study after a physician orders it."
+      <PageHeader eyebrow="Radiology" title="Worklist" info="Worklist" subtitle="Studies appear once the agent suggests them. You can read a study after a physician orders it."
         actions={<Segmented value={f} onChange={setF} options={[{ id: "open", label: "Open" }, { id: "all", label: "All" }]} />} />
       <StatGrid className="mb-5">
         <Stat weight="hero" label="Ready to read" hint="Approved studies with no report yet" value={studies.filter((a) => a.status === "approved" && !a.payload.report).length} icon="radiology" tone="warn" />
@@ -86,7 +86,7 @@ export function RadiologyReport() {
 
   if (!a) return (
     <>
-      <PageHeader eyebrow="Radiology" title="Reports" />
+      <PageHeader eyebrow="Radiology" title="Reports" info="Radiology report" />
       <Card><Empty icon="radiology" title="No studies ready" action={<Button onClick={() => go("worklist")}>Open worklist</Button>}>A study is ready once an ED physician approves the order.</Empty></Card>
     </>
   );

@@ -67,7 +67,7 @@ export function ActivityLog() {
 
   return (
     <>
-      <PageHeader eyebrow="Your work" title="Activity log" subtitle={h.role === "admin"
+      <PageHeader eyebrow="Your work" title="Activity log" info="Activity log" subtitle={h.role === "admin"
         ? "Everything that happened across the hospital, in plain words. The audit log keeps the technical record."
         : "What you, your agent and your team did, newest first."} />
       <StatGrid>

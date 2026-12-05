@@ -403,7 +403,7 @@ export function LiaisonDrawer({ side = "right" }: { side?: Slot }) {
   const width = layout.liaisonWidth;
   return (
     <aside style={bottom ? { height: layout.panelHeight } : { width }}
-      className={cx("relative hidden shrink-0 flex-col border-line/70 bg-canvas", bottom ? "border-t md:flex slide-from-bottom" : "lg:flex",
+      className={cx("relative hidden shrink-0 flex-col border-line/70 bg-canvas", bottom ? "border-t md:flex slide-from-bottom" : "md:flex",
         side === "right" ? "border-l slide-from-right" : side === "left" ? "border-r slide-from-left" : "")}>
       {bottom ? (
         <div role="separator" aria-orientation="horizontal" aria-label="Resize Liaison"

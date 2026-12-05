@@ -74,7 +74,7 @@ def _token_hash(token: str) -> str:
 
 
 def work_types_of(db: Session, user: User) -> list[str]:
-    """Where this person may work. Administrators may enter every workspace."""
+    """Where this person may work. Administrators may open every workspace, but only from the admin workspace."""
     if user.role == "admin":
         return ["admin", *[r for r in db.scalars(select(RoleManifest.role).order_by(RoleManifest.id)) if r != "admin"]]
     types = list(dict.fromkeys([user.role, *(user.work_types or [])]))

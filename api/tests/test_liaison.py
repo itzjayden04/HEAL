@@ -99,10 +99,10 @@ def test_sign_in_and_roles(db):
         assert c.get("/api/patients").status_code == 401
         assert c.post("/api/auth/login", json={"username": "admin", "password": "nope"}).status_code == 401
         first = c.post("/api/auth/login", json={"username": "admin", "password": "admin"}).json()
-        assert first["work_type"] is None and len(first["work_types"]) > 30  # admin can enter any workspace
+        # The admin account always signs in as Administrator; other roles open from inside the admin workspace.
+        assert first["work_type"] == "admin" and [w["role"] for w in first["work_types"]] == ["admin"]
         h = {"Authorization": f"Bearer {first['token']}"}
-        assert c.get("/api/patients", headers=h).status_code == 409  # must pick a work type first
-        assert c.post("/api/auth/work-type", headers=h, json={"work_type": "admin"}).status_code == 200
+        assert len(c.get("/api/auth/me", headers=h).json()["work_types"]) > 30
         assert c.get("/api/patients", headers=h).status_code == 200
         made = c.post("/api/users", headers=h, json={"username": "nurse1", "display_name": "Nurse One", "role": "ed_nurse",
                                                        "password": "secret1"})

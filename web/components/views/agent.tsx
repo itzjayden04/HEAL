@@ -15,7 +15,7 @@ import { NoteSheet } from "../notes";
 import { encounterOptions, patientOptions, Picker, type PickOption } from "../picker";
 import { Sheet } from "../overlay";
 import { DraftList, JobList, teamJobs } from "../shell/Panel";
-import { Button, Card, cx, Empty, ErrorNote, Field, Icon, IconTile, inputCls, Kbd, PageHeader, Pill, Ring, Segmented, Skeleton, Stat, StatGrid, TierBadge } from "../ui";
+import { Button, Card, cx, Empty, ErrorNote, Field, Icon, IconTile, inputCls, PageHeader, Pill, Ring, Segmented, Skeleton, Stat, StatGrid, TierBadge } from "../ui";
 
 const KIND: Record<string, { label: string; icon: string; color: string; hint: string }> = {
   T0: { label: "Looks things up", icon: "visibility", color: "var(--c-blue)", hint: "Reads only. Changes nothing." },
@@ -386,7 +386,7 @@ function KV({ obj }: { obj: Record<string, unknown> }) {
 // ---------------------------------------------------------------- home: greeting, shift checklist, quick actions
 /** The centred greeting at the top of a home page, with the agent one click away. */
 export function Greeting({ primary }: { primary?: React.ReactNode }) {
-  const { manifest, user, go, toggleLiaison, agentLook } = useHeal();
+  const { manifest, user, go, agentLook } = useHeal();
   const first = user.display_name.replace(/^Dr\.?\s*/, "").split(" ")[0];
   return (
     <section className="mx-auto mb-8 flex max-w-2xl flex-col items-center pt-2 text-center animate-rise">
@@ -403,9 +403,7 @@ export function Greeting({ primary }: { primary?: React.ReactNode }) {
             Open {agentLook.name}
           </Button>
         )}
-        <Button icon="hub" className="h-11 px-5" onClick={toggleLiaison}>Ask Liaison</Button>
       </div>
-      <p className="mt-3 text-[12px] text-faint">Press <Kbd className="ml-0 inline">/</Kbd> to jump anywhere or look up a term.</p>
     </section>
   );
 }
@@ -494,6 +492,39 @@ export function TeamHome() {
 }
 
 // ---------------------------------------------------------------- administrator's home
+/** The only way an administrator enters another role's workspace: from here, on purpose. Each entry is audited. */
+function RoleDoor() {
+  const { user, switchWorkType } = useHeal();
+  const [q, setQ] = useState("");
+  const roles = user.work_types.filter((w) => w.role !== "admin");
+  const shown = roles.filter((w) => !q || `${w.display_name} ${w.group ?? ""}`.toLowerCase().includes(q.toLowerCase()));
+  const order = ["Doctors", "Nursing", "Diagnostics", "Pharmacy and allied health", "Operations"];
+  const groups = [...new Set(shown.map((w) => w.group ?? "Operations"))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  return (
+    <Card className="mb-6" title="Open a role's workspace" icon="switch_account"
+      subtitle="See HEAL as that role sees it. You act as that role until you go back to admin, and it is logged."
+      action={<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a role" aria-label="Find a role"
+        className="h-8 w-40 rounded-lg bg-well px-3 text-[13px] outline-none placeholder:text-faint focus:ring-2 focus:ring-primary/25" />}>
+      <div className="max-h-[300px] space-y-4 overflow-y-auto pr-1 scrollbar-thin">
+        {groups.map((g) => (
+          <section key={g}>
+            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">{g}</p>
+            <div className="flex flex-wrap gap-1.5">
+              {shown.filter((w) => (w.group ?? "Operations") === g).map((w) => (
+                <button key={w.role} onClick={() => switchWorkType(w.role)}
+                  className="fx-soft flex items-center gap-1.5 rounded-full border border-line bg-surface py-1 pr-3 pl-1.5 text-[13px] hover:border-primary/40 hover:bg-primary-soft">
+                  <Icon name={w.icon} size={16} className="text-muted" />{w.display_name}
+                </button>
+              ))}
+            </div>
+          </section>
+        ))}
+        {!shown.length && <p className="text-[13px] text-muted">No role matches “{q}”.</p>}
+      </div>
+    </Card>
+  );
+}
+
 export function AdminHome() {
   const { agents, approvals, go, encounters } = useHeal();
   const { data: stats } = useApi<StaffStats>("/api/staff/stats");
@@ -511,15 +542,16 @@ export function AdminHome() {
         <Stat label="Sign-offs waiting" info="Approval" value={pending.length} icon="front_hand" tone={pending.length ? "warn" : undefined} hint="Across the hospital" />
         <Stat weight="minor" label="Waiting room" value={waitingRoom} icon="chair" hint="You can cover the front desk" />
       </StatGrid>
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {([["staff", "manage_accounts", "Staff", "Accounts, passwords, activity"], ["front-desk", "assignment_ind", "Front desk", "Register a walk-in"],
-          ["governance", "shield_person", "Agent governance", "Pause agents, see tiers"], ["audit", "receipt_long", "Audit log", "Every action, people and agents"]] as const).map(([v, icon, label, hint]) => (
+      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
+        {([["staff", "manage_accounts", "Staff", "Accounts, passwords and activity"], ["front-desk", "assignment_ind", "Cover reception", "Register a walk-in when the desk is short"],
+          ["governance", "shield_person", "Agent governance", "Pause agents, check what they may do"]] as const).map(([v, icon, label, hint]) => (
           <button key={v} onClick={() => go(v)} className="fx-soft lift flex items-center gap-3 rounded-card bg-surface p-3 text-left shadow-card">
             <IconTile icon={icon} size={36} />
             <span className="min-w-0"><span className="block font-semibold">{label}</span><span className="block truncate text-[12px] text-muted">{hint}</span></span>
           </button>
         ))}
       </div>
+      <RoleDoor />
       <div className="grid gap-5 lg:grid-cols-[3fr_2fr]">
         <Card title="On shift now" icon="groups" subtitle="Signed in within the last 12 hours" bodyClass="p-0"
           action={<Button size="sm" variant="ghost" onClick={() => go("staff")}>All staff</Button>}>
