@@ -10,7 +10,8 @@ Each role has the same anatomy:
 
 A feature line names its tool. New paperwork tools are declared inline with `note`, `doc`, `ask` and `send`, and become real
 Kit tools (app/kit.py builds them). Calculators live in app/calc.py, live watch lists in app/watch.py. Image features
-(X-ray, CTG trace, ultrasound, slides) are listed with `image=True` and stay hidden until the image approach is chosen.
+(X-ray, CTG trace, ultrasound, slides) are listed with `image=True`. Those with `ai=` run a real pre-trained model
+(app/imaging_ai.py); the rest show as not available yet, because no usable open model exists for them.
 
 Nothing here controls a machine or places an order on its own.
 """
@@ -53,14 +54,15 @@ class Feature:
     view: str | None = None
     image: bool = False
     frontier: bool = False  # advisory "telescope" feature
+    ai: str | None = None  # image model(s) behind it: "chest", "wrist" or "chest,wrist"
 
     @property
     def tool(self) -> str | None:
         return self.target.name if isinstance(self.target, _Spec) else self.target
 
 
-def F(title, blurb, target=None, *, view=None, image=False, frontier=False):
-    return Feature(title, blurb, target, view, image, frontier)
+def F(title, blurb, target=None, *, view=None, image=False, frontier=False, ai=None):
+    return Feature(title, blurb, target, view, image or bool(ai), frontier, ai)
 
 
 # ---------------------------------------------------------------- live watch tools (built in app/watch.py)
@@ -71,6 +73,7 @@ WATCH_ROWS = [
     ("beds.discharge_prediction", "Likely discharges", "bed_management", "Inpatients likely to go home today, and why.", "T0", None),
     ("beds.capacity_forecast", "Capacity forecast", "bed_management", "Beds free now, beds coming free and patients waiting, with the escalation level.", "T0", None),
     ("infection.outbreak_check", "Cluster check", "infection_control", "Two or more patients on one ward with the same infection signal.", "T0", None),
+    ("radiology.ai_preread", "AI pre-read for sign-off", "radiology", "File a chest or wrist X-ray model read for the radiologist to accept or reject.", "T2", "radiologist"),
     ("nursing.handover_status", "Handover oversight", "nursing", "Handover notes written in the last 12 hours on each ward.", "T0", None),
 ]
 
@@ -78,7 +81,7 @@ WATCH_ROWS = [
 CATALOGUE: dict[str, tuple[str, list[Feature]]] = {
     # ============================== doctors
     "ed_physician": ("Stabilise, diagnose and disposition under time pressure", [
-        F("Imaging folder batch read", "Drop a folder of X-rays or CTs; findings per study, sorted by urgency.", image=True),
+        F("Imaging folder batch read", "Drop a folder of chest or wrist X-rays; findings per image, most urgent first. A radiologist signs.", "radiology.ai_preread", ai="chest,wrist"),
         F("Triage queue and acuity", "Live queue with early warning score, waiting-time risk and deterioration flags.", "ed.acuity_queue"),
         F("Pathway trigger engine", "Sepsis, PE, stroke, chest pain and trauma checklists from vitals and the complaint.", "ed.pathway_check"),
         F("Start a pathway", "Starts the clock and puts each checklist step in the team's job list.", "ed.start_pathway"),
@@ -126,7 +129,7 @@ CATALOGUE: dict[str, tuple[str, list[Feature]]] = {
         F("Book theatre", "Puts the case on the theatre list.", "surgery.book_theatre"),
     ]),
     "orthopaedic": ("Classify, fix and rehabilitate the musculoskeletal injury", [
-        F("Fracture classifier from X-ray", "Upload a folder; classification, displacement and angulation.", image=True),
+        F("Wrist fracture detection", "Upload children's wrist X-rays; fractures and related signs boxed on the image. A radiologist signs.", "radiology.ai_preread", ai="wrist"),
         F("Implant sizing from imaging", "Templating from imaging and patient measurements.", image=True),
         F("Post-op union tracker", "Serial X-ray comparison and healing flags.", image=True),
         F("Fracture clinic note", "Mechanism, exam, neurovascular status and plan.", "ortho.fracture_note"),
@@ -310,9 +313,9 @@ CATALOGUE: dict[str, tuple[str, list[Feature]]] = {
 
     # ============================== diagnostics
     "radiologist": ("Read, report and escalate imaging at scale", [
-        F("Imaging folder AI batch read", "DICOM or PNG folder; per-study findings with confidence.", image=True),
+        F("Imaging folder AI batch read", "Chest or wrist X-ray folder; per-image findings with confidence, most urgent first.", "radiology.ai_preread", ai="chest,wrist"),
         F("Prior-study comparator", "Current against prior with interval change.", image=True),
-        F("Detection and measurement overlays", "Boxes, nodule sizing and lesion tracking.", image=True),
+        F("Detection overlays", "Boxes drawn on wrist X-rays where the model sees a fracture or related sign.", "radiology.ai_preread", ai="wrist"),
         F("Second-read QA", "AI as a second reader; disagreements logged.", image=True),
         F("Worklist", "Signed scans waiting for a report.", "radiology.worklist"),
         F("Structured report", "Findings and impression in the department template.", "radiology.draft_report"),
@@ -623,7 +626,7 @@ def _build() -> None:
                     raise ValueError(f"Duplicate tool name {k.name}")
                 KIT.append(k)
                 KIT_BY_NAME[k.name] = k
-            if f.tool and not f.image and role != "admin" and f.tool not in r.tools:
+            if f.tool and (not f.image or f.ai) and role != "admin" and f.tool not in r.tools:
                 r.tools.append(f.tool)
 
 
@@ -649,22 +652,23 @@ def _section(tool: str | None, view: str | None) -> str:
 
 
 def assistant_manifest(role: str) -> dict:
-    """What the role's assistant does, for the web app. Image features are left out until the image approach is chosen."""
+    """What the role's assistant does, for the web app. Image features with no usable model are marked unavailable."""
     from app.calc import CALC_BY_NAME
 
     mission, features = CATALOGUE.get(role, (ROLE_BY_NAME[role].summary if role in ROLE_BY_NAME else "", []))
     out = []
     for i, f in enumerate(features):
-        if f.image:
-            continue
         item = {"id": f"{role}.{i}", "title": f.title, "blurb": f.blurb, "tool": f.tool, "view": f.view,
-                "section": _section(f.tool, f.view), "frontier": f.frontier}
+                "section": "decide" if f.image else _section(f.tool, f.view), "frontier": f.frontier}
+        if f.image:
+            item["image_ai"] = f.ai.split(",") if f.ai else None
+            item["unavailable"] = not f.ai
         if f.tool in CALC_BY_NAME:
             c = CALC_BY_NAME[f.tool]
             item["form"] = c.form()
             item["basis"] = c.basis
         out.append(item)
-    return {"mission": mission, "features": out, "pending_image_features": sum(1 for f in features if f.image)}
+    return {"mission": mission, "features": out, "unavailable_image_features": sum(1 for f in features if f.image and not f.ai)}
 
 
 def _check_roles() -> None:

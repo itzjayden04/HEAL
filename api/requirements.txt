@@ -10,3 +10,5 @@ pypdf==7.1.1
 pypdfium2==5.15.2
 pillow==13.0.0
 pytesseract==0.3.13
+onnxruntime==1.32.0
+numpy>=2.1

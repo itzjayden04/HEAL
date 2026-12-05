@@ -350,4 +350,4 @@ def acuity(ctx) -> list[dict]:
     return sorted(out, key=lambda r: -r["warning_score"])
 
 
-from app import calc, watch  # noqa: E402,F401  (role assistant calculators and live watch lists)
+from app import calc, imaging_ai, watch  # noqa: E402,F401  (role assistant calculators and live watch lists)
