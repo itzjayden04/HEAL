@@ -103,19 +103,20 @@
   }
 }
 
-/* Light: iOS grouped backgrounds. */
+/* Light: soft, warm off-whites instead of pure white, so long shifts are easier on the eyes.
+   No surface is #fff; contrast between ink and surfaces still clears WCAG AA. */
 :root {
   color-scheme: light;
-  --c-canvas: #f2f2f7;
-  --c-surface: #ffffff;
-  --c-elevated: #ffffff;
-  --c-well: #f2f2f7;
-  --c-line: #e5e5ea;
-  --c-line-strong: #d1d1d6;
-  --c-ink: #1c1c1e;
-  --c-ink-2: #3a3a3c;
-  --c-muted: #6c6c70;
-  --c-faint: #aeaeb2;
+  --c-canvas: #eceae4;
+  --c-surface: #f7f6f2;
+  --c-elevated: #faf9f6;
+  --c-well: #ebe9e3;
+  --c-line: #dfddd6;
+  --c-line-strong: #cbc8c0;
+  --c-ink: #232325;
+  --c-ink-2: #3d3c3a;
+  --c-muted: #67655f;
+  --c-faint: #a3a09a;
   --c-primary: #0d9488;
   --c-primary-hover: #0b7f75;
   --c-primary-soft: #e6f6f4;
@@ -147,7 +148,7 @@
   --c-purple: #af52de;
   --c-pink: #ff2d55;
   --c-gray: #8e8e93;
-  --c-seg: #ffffff;
+  --c-seg: #faf9f6;
   --c-shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 0 0 0.5px rgb(0 0 0 / 0.03);
   --c-shadow-float: 0 18px 48px -12px rgb(0 0 0 / 0.22), 0 4px 12px -4px rgb(0 0 0 / 0.08), 0 0 0 0.5px rgb(0 0 0 / 0.06);
 }
