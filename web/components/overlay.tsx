@@ -2,6 +2,7 @@
 // iOS-style overlays: a context menu (grouped rows in a frosted panel) and a sheet (side panel on
 // desktop, bottom sheet on phones). Both close on Escape and on a click outside.
 import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { cx, Icon, IconTile } from "./ui";
 
 export function useClickAway<T extends HTMLElement = HTMLDivElement>(onAway: () => void, active = true) {
@@ -78,8 +79,9 @@ export function Sheet({ open, onClose, title, subtitle, children, width = 520, a
     document.addEventListener("keydown", k);
     return () => document.removeEventListener("keydown", k);
   }, [open, onClose]);
-  if (!open) return null;
-  return (
+  if (!open || typeof document === "undefined") return null;
+  // Into <body>, so a moving page (page transitions use transforms) never clips the sheet or its backdrop.
+  return createPortal(
     <div className="fixed inset-0 z-50">
       <button aria-label="Close" onClick={onClose} className="absolute inset-0 bg-black/30 backdrop-blur-[2px] animate-[fade_0.25s_ease-out]" />
       <section role="dialog" aria-modal style={{ ["--w" as string]: `${width}px` }}
@@ -97,6 +99,7 @@ export function Sheet({ open, onClose, title, subtitle, children, width = 520, a
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 scrollbar-thin">{children}</div>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -337,7 +337,7 @@ export function RunSheet({ target, onClose, onDone }: { target: { agent: string;
   );
 }
 
-function Result({ value, onOpenNote, onApprovals }: {
+export function Result({ value, onOpenNote, onApprovals }: {
   value: Record<string, unknown> | unknown[]; onOpenNote: (id: number, body: string, title: string) => void; onApprovals: () => void;
 }) {
   if (Array.isArray(value)) {

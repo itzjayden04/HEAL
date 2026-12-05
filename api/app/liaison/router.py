@@ -23,7 +23,7 @@ from app.autonomy import AutonomyViolation, run_tool
 from app.liaison.catalog import CAN_OPEN_CASES, INTENTS
 from app.liaison.classifier import ROUTE_WORDS, Classified, Guess, classify, extract, match_drugs
 from app.models import (Agent, Approval, Bed, Encounter, FormularyDrug, LiaisonMessage, LiaisonRequest,
-                        LiaisonThread, Patient, Task)
+                        LiaisonThread, MessageGroup, Patient, Task, User)
 
 ROUTE = 0.75   # at or above: act
 VERIFY = 0.50  # between: act on suggestions, but confirm before any write
@@ -43,8 +43,15 @@ ROLE_FOR = [  # who a free-text task goes to, by the words used
 ]
 
 
-def new_thread(db: Session, role: str, user_name: str) -> LiaisonThread:
-    t = LiaisonThread(id=f"LT-{secrets.token_hex(3).upper()}", role=role, user_name=user_name)
+COMPLAINTS = ["Chest pain", "Shortness of breath", "Abdominal pain", "Fever", "Headache", "Fall or injury", "Weakness", "Vomiting"]
+STUDIES = ["Chest X-ray", "CT head", "CT chest", "CT pulmonary angiogram", "CT abdomen", "Ultrasound abdomen", "X-ray wrist",
+           "X-ray hip", "MRI brain"]
+PRIORITY_WORDS = [(r"\b(critical|emergency|code blue|immediately|stat)\b", "critical"), (r"\b(urgent|asap|now|quickly)\b", "urgent"),
+                  (r"\b(fyi|whenever|no rush|low priority)\b", "low")]
+
+
+def new_thread(db: Session, role: str, user_name: str, user_id: int | None = None) -> LiaisonThread:
+    t = LiaisonThread(id=f"LT-{secrets.token_hex(3).upper()}", role=role, user_name=user_name, user_id=user_id)
     db.add(t)
     db.commit()
     return t
@@ -93,7 +100,8 @@ class Turn:
 
     # ------------------------------------------------------------ helpers
     def leaf(self, g: Guess, status: str, summary: str, seq: int, *, verify: bool = False, patient: Patient | None = None,
-             encounter_id: int | None = None, result: dict | None = None, note: str | None = None) -> dict:
+             encounter_id: int | None = None, result: dict | None = None, note: str | None = None,
+             frame: dict | None = None) -> dict:
         it = INTENTS[g.intent]
         req = LiaisonRequest(
             id=_request_id(self.db), thread_id=self.thread.id, message_id=self.message.id, seq=seq, intent=g.intent,
@@ -110,15 +118,49 @@ class Turn:
             "encounter_id": encounter_id, "approval_id": (result or {}).get("approval_id"),
             "task_id": (result or {}).get("task_id"), "note": note,
         }
+        if frame:
+            out["frame"] = frame
         self.leaves.append(out)
         return out
 
     def ask(self, g: Guess, seq: int, question: str, *, missing: list[str], patient: Patient | None = None,
-            confirm: bool = False) -> None:
+            confirm: bool = False, candidates: list[Patient] | None = None, frame: dict | None = None) -> None:
+        """Ask instead of guessing, with a small form in the chat (a frame) so the answer is a tap, not typing."""
         self.thread.pending = {"intent": g.intent, "text": g.text, "fields": g.fields, "missing": missing,
                                "confidence": g.confidence, "patient_id": patient.id if patient else None,
                                "confirm": confirm, "question": question}
-        self.leaf(g, "needs_input", question, seq, verify=confirm, patient=patient)
+        frame = frame or self.frame(g, missing, patient, candidates, confirm)
+        self.leaf(g, "needs_input", question, seq, verify=confirm, patient=patient, frame=frame)
+
+    def frame(self, g: Guess, missing: list[str], patient: Patient | None, candidates: list[Patient] | None, confirm: bool) -> dict:
+        it = INTENTS[g.intent]
+        if confirm:
+            facts = [[k.replace("_", " ").capitalize(), str(v)] for k, v in g.fields.items()
+                     if k not in ("drug_options", "in_formulary") and v not in (None, "", [])]
+            if patient:
+                facts.insert(0, ["Patient", f"{patient.full_name} ({patient.mrn})"])
+            return {"type": "confirm", "title": it.label, "facts": facts, "submit": "Yes, go ahead", "tier": it.tier}
+        if "patient" in missing:
+            if candidates:
+                return {"type": "choose", "field": "patient_id", "title": "Which patient?",
+                        "options": [{"value": p.id, "label": p.full_name, "hint": p.mrn} for p in candidates[:6]]}
+            return {"type": "patient", "field": "patient_id", "title": "Which patient?"}
+        fields = []
+        for m in missing:
+            if m == "full_name":
+                fields.append({"name": "full_name", "label": "Full name", "type": "text", "required": True})
+            elif m == "age":
+                fields.append({"name": "age", "label": "Age", "type": "number", "unit": "years", "required": True})
+            elif m == "chief_complaint":
+                fields.append({"name": "chief_complaint", "label": "Reason for coming in", "type": "choice_text", "options": COMPLAINTS, "required": True})
+            elif m == "drug":
+                fields.append({"name": "drug", "label": "Medicine", "type": "select", "required": True,
+                               "options": list(g.fields.get("drug_options") or self.drugs)})
+            elif m == "study":
+                fields.append({"name": "study", "label": "Study", "type": "choice_text", "options": STUDIES, "required": True})
+        if g.intent == "new_case" and not g.fields.get("sex"):
+            fields.append({"name": "sex", "label": "Sex", "type": "choice", "options": ["M", "F"], "required": False})
+        return {"type": "fields", "title": it.label, "fields": fields, "submit": "Continue"}
 
     def run(self, agent_name: str, tool: str, **args):
         self.db.commit()  # thread context must not ride along inside a tier-restricted transaction
@@ -147,9 +189,9 @@ class Turn:
             found = _match_patients(self.db, g.text, g.patient_ref)
             if len(found) > 1:
                 names = " or ".join(p.full_name for p in found[:3])
-                self.ask(g, seq, f"Which patient do you mean: {names}?", missing=["patient"])
+                self.ask(g, seq, f"Which patient do you mean: {names}?", missing=["patient"], candidates=found)
                 return
-            patient = found[0] if found else self.focus()
+            patient = found[0] if found else (self.focus() if g.intent != "message" else None)
         if it.needs_patient and patient is None:
             self.ask(g, seq, "Which patient is this for? A name, MRN or bed is enough.", missing=["patient"])
             return
@@ -162,7 +204,8 @@ class Turn:
             self.ask(g, seq, q, missing=missing, patient=patient)
             return
         verify = g.confidence < ROUTE
-        if it.tier == "T1" and verify and not confirmed:
+        self.confirmed = confirmed
+        if it.tier == "T1" and verify and not confirmed and g.intent != "message":
             self.ask(g, seq, f"Just to check: do you want me to {it.label.lower()}? Say yes to go ahead.",
                      missing=[], patient=patient, confirm=True)
             return
@@ -289,11 +332,100 @@ class Turn:
                   encounter_id=enc and enc.id, result=r, note=note)
 
 
-def _resume(turn: Turn, text: str) -> bool:
+def _message_draft(db: Session, text: str, fields: dict) -> dict:
+    """Who a chat message is for and how urgent, read from the words. The person checks it in the frame before it goes."""
+    from app import messages as M
+    from app.hospital import ROLES
+
+    low = f" {text.lower()} "
+    out = {"channel": fields.get("channel"), "target": fields.get("target"), "priority": fields.get("priority")}
+    if not out["channel"]:
+        if re.search(r"\b(everyone|all staff|whole hospital|broadcast|announce)\b", low):
+            out["channel"] = "general"
+        else:
+            for g in db.scalars(select(MessageGroup)):
+                if g.name.lower() in low:
+                    out["channel"], out["target"] = "group", str(g.id)
+                    break
+        if not out["channel"]:
+            for r in sorted(ROLES, key=lambda r: -len(r.label)):
+                if re.search(rf"\b{re.escape(r.label.lower())}s?\b", low) or re.search(rf"\b{re.escape(r.role.replace('_', ' '))}s?\b", low):
+                    user = db.scalar(select(User).where(User.username == r.role))
+                    if " the " + r.label.lower() in low and user is not None:
+                        out["channel"], out["target"] = "personnel", user.username
+                    else:
+                        out["channel"], out["target"] = "department", r.dept
+                    break
+        if not out["channel"]:
+            for d in M.departments():
+                words = {d["label"].lower(), d["label"].lower().rstrip("s")} | ({d["key"].replace("_", " ")} if len(d["key"]) >= 3 else set())
+                if any(re.search(rf"\b{re.escape(w)}\b", low) for w in words):
+                    out["channel"], out["target"] = "department", d["key"]
+                    break
+    out["channel"] = out["channel"] or "department"
+    if out["channel"] == "department" and not out["target"]:
+        out["target"] = None
+    if not out["priority"]:
+        out["priority"] = next((p for pat, p in PRIORITY_WORDS if re.search(pat, low)), "normal")
+    body = re.sub(r"^\s*(please\s+)?(send (a )?message( to)?|message|tell|notify|inform|let|broadcast|announce|page|alert)\s+(to\s+)?", "", text, flags=re.I).strip()
+    # Drop the recipient the message opened with ("the pharmacy, ...", "everyone that ..."); the frame shows it instead.
+    names = {"everyone", "all staff", "the team", "team", "staff", "all"}
+    if out["channel"] == "department" and out["target"]:
+        names |= {M.dept_label(out["target"]).lower(), str(out["target"]).replace("_", " ")}
+    elif out["channel"] == "group" and out["target"]:
+        g = db.get(MessageGroup, int(out["target"])) if str(out["target"]).isdigit() else None
+        names |= {g.name.lower()} if g else set()
+    elif out["channel"] == "personnel" and out["target"]:
+        names |= {r.label.lower() for r in ROLES if r.role == out["target"]} | {str(out["target"]).replace("_", " ")}
+    lead = re.match(r"^(?:the\s+)?([^,:;.]{1,48}?)(?:\s*[,:;.]\s*|\s+(?:that|to say|know that|know)\s+)(.+)$", body, flags=re.I | re.S)
+    if lead and any(n and (n in lead.group(1).lower() or lead.group(1).lower().rstrip("s") in n) for n in names):
+        body = lead.group(2).strip()
+    else:
+        for n in sorted((n for n in names if n), key=len, reverse=True):
+            if (hit := re.match(rf"^(?:the\s+)?{re.escape(n)}s?\s+(?:that\s+)?(.+)$", body, flags=re.I | re.S)):
+                body = hit.group(1).strip()
+                break
+    body = re.sub(r"^(?:(?:urgent|critical|asap|fyi|stat|emergency)\b[\s:,\-]*)+", "", body, flags=re.I).strip()
+    body = re.sub(r"^that\s+", "", body, flags=re.I).strip()
+    out["body"] = fields.get("body") or (body[:1].upper() + body[1:] if body else text)
+    out["subject"] = fields.get("subject") or (out["body"][:70].rstrip(" ,.") + ("…" if len(out["body"]) > 70 else ""))
+    return out
+
+
+def _do_message(self: "Turn", g: Guess, seq: int, p, enc, verify, note):
+    from app import messages as M
+
+    draft = _message_draft(self.db, g.text, g.fields)
+    user = self.db.get(User, self.thread.user_id) if self.thread.user_id else None
+    if not getattr(self, "confirmed", False):
+        g.fields.update(draft)
+        frame = {"type": "message", "title": "Send a message", "submit": "Send", "draft": draft,
+                 "can_broadcast": self.thread.role in M.BROADCASTERS, "patient_id": p.id if p else None}
+        self.ask(g, seq, "Here's the message. Check who it goes to and how urgent it is, then send.", missing=[], patient=p,
+                 confirm=True, frame=frame)
+        return
+    if user is None:
+        raise ValueError("I can only send messages from a signed-in account.")
+    if draft["channel"] == "general" and self.thread.role not in M.BROADCASTERS:
+        raise ValueError("Only the administrator and team leads can post to everyone. Pick a department, person or group.")
+    m = M.post(self.db, channel=draft["channel"], target=draft["target"], subject=draft["subject"], body=draft["body"],
+               priority=draft["priority"], sender=user, sender_role=self.thread.role, patient_id=p.id if p else None)
+    where = M.where_label(self.db, m)
+    self.db.commit()
+    self.leaf(g, "done", f"Sent to {where} ({draft['priority']}): “{draft['subject']}”.", seq, patient=p,
+              encounter_id=enc and enc.id, result={"message_id": m.id, "where": where}, note=note)
+
+
+Turn.do_message = _do_message  # type: ignore[attr-defined]
+
+
+def _resume(turn: Turn, text: str, answer: dict | None = None) -> bool:
     """The thread was waiting on an answer. Returns True if this message was that answer."""
     pend = turn.thread.pending
     if not pend:
         return False
+    if answer:
+        return _resume_answer(turn, pend, answer)
     if CANCEL.match(text):
         turn.thread.pending = None
         turn.db.commit()
@@ -334,6 +466,28 @@ def _resume(turn: Turn, text: str) -> bool:
         g.fields.update({k: v for k, v in got.items() if k not in g.fields or k in missing})
     turn.thread.pending = None
     turn.handle(g, 1, patient_id=patient_id)
+    return True
+
+
+def _resume_answer(turn: Turn, pend: dict, answer: dict) -> bool:
+    """An answer from a frame in the chat: a tap or a small form, so nothing has to be parsed from words."""
+    if answer.get("cancel"):
+        turn.thread.pending = None
+        turn.db.commit()
+        turn.leaves.append({"status": "cancelled", "summary": "OK, I've dropped that.", "seq": 1, "intent": pend["intent"],
+                            "label": INTENTS[pend["intent"]].label, "tier": INTENTS[pend["intent"]].tier})
+        return True
+    g = Guess(pend["intent"], pend["text"], pend["confidence"], dict(pend["fields"]))
+    patient_id = answer.get("patient_id") or pend.get("patient_id")
+    got = {k: v for k, v in (answer.get("fields") or {}).items() if v not in (None, "", [])}
+    if "age" in got:
+        try:
+            got["age"] = int(float(got["age"]))
+        except (TypeError, ValueError):
+            got.pop("age")
+    g.fields.update(got)
+    turn.thread.pending = None
+    turn.handle(g, 1, confirmed=bool(answer.get("confirm")) and bool(pend.get("confirm")), patient_id=int(patient_id) if patient_id else None)
     return True
 
 
@@ -455,12 +609,40 @@ def _answer_from_docs(text: str, docs: list[dict]) -> tuple[str, str, str]:
     return _stub_answer(docs), "", "offline"
 
 
-def chat(db: Session, thread: LiaisonThread, text: str, attachments: list[dict] | None = None) -> LiaisonMessage:
+def _features_for(role: str, text: str) -> list[dict]:
+    """Forms on this person's own agent that fit what they asked for, best first."""
+    from app.assistants import assistant_manifest
+
+    stop = {"the", "and", "for", "with", "this", "that", "please", "can", "you", "want", "need", "patient", "make", "write", "do", "get", "a", "an", "my"}
+    words = [w for w in re.findall(r"[a-z]{3,}", text.lower()) if w not in stop]
+    if not words:
+        return []
+    scored = []
+    for f in assistant_manifest(role)["features"]:
+        if f.get("unavailable"):
+            continue
+        title, blurb = f["title"].lower(), f["blurb"].lower()
+        score = sum(2 for w in words if w in title) + sum(1 for w in words if w in blurb)
+        if score >= 2:
+            scored.append((score, f))
+    scored.sort(key=lambda x: -x[0])
+    return [{"label": f["title"], "hint": f["blurb"], "tool": f["tool"], "view": f["view"]} for _, f in scored[:3]]
+
+
+GENERAL_SYSTEM = """You are Liaison, the assistant inside HEAL, a hospital's operating system. Answer the staff member's question briefly (at most about 100 words, plain sentences). You can explain hospital processes, terms and how to use HEAL. Never decide a diagnosis, dose or treatment for a real patient; say which clinician or HEAL form should do that. If you don't know, say so."""
+
+
+def chat(db: Session, thread: LiaisonThread, text: str, attachments: list[dict] | None = None,
+         answer: dict | None = None) -> LiaisonMessage:
     text = text.strip()[:2000]
     docs = [{"name": a["name"], "kind": a["kind"], "text": (a.get("text") or "")[:20_000]} for a in (attachments or [])]
     user_msg = LiaisonMessage(thread_id=thread.id, author="user", text=text,
                               data={"attachments": docs} if docs else {})
     db.add(user_msg)
+    # Any question Liaison was still waiting on is settled by this message: answered, or dropped on "cancel".
+    dropped = bool(answer and answer.get("cancel")) or (not answer and bool(CANCEL.match(text)))
+    for r in db.scalars(select(LiaisonRequest).where(LiaisonRequest.thread_id == thread.id, LiaisonRequest.status == "needs_input")):
+        r.status = "cancelled" if dropped else "answered"
     db.commit()
     turn = Turn(db, thread, user_msg)
 
@@ -474,9 +656,30 @@ def chat(db: Session, thread: LiaisonThread, text: str, attachments: list[dict] 
         return _reply(turn, cls, answer=answer, docs=docs, classifier=f"{used} · read {len(docs)} file{'s' if len(docs) != 1 else ''}")
 
     cls: Classified | None = None
-    if not _resume(turn, text):
+    if not _resume(turn, text, answer):
         cls, question = _route(turn, text)
         if question:
+            # Not something Liaison routes itself: point to the forms on this person's agent that fit, or answer it.
+            offers = _features_for(thread.role, text)
+            if offers:
+                reply = LiaisonMessage(thread_id=thread.id, author="liaison",
+                                       text="That's a step-by-step form on your agent. Open it here:",
+                                       data={"classifier": cls.classifier, "status": "offered", "leaves": [],
+                                             "frame": {"type": "actions", "title": "Forms that fit", "options": offers}})
+                db.add(reply)
+                db.commit()
+                return reply
+            from app.llm import get_llm
+
+            llm = get_llm()
+            if getattr(llm, "name", "stub") != "stub" and not _recent_docs(db, thread):
+                said = llm.complete(GENERAL_SYSTEM, text, max_tokens=260).strip()
+                if said:
+                    reply = LiaisonMessage(thread_id=thread.id, author="liaison", text=said,
+                                           data={"classifier": "deepseek · general", "status": "answered", "leaves": [], "answer": said})
+                    db.add(reply)
+                    db.commit()
+                    return reply
             earlier = _recent_docs(db, thread)
             if earlier:  # a follow-up about a file sent a moment ago
                 answer, request, used = _answer_from_docs(text, earlier)

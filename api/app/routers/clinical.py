@@ -134,6 +134,14 @@ def update_task(task_id: int, body: TaskPatch, db: Session = Depends(get_db)):
     return t
 
 
+@router.get("/doctor/presentations")
+def doctor_presentations():
+    """The presentations, findings and diagnoses behind the doctors' diagnosis comparison (app/doctor.py)."""
+    from app.doctor import FREQUENCIES, VITAL, presentations
+
+    return {"presentations": presentations(), "vital_findings": list(VITAL), "frequencies": FREQUENCIES}
+
+
 @router.get("/formulary", response_model=list[DrugOut])
 def list_formulary(db: Session = Depends(get_db)):
     return db.scalars(select(FormularyDrug).order_by(FormularyDrug.name)).all()

@@ -84,7 +84,17 @@ def _segments(text: str) -> list[str]:
     return [p.strip(" ,.") for p in parts if p.strip(" ,.")]
 
 
+# A message that starts like this is a message to staff, whatever it mentions (a drug, a bed, a scan).
+MESSAGE_LEAD = re.compile(r"^\s*(?:please\s+)?(?:send (?:a )?message|message (?:the|to|all|everyone)|tell (?:the|everyone|all)|"
+                          r"notify|inform|let (?:the|everyone|all)|broadcast|announce|page the|alert the team)\b", re.I)
+
+
 def keyword_classify(text: str, drugs: list[str]) -> Classified:
+    if MESSAGE_LEAD.match(text) and not _scores(text, drugs).get("out_of_scope"):
+        g = Guess("message", text.strip(), 0.9, reason="starts like a message to staff")
+        g.fields = extract("message", g.text, drugs)
+        g.patient_ref = find_patient_ref(g.text)
+        return Classified([g], "keyword", None)
     guesses: list[Guess] = []
     for seg in _segments(text):
         g = _guess(seg, drugs)
@@ -261,6 +271,9 @@ def llm_classify(text: str, drugs: list[str], context: str) -> Classified | None
 
 def classify(text: str, drugs: list[str], context: str = "") -> Classified:
     quick = keyword_classify(text, drugs)
+    if quick.guesses and quick.guesses[0].intent == "message":
+        quick.classifier = "keyword fast path"
+        return quick  # the person checks who it goes to in the chat before it is sent
     complete = all(all(f in g.fields for f in INTENTS[g.intent].required) for g in quick.guesses)
     if quick.guesses and complete and all(g.confidence >= FAST_PATH for g in quick.guesses):
         quick.classifier = "keyword fast path"

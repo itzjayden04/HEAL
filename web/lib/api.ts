@@ -21,6 +21,10 @@ function toastFor(method: string, path: string, body: unknown, data: unknown): s
     [/^\/api\/tasks\/\d+$/, () => (b.status === "done" ? "Job done" : b.status === "in_progress" ? "Job started" : "Job updated")],
     [/^\/api\/users$/, "Staff account created"],
     [/^\/api\/users\/\d+$/, () => (b.password ? "Password set. They are signed out everywhere." : "Changes saved")],
+    [/^\/api\/messages$/, "Message sent"],
+    [/^\/api\/messages\/\d+\/reply$/, "Reply sent"],
+    [/^\/api\/message-groups$/, "Group created"],
+    [/^\/api\/messages\/read-all/, "All marked as read"],
     [/^\/api\/agents\/[^/]+$/, () => (b.enabled ? "Agent resumed" : "Agent paused")],
     [/\/tools\//, () => {
       const r = ((data ?? {}) as { result?: Record<string, unknown> }).result ?? {};

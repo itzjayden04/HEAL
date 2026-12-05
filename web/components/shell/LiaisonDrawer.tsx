@@ -8,8 +8,9 @@ import { DEPARTMENT_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { clamp, type Slot, startDrag } from "@/lib/layout";
 import { useApi } from "@/lib/useApi";
-import type { AuditEntry, ChatMessage, ChatThread, Leaf } from "@/lib/types";
-import { cx, Dot, Icon, Segmented, TierBadge } from "../ui";
+import type { AuditEntry, ChatMessage, ChatThread, Leaf, LiaisonActivityItem } from "@/lib/types";
+import { cx, Dot, Icon, SearchInput, Segmented, TierBadge } from "../ui";
+import { Frame, type FrameAnswer } from "./frames";
 
 const STATUS: Record<string, { icon: string; color: string; label: string }> = {
   done: { icon: "check_circle", color: "var(--c-green)", label: "Done" },
@@ -29,8 +30,6 @@ const EXAMPLES: Record<string, string[]> = {
   pharmacist: ["Paracetamol IV for Priya Subramaniam", "How is Tan Wei Ming?"],
   ward_nurse: ["Discharge Lim Mei Ling", "Free beds in ICU?"],
 };
-
-function threadKey(userId: number, role: string) { return `heal.liaison.${userId}.${role}`; }
 
 // ---------------------------------------------------------------- files and voice
 // Files are read to text on the server (PDF text layer, OCR for images and scans); only that text goes to Liaison.
@@ -118,26 +117,26 @@ function FileChip({ a, onRemove }: { a: Att; onRemove?: () => void }) {
   );
 }
 
+/** This person's own conversation, kept on the server: the same chat on any computer they sign in from. */
 function useLiaisonThread() {
   const { user, role } = useHeal();
   const [thread, setThread] = useState<ChatThread | null>(null);
   const [error, setError] = useState<string | null>(null);
   const start = useCallback(async () => {
-    const t = await post<ChatThread>("/api/liaison/threads", { role });
-    try { localStorage.setItem(threadKey(user.id, role), t.id); } catch {}
-    setThread(t);
-  }, [user.id, role]);
+    setThread(await post<ChatThread>("/api/liaison/threads", { role }));
+  }, [role]);
   useEffect(() => {
-    let id: string | null = null;
-    try { id = localStorage.getItem(threadKey(user.id, role)); } catch {}
-    (id ? api<ChatThread>(`/api/liaison/threads/${id}`).catch(() => null) : Promise.resolve(null))
-      .then((t) => (t ? setThread(t) : start()))
-      .catch((e) => setError(e.message));
-  }, [user.id, role, start]);
+    setThread(null);
+    api<ChatThread>("/api/liaison/threads/mine").then(setThread).catch((e) => setError(e.message));
+  }, [user.id, role]);
   return { thread, setThread, error, setError, start };
 }
 
-function LeafCard({ l }: { l: Leaf }) {
+type Answer = (a: FrameAnswer) => void;
+/** Frames take answers only in the newest Liaison reply, and only while that reply is still waiting on one. */
+type FrameCtx = { live: boolean; busy: boolean; onAnswer: Answer };
+
+function LeafCard({ l, ctx }: { l: Leaf; ctx: FrameCtx }) {
   const { go } = useHeal();
   const s = STATUS[l.status] ?? STATUS.done;
   const open = l.approval_id ? () => go("approvals", l.approval_id!) : l.patient_id ? () => go("patient", l.patient_id!) : undefined;
@@ -160,11 +159,12 @@ function LeafCard({ l }: { l: Leaf }) {
         )}
       </div>
       {l.note && <p className="mt-1 text-[11px] text-faint">{l.note}</p>}
+      {l.frame && <Frame frame={l.frame} active={ctx.live && l.status === "needs_input"} busy={ctx.busy} onAnswer={ctx.onAnswer} />}
     </li>
   );
 }
 
-function Bubble({ m }: { m: Msg }) {
+function Bubble({ m, ctx }: { m: Msg; ctx: FrameCtx }) {
   if (m.author === "user") {
     const files = m.data.attachments ?? [];
     return (
@@ -192,7 +192,7 @@ function Bubble({ m }: { m: Msg }) {
             <p className="mb-1 flex items-center gap-1 truncate text-[11px] font-medium text-muted"><Icon name="plagiarism" size={14} /> Read {m.data.read.join(", ")}</p>
           )}
           <p className="whitespace-pre-line text-[13px] leading-[19px]">{m.data.answer}</p>
-          {leaves.length > 0 && <ul className="mt-2 space-y-1.5">{leaves.map((l, i) => <LeafCard key={l.ref ?? i} l={l} />)}</ul>}
+          {leaves.length > 0 && <ul className="mt-2 space-y-1.5">{leaves.map((l, i) => <LeafCard key={l.ref ?? i} l={l} ctx={ctx} />)}</ul>}
           <p className="mt-1 text-[10.5px] text-faint">{ago(m.created_at)} · from the file text, please check against the original</p>
         </div>
       </div>
@@ -204,7 +204,8 @@ function Bubble({ m }: { m: Msg }) {
       <div className="min-w-0 flex-1 rounded-[18px] rounded-tl-md bg-surface px-3 py-2 shadow-card">
         {leaves.length <= 1 && <p className={cx("text-[13px] leading-[19px]", leaves.length === 1 && "sr-only")}>{m.text}</p>}
         {leaves.length > 1 && <p className="text-[12px] font-semibold text-muted">Split into {leaves.length} requests</p>}
-        {leaves.length > 0 && <ul className={cx("space-y-1.5", leaves.length > 1 && "mt-1.5")}>{leaves.map((l, i) => <LeafCard key={l.ref ?? i} l={l} />)}</ul>}
+        {leaves.length > 0 && <ul className={cx("space-y-1.5", leaves.length > 1 && "mt-1.5")}>{leaves.map((l, i) => <LeafCard key={l.ref ?? i} l={l} ctx={ctx} />)}</ul>}
+        {m.data.frame && <Frame frame={m.data.frame} active={ctx.live} busy={ctx.busy} onAnswer={ctx.onAnswer} />}
         <p className="mt-1 text-[10.5px] text-faint">{ago(m.created_at)}{m.data.classifier ? ` · ${m.data.classifier}` : ""}</p>
       </div>
     </div>
@@ -219,9 +220,10 @@ export function Chat() {
   const [files, setFiles] = useState<Att[]>([]);
   const [dragging, setDragging] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
-  const end = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const voice = useDictation(setText);
-  useEffect(() => { end.current?.scrollIntoView({ behavior: "smooth" }); }, [thread?.messages.length, busy]);
+  // Scroll only the chat, never the page around it (scrollIntoView would move every scrolling ancestor).
+  useEffect(() => { const el = scroller.current; if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }); }, [thread?.messages.length, busy]);
 
   const reading = files.some((f) => f.status === "reading");
   const ready = files.filter((f) => f.status === "ready");
@@ -245,16 +247,17 @@ export function Chat() {
     }
   }
 
-  async function send(msg = text) {
-    if (!thread || busy || reading || (!msg.trim() && ready.length === 0)) return;
+  async function send(msg = text, answer?: FrameAnswer["answer"]) {
+    if (!thread || busy || reading || (!msg.trim() && ready.length === 0 && !answer)) return;
     voice.stop();
-    const attachments = ready.map((f) => ({ name: f.name, kind: f.kind, text: f.text ?? "" }));
+    const attachments = answer ? [] : ready.map((f) => ({ name: f.name, kind: f.kind, text: f.text ?? "" }));
     const optimistic: Msg = { id: -Date.now(), author: "user", text: msg.trim(), created_at: new Date().toISOString(),
       data: { attachments: attachments.map(({ name, kind }) => ({ name, kind })) } };
     setThread({ ...thread, messages: [...thread.messages, optimistic] });
-    setText(""); setFiles([]); setBusy(true); setError(null);
+    if (!answer) { setText(""); setFiles([]); }
+    setBusy(true); setError(null);
     try {
-      const r = await post<{ reply: ChatMessage; pending: ChatThread["pending"] }>(`/api/liaison/threads/${thread.id}/messages`, { text: msg.trim(), attachments });
+      const r = await post<{ reply: ChatMessage; pending: ChatThread["pending"] }>(`/api/liaison/threads/${thread.id}/messages`, { text: msg.trim(), attachments, answer });
       setThread((t) => t && { ...t, pending: r.pending, messages: [...t.messages, r.reply] });
       reload();
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
@@ -273,7 +276,7 @@ export function Chat() {
           <p className="flex items-center gap-2 text-[13px] font-semibold text-primary"><Icon name="upload_file" size={20} /> Drop a PDF or image</p>
         </div>
       )}
-      <div className="flex-1 space-y-3 overflow-y-auto px-3 py-4 scrollbar-thin">
+      <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto px-3 py-4 scrollbar-thin">
         {empty && (
           <div className="px-2 pt-4 text-center">
             <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary-soft text-primary"><Icon name="forum" size={26} fill /></span>
@@ -286,7 +289,11 @@ export function Chat() {
             </div>
           </div>
         )}
-        {thread?.messages.map((m) => <Bubble key={m.id} m={m as Msg} />)}
+        {thread?.messages.map((m, i) => {
+          const last = i === thread.messages.length - 1;
+          const live = last && m.author === "liaison" && !!thread.pending;
+          return <Bubble key={m.id} m={m as Msg} ctx={{ live, busy, onAnswer: (a) => send(a.text, a.answer) }} />;
+        })}
         {busy && (
           <div className="flex items-center gap-2 pl-9 text-[12px] text-muted">
             <span className="flex gap-1">{[0, 1, 2].map((i) => <span key={i} className="h-1.5 w-1.5 animate-shimmer rounded-full bg-muted" style={{ animationDelay: `${i * 0.2}s` }} />)}</span>
@@ -294,10 +301,9 @@ export function Chat() {
           </div>
         )}
         {error && <p className="rounded-xl bg-critical-bg px-3 py-2 text-[12px] text-critical">{error}</p>}
-        <div ref={end} />
       </div>
       <div className="border-t border-line/70 p-3">
-        {thread?.pending && <p className="mb-2 flex items-center gap-1.5 px-1 text-[11.5px] font-medium text-sys-purple"><Icon name="help" size={14} fill /> Waiting for your answer, or say “cancel”.</p>}
+        {thread?.pending && <p className="mb-2 flex items-center gap-1.5 px-1 text-[11.5px] font-medium text-sys-purple"><Icon name="help" size={14} fill /> Answer above, or type it. Say “cancel” to drop it.</p>}
         {files.length > 0 && (
           <ul className="mb-2 flex flex-wrap gap-1.5">
             {files.map((a) => <FileChip key={a.key} a={a} onRemove={() => setFiles((fs) => fs.filter((x) => x.key !== a.key))} />)}
@@ -396,6 +402,87 @@ export function Activity() {
   );
 }
 
+const LIVE: Record<string, { label: string; color: string; icon: string }> = {
+  pending: { label: "Waiting for sign-off", color: "var(--c-orange)", icon: "front_hand" },
+  approved: { label: "Signed", color: "var(--c-green)", icon: "verified" },
+  verified: { label: "Verified", color: "var(--c-green)", icon: "verified" },
+  rejected: { label: "Declined", color: "var(--c-red)", icon: "block" },
+  open: { label: "To do", color: "var(--c-blue)", icon: "radio_button_unchecked" },
+  todo: { label: "To do", color: "var(--c-blue)", icon: "radio_button_unchecked" },
+  in_progress: { label: "In progress", color: "var(--c-blue)", icon: "pending" },
+  blocked: { label: "Waiting on other work", color: "var(--c-gray)", icon: "link" },
+  draft: { label: "Draft, needs signing", color: "var(--c-orange)", icon: "edit_note" },
+  signed: { label: "Signed", color: "var(--c-green)", icon: "verified" },
+  sent: { label: "Sent", color: "var(--c-green)", icon: "send" },
+};
+const liveStatus = (s: string) => LIVE[s] ?? STATUS[s] ?? { label: titleCase(s.replace(/_/g, " ")), color: "var(--c-gray)", icon: "circle" };
+
+/** What you asked Liaison to do, newest first. Each status is read from what the request made (the approval, task,
+ *  note or message), so it moves when someone signs, finishes or replies elsewhere in HEAL. */
+export function MyActivity() {
+  const { approvals, tasks, go } = useHeal();
+  const [tick, setTick] = useState(0);
+  useEffect(() => { const i = setInterval(() => setTick((x) => x + 1), 20_000); return () => clearInterval(i); }, []);
+  const { data, error } = useApi<{ items: LiaisonActivityItem[] }>(`/api/liaison/activity?t=${approvals.length}-${tasks.filter((t) => t.status === "done").length}-${tick}`);
+  const [q, setQ] = useState("");
+  const [filter, setFilter] = useState<"all" | "open" | "done">("all");
+  const [open, setOpen] = useState<string | null>(null);
+  const items = data?.items ?? [];
+  const isOpen = (i: LiaisonActivityItem) => ["pending", "needs_input", "waiting", "open", "todo", "in_progress", "blocked", "draft", "suggested"].includes(i.status);
+  const shown = items.filter((i) => (filter === "all" || (filter === "open") === isOpen(i))
+    && `${i.label} ${i.text} ${i.summary} ${i.patient ?? ""}`.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="space-y-2 border-b border-line/70 p-3">
+        <SearchInput value={q} onChange={setQ} placeholder="Search your requests" />
+        <Segmented value={filter} onChange={setFilter} options={[{ id: "all", label: `All ${items.length}` },
+          { id: "open", label: `Open ${items.filter(isOpen).length}` }, { id: "done", label: "Finished" }]} />
+      </div>
+      <ul className="flex-1 overflow-y-auto p-2 scrollbar-thin">
+        {error && <li className="p-3 text-[12px] text-critical">{error}</li>}
+        {!data && !error && <li className="p-3 text-[12px] text-muted">Loading…</li>}
+        {data && shown.length === 0 && (
+          <li className="px-3 py-8 text-center text-[12.5px] text-muted">{items.length ? "Nothing matches." : "Things you ask Liaison to do show up here, with where they stand now."}</li>
+        )}
+        {shown.map((i) => {
+          const s = liveStatus(i.status);
+          const expanded = open === i.id;
+          return (
+            <li key={i.id} className={cx("rounded-xl", expanded && "bg-surface shadow-card")}>
+              <button onClick={() => setOpen(expanded ? null : i.id)} aria-expanded={expanded}
+                className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-surface">
+                <span style={{ color: s.color }}><Icon name={s.icon} size={17} fill /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[12.5px] font-semibold">{i.label}{i.patient ? ` · ${i.patient}` : ""}</span>
+                  <span className="block truncate text-[11px] text-muted">{s.label} · {ago(i.created_at)}</span>
+                </span>
+                <Icon name={expanded ? "expand_less" : "expand_more"} size={16} className="text-faint" />
+              </button>
+              {expanded && (
+                <div className="space-y-2 px-3 pb-3 text-[12px] animate-rise">
+                  <p className="rounded-lg bg-well px-2.5 py-1.5 text-ink-2">“{i.text}”</p>
+                  <p className="leading-[18px]">{i.summary}</p>
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[11.5px]">
+                    <dt className="text-muted">Now</dt><dd className="font-medium" style={{ color: s.color }}>{s.label}{i.by ? ` · ${i.by}` : ""}</dd>
+                    {i.mrn && <><dt className="text-muted">Patient</dt><dd>{i.patient} <span className="font-mono text-faint">{i.mrn}</span></dd></>}
+                    <dt className="text-muted">Asked as</dt><dd>{titleCase(i.role.replace(/_/g, " "))}</dd>
+                    <dt className="text-muted">Reference</dt><dd className="flex items-center gap-1.5 font-mono text-faint">{i.id} <TierBadge tier={i.tier} short /></dd>
+                  </dl>
+                  {i.link && (
+                    <button onClick={() => go(i.link!.view, i.link!.param || undefined)} className="flex items-center gap-0.5 font-semibold text-primary hover:underline">
+                      {i.link.label} <Icon name="chevron_right" size={14} />
+                    </button>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 export function LiaisonDrawer({ side = "right" }: { side?: Slot }) {
   const { layout, setLayout, togglePanel } = useHeal();
   const [tab, setTab] = useState<"chat" | "activity">("chat");
@@ -429,7 +516,7 @@ export function LiaisonDrawer({ side = "right" }: { side?: Slot }) {
           </button>
         </div>
       </div>
-      <div key={tab} className="flex min-h-0 flex-1 flex-col animate-rise">{tab === "chat" ? <Chat /> : <Activity />}</div>
+      <div key={tab} className="flex min-h-0 flex-1 flex-col animate-rise">{tab === "chat" ? <Chat /> : <MyActivity />}</div>
     </aside>
   );
 }

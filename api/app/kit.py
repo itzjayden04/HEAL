@@ -65,10 +65,31 @@ def _template(headings: tuple[str, ...], details: str) -> str:
     return "\n\n".join(out)
 
 
-def _write(ctx, k: Kit, details: str, encounter_id: int | None, need_patient: bool) -> dict:
+def _from_answers(k: Kit, answers: dict | None) -> tuple[str, str] | None:
+    """A step-by-step form was filled in: the document is the answers, word for word (app/forms.py)."""
+    if not answers:
+        return None
+    from app import forms
+
+    gaps = forms.missing(k, answers)
+    if gaps:
+        raise ValueError(f"Still to fill in: {', '.join(gaps)}.")
+    return forms.compose(k, answers)
+
+
+def _write(ctx, k: Kit, details: str, encounter_id: int | None, need_patient: bool, answers: dict | None = None) -> dict:
     if need_patient and encounter_id is None:
         raise ValueError("Pick the patient's visit first.")
     facts, enc, p = _facts(ctx, encounter_id)
+    filled = _from_answers(k, answers)
+    if filled:
+        body, short = filled
+        title = f"{k.display}: {p.full_name}" if p else f"{k.display}: {short[:60] or datetime.now().strftime('%d %b %H:%M')}"
+        n = ClinicalNote(encounter_id=enc.id if enc else None, department=k.dept, kind=k.name.split(".", 1)[1], title=title,
+                         body=body, drafted_by_agent=ctx.agent.name, requested_by=ctx.agent_for, status="draft")
+        ctx.db.add(n)
+        ctx.db.flush()
+        return {"note_id": n.id, "title": title, "body": body, "status": "draft, waiting for your signature"}
     dept = DEPARTMENTS[k.dept][0]
     system = (f"You are the {dept} assistant in a hospital, drafting a {k.display.lower()} for a clinician to check and sign. "
               f"Use exactly these headings, each on its own line followed by a colon: {', '.join(k.headings)}. "
@@ -84,13 +105,22 @@ def _write(ctx, k: Kit, details: str, encounter_id: int | None, need_patient: bo
 
 def _make(k: Kit):
     if k.kind == "note":
-        def run(ctx, encounter_id: int, details: str = "") -> dict:
-            return _write(ctx, k, details, encounter_id, True)
+        def run(ctx, encounter_id: int, details: str = "", answers: dict | None = None) -> dict:
+            return _write(ctx, k, details, encounter_id, True, answers)
     elif k.kind == "doc":
-        def run(ctx, details: str, encounter_id: int | None = None) -> dict:
-            return _write(ctx, k, details, encounter_id, False)
+        def run(ctx, details: str = "", encounter_id: int | None = None, answers: dict | None = None) -> dict:
+            if not details.strip() and not answers:
+                raise ValueError("Fill in the form first.")
+            return _write(ctx, k, details, encounter_id, False, answers)
     elif k.kind == "request":
-        def run(ctx, details: str, encounter_id: int | None = None, priority: str = "routine") -> dict:
+        def run(ctx, details: str = "", encounter_id: int | None = None, priority: str = "routine", answers: dict | None = None) -> dict:
+            filled = _from_answers(k, answers)
+            if filled:
+                body, short = filled
+                details = short or details
+                full = body
+            else:
+                full = details.strip()
             if not details.strip():
                 raise ValueError("Say what is needed.")
             if priority not in ("routine", "urgent", "stat"):
@@ -102,15 +132,25 @@ def _make(k: Kit):
                 title = f"{title} ({p.full_name})"[:200]
             t = Task(title=title, department=dept, encounter_id=enc.id if enc else None, assigned_role=role,
                      assigned_agent=ctx.agent.name, status="pending", tier=Tier.T1.value,
-                     payload={"details": details.strip(), "priority": priority, "requested_by": ctx.agent_for,
-                              "from_tool": k.name})
+                     payload={"details": full, "priority": priority, "requested_by": ctx.agent_for,
+                              "from_tool": k.name, **({"answers": answers} if answers else {})})
             ctx.db.add(t)
             ctx.db.flush()
             to = ROLE_BY_NAME[role].label if role in ROLE_BY_NAME else DEPARTMENTS[dept][0]
             return {"task_id": t.id, "sent_to": to, "priority": priority}
     elif k.kind == "suggest":
-        def run(ctx, encounter_id: int, details: str) -> dict:
+        def run(ctx, encounter_id: int, details: str = "", answers: dict | None = None) -> dict:
             facts, enc, p = _facts(ctx, encounter_id)
+            filled = _from_answers(k, answers)
+            if filled:
+                text, short = filled
+                a = ctx.propose(action=k.action or k.name.replace(".", "_"),
+                                payload={"title": f"{k.display.removeprefix('Suggest ').removeprefix('Draft ').capitalize()}: {short[:80]}",
+                                         "text": text, "details": short, "kit": k.name, "answers": answers},
+                                rationale=short[:300], patient_id=p.id, encounter_id=enc.id)
+                return {"approval_id": a.id, "waiting_for": a.required_role.replace("_", " ")}
+            if not details.strip():
+                raise ValueError("Fill in the form first.")
             system = (f"You are a {DEPARTMENTS[k.dept][0]} assistant drafting a {k.display.lower()} for a doctor to approve "
                       f"or reject. Use these headings: {', '.join(k.headings)}. Base it on the clinician's own words. {GUARD}")
             text = _draft(system, f"{facts}\nClinician's request: {details}", _template(k.headings, details), 600)
@@ -350,4 +390,4 @@ def acuity(ctx) -> list[dict]:
     return sorted(out, key=lambda r: -r["warning_score"])
 
 
-from app import calc, imaging_ai, watch  # noqa: E402,F401  (role assistant calculators and live watch lists)
+from app import calc, doctor, imaging_ai, watch  # noqa: E402,F401  (role assistant calculators, doctors' second opinions, live watch lists)

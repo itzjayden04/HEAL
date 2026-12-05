@@ -210,6 +210,7 @@ class LiaisonThread(TimestampMixin, Base):
     id: Mapped[str] = mapped_column(String(16), primary_key=True)  # LT-XXXXXX
     role: Mapped[str] = mapped_column(String(32))
     user_name: Mapped[str] = mapped_column(String(120))
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)  # whose chat this is
     focus_encounter_id: Mapped[int | None] = mapped_column(ForeignKey("encounters.id"))
     pending: Mapped[dict | None] = mapped_column(JSONB)  # {intent, fields, missing, question}
 
@@ -297,3 +298,48 @@ class ClinicalNote(TimestampMixin, Base):
     status: Mapped[str] = mapped_column(String(16), default="draft")  # draft / signed
     signed_by: Mapped[str | None] = mapped_column(String(120))
     signed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Message(TimestampMixin, Base):
+    """Staff messaging, like email but only inside the hospital. A message sits in one channel:
+    general (a broadcast to everyone), department (everyone working in that department), personnel (one
+    person) or group (the members of a message group). Replies point at the first message of the thread."""
+
+    __tablename__ = "messages"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    channel: Mapped[str] = mapped_column(String(16), index=True)  # general / department / personnel / group
+    target: Mapped[str | None] = mapped_column(String(64), index=True)  # department key, username or group id
+    parent_id: Mapped[int | None] = mapped_column(ForeignKey("messages.id"), index=True)
+    sender_username: Mapped[str | None] = mapped_column(String(64), index=True)  # None for HEAL itself
+    sender_name: Mapped[str] = mapped_column(String(120))
+    sender_role: Mapped[str | None] = mapped_column(String(32))
+    subject: Mapped[str] = mapped_column(String(200))
+    body: Mapped[str] = mapped_column(Text, default="")
+    priority: Mapped[str] = mapped_column(String(10), default="normal")  # critical / urgent / normal / low
+    patient_id: Mapped[int | None] = mapped_column(ForeignKey("patients.id"))
+    # The newest reply in the thread (or the message itself). A reply makes the thread unread again.
+    last_activity_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+
+class MessageGroup(TimestampMixin, Base):
+    __tablename__ = "message_groups"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(80))
+    description: Mapped[str | None] = mapped_column(String(200))
+    icon: Mapped[str] = mapped_column(String(32), default="groups")
+    members: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)  # usernames
+    created_by: Mapped[str | None] = mapped_column(String(64))
+
+
+class MessageState(Base):
+    """One person's view of one thread: read, starred, archived."""
+
+    __tablename__ = "message_states"
+
+    message_id: Mapped[int] = mapped_column(ForeignKey("messages.id"), primary_key=True)
+    username: Mapped[str] = mapped_column(String(64), primary_key=True)
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    starred: Mapped[bool] = mapped_column(default=False)
+    archived: Mapped[bool] = mapped_column(default=False)

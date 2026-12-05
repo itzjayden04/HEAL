@@ -75,6 +75,12 @@ WATCH_ROWS = [
     ("infection.outbreak_check", "Cluster check", "infection_control", "Two or more patients on one ward with the same infection signal.", "T0", None),
     ("radiology.ai_preread", "AI pre-read for sign-off", "radiology", "File a chest or wrist X-ray model read for the radiologist to accept or reject.", "T2", "radiologist"),
     ("nursing.handover_status", "Handover oversight", "nursing", "Handover notes written in the last 12 hours on each ward.", "T0", None),
+    ("doctor.diagnosis_compare", "Diagnosis: compare my thinking", "medicine", "Tick the findings, give your diagnosis, and see HEAL's ranked differential from the same findings side by side. Changes nothing unless you file it as a draft note.", "T1", None),
+    ("doctor.prescription_compare", "Prescription: compare my plan", "pharmacy", "Write your prescription line by line; HEAL checks each line against the formulary dose for this patient, the daily maximum, allergies, duplicates and interactions. Sending makes orders for your signature, then pharmacy verifies.", "T2", "ed_physician"),
+]
+DOCTOR_FEATURES = [
+    ("Diagnosis: compare my thinking", "Pick the presentation, tick what you found, write your diagnosis. HEAL ranks a differential from the same findings, flags can't-miss diagnoses and the tests that separate them.", "doctor.diagnosis_compare"),
+    ("Prescription: compare my plan", "Write your prescription. HEAL checks each line against this patient's formulary dose, kidney function, allergies, maximums and interactions. You sign; pharmacy verifies.", "doctor.prescription_compare"),
 ]
 
 # ---------------------------------------------------------------- the catalogue
@@ -618,6 +624,8 @@ def _build() -> None:
             BESPOKE.append(row)
     for role, (_, features) in CATALOGUE.items():
         r = ROLE_BY_NAME[role]
+        if r.group == "Doctors" and not any(f.tool == "doctor.diagnosis_compare" for f in features):
+            features[:0] = [F(t, b, tool) for t, b, tool in DOCTOR_FEATURES]  # every doctor, first in the list
         for f in features:
             if isinstance(f.target, _Spec):
                 dept = f.target.name.split(".")[0]
@@ -633,7 +641,7 @@ def _build() -> None:
 _build()
 
 
-SECTION_OVERRIDE = {"ed.start_pathway": "handoff", "reception.queue": "handoff", "beds.transfer_request": "handoff"}
+SECTION_OVERRIDE = {"doctor.diagnosis_compare": "decide", "ed.start_pathway": "handoff", "reception.queue": "handoff", "beds.transfer_request": "handoff"}
 
 
 def _section(tool: str | None, view: str | None) -> str:
@@ -663,6 +671,15 @@ def assistant_manifest(role: str) -> dict:
         if f.image:
             item["image_ai"] = f.ai.split(",") if f.ai else None
             item["unavailable"] = not f.ai
+        if f.tool in ("doctor.diagnosis_compare", "doctor.prescription_compare"):
+            item["special"] = "diagnosis" if f.tool == "doctor.diagnosis_compare" else "prescription"
+        if f.tool in KIT_BY_NAME:  # paperwork: a step-by-step form instead of one text box (app/forms.py)
+            from app.forms import steps_for
+
+            k = KIT_BY_NAME[f.tool]
+            item["steps"] = steps_for(k)
+            item["kit_kind"] = k.kind
+            item["needs_patient"] = k.kind in ("note", "suggest")
         if f.tool in CALC_BY_NAME:
             c = CALC_BY_NAME[f.tool]
             item["form"] = c.form()

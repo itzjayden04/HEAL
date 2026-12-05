@@ -2,6 +2,7 @@
 import { navIcon } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { cx, Icon, IconTile } from "../ui";
+import { useInboxCount } from "../views/inbox";
 
 function useCounts() {
   const { pending, tasks, role, encounters, approvals } = useHeal();
@@ -44,6 +45,7 @@ function NavItem({ icon, label, active, count, onClick, urgent }: {
 export function Sidebar({ side = "left" }: { side?: "left" | "right" }) {
   const { manifest, view, go } = useHeal();
   const counts = useCounts();
+  const unread = useInboxCount();
   const nav = manifest?.manifest.nav ?? [];
 
   return (
@@ -52,6 +54,7 @@ export function Sidebar({ side = "left" }: { side?: "left" | "right" }) {
       <nav className="flex-1 overflow-y-auto px-3 pt-3 pb-3 scrollbar-thin lg:pt-0">
         <div className="stagger space-y-0.5">
           <NavItem icon="home" label="Overview" active={view === "home"} onClick={() => go("home")} />
+          <NavItem icon="notifications" label="Notifications" active={view === "notifications"} count={unread} urgent onClick={() => go("notifications")} />
           {nav.map((n) => (
             <NavItem key={n.id} icon={navIcon(n.icon)} label={n.label} active={view === n.id} count={counts[n.id]} urgent={n.id === "approvals"} onClick={() => go(n.id)} />
           ))}
@@ -64,8 +67,9 @@ export function Sidebar({ side = "left" }: { side?: "left" | "right" }) {
 
 export function MobileNav() {
   const { manifest, view, go } = useHeal();
-  const counts = useCounts();
-  const items = [{ id: "home", label: "Overview", icon: "home" }, ...(manifest?.manifest.nav ?? []).slice(0, 4).map((n) => ({ ...n, icon: navIcon(n.icon) }))];
+  const counts: Record<string, number> = { ...useCounts(), notifications: useInboxCount() };
+  const items = [{ id: "home", label: "Overview", icon: "home" }, { id: "notifications", label: "Inbox", icon: "notifications" },
+    ...(manifest?.manifest.nav ?? []).slice(0, 3).map((n) => ({ ...n, icon: navIcon(n.icon) }))];
   return (
     <nav className="material fixed inset-x-0 bottom-0 z-30 flex border-t border-line/70 pb-[env(safe-area-inset-bottom)] md:hidden">
       {items.map((n) => (

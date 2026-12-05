@@ -273,15 +273,20 @@ const TILE: Record<string, string> = {
 };
 
 export function BedBoard() {
-  const { beds, patient } = useHeal();
+  const { beds, patient, encounters, go, tasks } = useHeal();
   const [filter, setFilter] = useState<string>("all");
+  const [sel, setSel] = useState<number | null>(null);
   const wards = [...new Set(beds.map((b) => b.ward))];
   const count = (s: string) => beds.filter((b) => b.status === s).length;
   const occ = Math.round((count("occupied") / Math.max(1, beds.length)) * 100);
+  const cur = beds.find((b) => b.id === sel);
+  const p = patient(cur?.patient_id);
+  const enc = p ? encounters.find((e) => e.patient_id === p.id && e.status !== "discharged") : undefined;
+  const jobs = enc ? tasks.filter((t) => t.encounter_id === enc.id && t.status !== "done") : [];
 
   return (
     <>
-      <PageHeader eyebrow="Patient flow" title="Bed board" info="Bed board" subtitle="Every bed in the hospital, live."
+      <PageHeader eyebrow="Patient flow" title="Bed board" info="Bed board" subtitle="Every bed in the hospital, live. Pick a bed to see who is in it and what is pending."
         actions={<Segmented value={filter} onChange={setFilter} options={[{ id: "all", label: "All" }, { id: "free", label: "Free" }, { id: "cleaning", label: "Cleaning" }, { id: "occupied", label: "Occupied" }]} />} />
       <StatGrid className="mb-5">
         <Stat weight="hero" info="Occupancy" label="Occupancy" ring={occ / 100} value={`${occ}%`} icon="donut_large" hint={`${count("occupied")} of ${beds.length} beds`} tone={occ > 90 ? "critical" : occ > 80 ? "warn" : undefined} />
@@ -289,28 +294,68 @@ export function BedBoard() {
         <Stat label="Being cleaned" value={count("cleaning")} icon="mop" />
         <Stat weight="minor" label="Out of service" value={count("blocked")} icon="block" />
       </StatGrid>
-      <div className="space-y-4">
-        {wards.map((w) => {
-          const list = beds.filter((b) => b.ward === w);
-          const shown = list.filter((b) => filter === "all" || b.status === filter);
-          if (!shown.length) return null;
-          const free = list.filter((b) => b.status === "free").length;
-          return (
-            <Card key={w} title={w} subtitle={`${free} of ${list.length} free`} bodyClass="px-4 pb-4 pt-2">
-              <div className="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8">
-                {shown.map((b) => {
-                  const p = patient(b.patient_id);
-                  return (
-                    <div key={b.id} title={`${b.label}: ${b.status}${p ? `, ${p.full_name}` : ""}`} className={cx("rounded-lg border px-2.5 py-2", TILE[b.status])}>
-                      <p className="font-mono text-[11.5px] font-semibold">{b.label}</p>
-                      <p className="mt-0.5 truncate text-[11.5px] capitalize opacity-80">{p ? p.full_name.split(" ")[0] : b.status}</p>
-                    </div>
-                  );
-                })}
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="space-y-3">
+          {wards.map((w) => {
+            const list = beds.filter((b) => b.ward === w);
+            const shown = list.filter((b) => filter === "all" || b.status === filter);
+            if (!shown.length) return null;
+            const free = list.filter((b) => b.status === "free").length;
+            return (
+              <section key={w} className="rounded-card bg-surface p-3 shadow-card">
+                <h2 className="mb-2 flex items-baseline gap-2 px-1 text-[13px] font-semibold">{w}<span className="font-normal text-muted">{free} of {list.length} free</span></h2>
+                <div className="flex flex-wrap gap-1.5">
+                  {shown.map((b) => {
+                    const pt = patient(b.patient_id);
+                    return (
+                      <button key={b.id} onClick={() => setSel(sel === b.id ? null : b.id)} aria-pressed={sel === b.id}
+                        title={`${b.label}: ${b.status}${pt ? `, ${pt.full_name}` : ""}`}
+                        className={cx("fx-toggle flex h-9 items-center gap-1.5 rounded-[9px] border px-2 font-mono text-[11.5px] font-semibold transition-shadow", TILE[b.status],
+                          sel === b.id && "ring-2 ring-primary ring-offset-1 ring-offset-surface")}>
+                        {b.label}
+                        {pt && <span className="grid h-5 w-5 place-items-center rounded-full bg-surface/70 font-sans text-[9.5px] text-ink-2">{pt.full_name.split(" ").map((x) => x[0]).slice(0, 2).join("")}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+          <p className="flex flex-wrap gap-3 px-1 text-[11.5px] text-muted">
+            {(["free", "occupied", "cleaning", "blocked"] as const).map((s) => <span key={s} className="flex items-center gap-1.5"><span className={cx("h-3 w-3 rounded-[4px] border", TILE[s])} />{s === "blocked" ? "out of service" : s}</span>)}
+          </p>
+        </div>
+        <aside className="sticky top-2">
+          {cur ? (
+            <div className="rounded-card bg-surface p-4 shadow-card animate-rise">
+              <div className="flex items-center gap-2">
+                <span className={cx("rounded-[8px] border px-2 py-1 font-mono text-[13px] font-bold", TILE[cur.status])}>{cur.label}</span>
+                <span className="min-w-0 flex-1 truncate text-[13px] text-muted">{cur.ward} · {cur.bed_type}</span>
+                <button aria-label="Close" onClick={() => setSel(null)} className="grid h-7 w-7 place-items-center rounded-full text-faint hover:bg-well"><Icon name="close" size={16} /></button>
               </div>
-            </Card>
-          );
-        })}
+              <p className="mt-3 text-[12px] font-semibold uppercase tracking-[0.06em] text-faint">{cur.status === "occupied" ? "In this bed" : "Status"}</p>
+              {p ? (
+                <>
+                  <p className="mt-1 text-[16px] font-semibold">{p.full_name}</p>
+                  <dl className="mt-2 grid grid-cols-[90px_1fr] gap-x-3 gap-y-1 text-[12.5px]">
+                    <dt className="text-muted">MRN</dt><dd>{p.mrn}</dd>
+                    <dt className="text-muted">Age, sex</dt><dd>{age(p.date_of_birth)} {p.sex}</dd>
+                    <dt className="text-muted">Reason</dt><dd>{enc?.chief_complaint ?? "–"}</dd>
+                    <dt className="text-muted">Allergies</dt><dd className={cx(p.allergies.length > 0 && "font-semibold text-critical")}>{p.allergies.join(", ") || "None recorded"}</dd>
+                    <dt className="text-muted">Open jobs</dt><dd>{jobs.length ? jobs.map((j) => j.title).join("; ") : "None"}</dd>
+                  </dl>
+                  <Button size="sm" variant="primary" icon="person" className="mt-3" onClick={() => go("patient", p.id)}>Open patient</Button>
+                </>
+              ) : (
+                <p className="mt-1 text-[14px]">{cur.status === "blocked" ? "Out of service" : cur.status === "free" ? "Free, ready for the next patient" : cur.status === "cleaning" ? "Being cleaned, ready once housekeeping finishes" : cur.status}</p>
+              )}
+            </div>
+          ) : (
+            <div className="grid h-40 place-items-center rounded-card border border-dashed border-line-strong text-center text-[13px] text-muted">
+              <div><Icon name="touch_app" size={28} className="text-faint" /><p className="mt-1">Pick a bed to see its details</p></div>
+            </div>
+          )}
+        </aside>
       </div>
     </>
   );
