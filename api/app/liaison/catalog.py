@@ -56,11 +56,11 @@ INTENTS: dict[str, Intent] = {i.key: i for i in [
            ("send a message", "message the", "message to", "broadcast", "announce", "notify", "inform", "let everyone know",
             "tell everyone", "tell the team", "page the", "alert the team"),
            rank=6, hint="Send a staff message to a department, a person, a group or everyone (you confirm it first)."),
-    Intent("out_of_scope", "Out of scope", "liaison", None, None, "T3", False,
+    Intent("out_of_scope", "Clinician acts, HEAL plans", "liaison", None, None, "T3", False,
            ("operate", "surgery on", "incision", "intubate", "ventilator", "defibrillat*", "shock him", "shock her",
             "infusion pump", "set the pump", "turn up the", "turn off the", "administer", "inject", "push the",
             "sign the consent", "pronounce", "declare death"),
-           rank=-1, hint="Anything that acts on a patient or a machine. HEAL never does this."),
+           rank=-1, hint="Acts on a patient or a machine. HEAL never does the act; the reasoning model works out a plan for the clinician."),
 ]}
 
 # Roles allowed to open a case folder from chat (T1 writes). T2 suggestions are open to every role because

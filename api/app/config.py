@@ -9,7 +9,10 @@ class Settings(BaseSettings):
     database_url: str = "postgresql://heal:heal@localhost:5432/heal"
     deepseek_api_key: str | None = None
     deepseek_base_url: str = "https://api.deepseek.com"
-    deepseek_model: str = "deepseek-chat"
+    deepseek_model: str = "deepseek-flash"  # quick answers, thinking off
+    # Hard requests (T3: acts on a patient or a machine, or nothing else fits) go to the stronger model, thinking on.
+    deepseek_reasoning_model: str = "deepseek-v4-pro"
+    deepseek_reasoning_effort: str = "high"  # low / high / max
     cors_origins: str = "http://localhost:3000"
     # Encrypts the copy of each password an administrator may read. Set it on Railway; without it a key is
     # derived from DATABASE_URL so existing deploys keep working.

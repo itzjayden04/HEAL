@@ -188,3 +188,27 @@ def test_each_person_has_their_own_chat_and_activity(db):
         assert items and items[0]["intent"] == "imaging" and items[0]["status"] == "pending"
         assert items[0]["link"]["view"] == "approvals"
         assert c.get("/api/liaison/activity", headers=b).json()["items"] == []
+
+
+def test_t3_requests_get_a_worked_plan_not_a_refusal(db, monkeypatch):
+    from app import llm
+
+    seen = {}
+
+    class Thinker(llm.StubLLM):
+        name = "deepseek"
+
+        def think(self, system, user, max_tokens=4000):
+            seen["user"] = user
+            return "Intubation is done by the anaesthetist. 1. Check airway... 2. Pre-oxygenate..."
+
+    t = L.new_thread(db, "ed_physician", "Dr Test")
+    before = db.query(Approval).count()
+    monkeypatch.setattr(llm, "_client", Thinker())
+    leaf = L.chat(db, t, "intubate Aiman Rahman").data["leaves"][0]
+    assert leaf["intent"] == "out_of_scope" and leaf["status"] == "advised" and "Pre-oxygenate" in leaf["summary"]
+    assert "Aiman" not in seen["user"] and "Age" in seen["user"]  # facts go to the model, the name does not
+    assert db.query(Approval).count() == before  # still nothing acts on the patient
+    monkeypatch.setattr(llm, "_client", llm.StubLLM())
+    leaf = L.chat(db, t, "turn up the infusion pump").data["leaves"][0]
+    assert leaf["status"] == "advised" and "clinician does it directly" in leaf["summary"]
