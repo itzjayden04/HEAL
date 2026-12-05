@@ -286,7 +286,7 @@ function SlotMap() {
 function LayoutControls() {
   const { layout, movePanel, resetLayout } = useHeal();
   const mod = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
-  const keys: Record<PanelId, string> = { nav: "", work: `${mod}J`, liaison: mod === "⌘" ? "⌘⌥B" : "Ctrl+Alt+B" };
+  const keys: Record<PanelId, string> = { nav: `${mod}B`, work: `${mod}J`, liaison: mod === "⌘" ? "⌘⌥B" : "Ctrl+Alt+B" };
   return (
     <Menu label="Layout" width={380} trigger={(open) => (
       <span className={cx("fx-icon hidden h-8 w-8 place-items-center rounded-lg md:grid", open ? "bg-primary/12 text-primary" : "text-muted hover:bg-well hover:text-ink")}>
@@ -307,7 +307,7 @@ function LayoutControls() {
                 </span>
                 <div role="radiogroup" aria-label={`Where ${PANEL[p].label} sits`} className="inline-flex rounded-[9px] bg-well p-0.5">
                   {([null, "left", "bottom", "right"] as (Slot | null)[]).map((slot) => {
-                    const fits = slot === null ? p !== "nav" : PANEL[p].fits.includes(slot);
+                    const fits = slot === null || PANEL[p].fits.includes(slot);
                     const taken = slot && layout.slots[slot] && layout.slots[slot] !== p ? layout.slots[slot] : null;
                     const on = at === slot;
                     return (
@@ -349,7 +349,7 @@ function PanelToggles() {
       </button>
     );
   };
-  return <>{btn("work", "bottom_panel_close", "Jobs panel")}{btn("liaison", "right_panel_close", "Liaison chat")}</>;
+  return <>{btn("nav", "left_panel_close", "Navigation")}{btn("work", "bottom_panel_close", "Jobs panel")}{btn("liaison", "right_panel_close", "Liaison chat")}</>;
 }
 
 // ---------------------------------------------------------------- open agent

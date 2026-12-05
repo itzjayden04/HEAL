@@ -76,7 +76,6 @@ export function place(l: Layout, p: PanelId, to: Slot | null): { next: Layout; s
 
 /** Show or hide a panel. Showing goes back to its last slot, or the first free slot it fits. */
 export function toggle(l: Layout, p: PanelId): { next: Layout; said: string } {
-  if (p === "nav" && shown(l, p)) return { next: l, said: "Navigation stays in view" };
   if (shown(l, p)) return place(l, p, null);
   const free = [l.home[p], ...PANEL[p].fits].find((s) => PANEL[p].fits.includes(s) && !l.slots[s]);
   const r = place(l, p, free ?? l.home[p]);
@@ -86,11 +85,6 @@ export function toggle(l: Layout, p: PanelId): { next: Layout; said: string } {
 function migrate(saved: Record<string, unknown>): Partial<Layout> {
   if (!saved.slots) return {}; // layouts from before slots: start fresh
   const l = saved as unknown as Layout;
-  // Navigation is always shown now. A layout saved with it hidden gets it back on the left (or right if taken).
-  if (!Object.values(l.slots).includes("nav")) {
-    const side: Slot = !l.slots.left ? "left" : !l.slots.right ? "right" : "left";
-    return { ...l, slots: { ...l.slots, [side]: "nav" } };
-  }
   return l;
 }
 
@@ -137,12 +131,13 @@ export function useLayout(username: string) {
     toast("Layout reset", "info");
   }, [key]);
 
-  // Keyboard shortcuts: Ctrl/Cmd+J jobs panel, Ctrl/Cmd+Alt+B the agent chat. Navigation always stays in view.
+  // Keyboard shortcuts: Ctrl/Cmd+B navigation, Ctrl/Cmd+J jobs panel, Ctrl/Cmd+Alt+B the agent chat.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey) || e.shiftKey) return;
       const k = e.code;
       if (k === "KeyB" && e.altKey) { e.preventDefault(); apply((l) => toggle(l, "liaison")); }
+      else if (k === "KeyB") { e.preventDefault(); apply((l) => toggle(l, "nav")); }
       else if (k === "KeyJ") { e.preventDefault(); apply((l) => toggle(l, "work")); }
     };
     window.addEventListener("keydown", onKey);
