@@ -25,7 +25,7 @@ def test_every_role_has_an_assistant_with_real_tools():
         assert len(a["features"]) >= 5, role.role
         nav = {n["id"] for n in manifests[role.role]["nav"]}
         for f in a["features"]:
-            assert f["tool"] or f["view"], f
+            assert f["tool"] or f["view"] or f.get("unavailable"), f
             if f["tool"]:
                 assert f["tool"] in REGISTRY, f["tool"]
                 if role.role != "admin":
@@ -34,11 +34,15 @@ def test_every_role_has_an_assistant_with_real_tools():
                 assert f["view"] in nav | nav_everyone, (role.role, f["view"])
 
 
-def test_image_features_are_held_back():
-    held = sum(1 for _, fs in CATALOGUE.values() for f in fs if f.image)
-    assert held >= 10
-    shown = [f["title"] for r in CATALOGUE for f in assistant_manifest(r)["features"]]
-    assert not any("upload" in t.lower() or "batch read" in t.lower() for t in shown)
+def test_image_features_run_a_model_or_say_unavailable():
+    feats = [f for r in CATALOGUE for f in assistant_manifest(r)["features"] if "image_ai" in f]
+    assert len(feats) >= 12
+    for f in feats:
+        if f["unavailable"]:
+            assert not f["image_ai"]
+        else:
+            assert set(f["image_ai"]) <= {"chest", "wrist"} and f["tool"] == "radiology.ai_preread"
+    assert {"ed_physician", "radiologist", "orthopaedic"} <= {f["id"].split(".")[0] for f in feats if not f["unavailable"]}
 
 
 def test_clinical_suggestions_need_a_signature():

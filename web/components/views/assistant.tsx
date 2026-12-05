@@ -14,6 +14,7 @@ import { encounterOptions, Picker } from "../picker";
 import { Sheet } from "../overlay";
 import { Button, cx, Empty, ErrorNote, Field, Icon, IconTile, inputCls, Segmented, Skeleton } from "../ui";
 import { Personalise, RunSheet } from "./agent";
+import { ImageReadSheet } from "./imageread";
 
 type Section = "all" | "watch" | "write" | "decide" | "handoff";
 
@@ -31,6 +32,8 @@ const TONE_CLS: Record<string, string> = {
 
 /** What a feature may do on its own, in plain words. */
 function chip(tool: AgentTool | undefined, f: AssistantFeature): { label: string; cls: string } {
+  if (f.unavailable) return { label: "Not available yet", cls: "bg-well text-faint" };
+  if (f.image_ai) return { label: "AI pre-read, a radiologist signs", cls: "bg-t2-bg text-t2" };
   if (f.view) return { label: "Opens a page", cls: "bg-well text-muted" };
   if (!tool) return { label: "", cls: "" };
   if (tool.tier === "T2") return { label: tool.approver_role ? `Signed by ${approverText(tool.approver_role)}` : "Needs a signature", cls: "bg-t2-bg text-t2" };
@@ -124,9 +127,10 @@ export function RoleAssistant() {
               <div className="stagger grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
                 {list.map((f) => {
                   const c = chip(f.tool ? tools.get(f.tool)?.tool : undefined, f);
-                  const off = !f.view && !!f.tool && !tools.has(f.tool);
+                  const off = f.unavailable || (!f.view && !!f.tool && !tools.has(f.tool));
                   return (
-                    <button key={f.id} onClick={() => choose(f)} disabled={off} title={off ? "Your agent is switched off" : undefined}
+                    <button key={f.id} onClick={() => choose(f)} disabled={off}
+                      title={f.unavailable ? "No open model good enough for this yet. It will appear here when there is one." : off ? "Your agent is switched off" : undefined}
                       className="fx-soft lift flex min-h-[92px] flex-col items-start gap-1 rounded-card bg-surface p-3.5 text-left shadow-card disabled:opacity-50">
                       <span className="flex w-full items-start gap-2">
                         <span className="min-w-0 flex-1 font-semibold leading-5">{f.title}</span>
@@ -144,10 +148,13 @@ export function RoleAssistant() {
         })}
       </div>
 
+      {open && open.image_ai && open.tool && tools.get(open.tool) && (
+        <ImageReadSheet key={open.id} title={open.title} blurb={open.blurb} kinds={open.image_ai} agent={tools.get(open.tool)!.agent} onClose={() => setOpen(null)} />
+      )}
       {open && open.form && tools.get(open.tool!) && (
         <CalcSheet key={open.id} feature={open} agent={tools.get(open.tool!)!.agent} tool={tools.get(open.tool!)!.tool} onClose={() => setOpen(null)} onDone={reload} />
       )}
-      {open && !open.form && open.tool && tools.get(open.tool) && (
+      {open && !open.form && !open.image_ai && open.tool && tools.get(open.tool) && (
         <RunSheet key={open.id} target={tools.get(open.tool)!} onClose={() => setOpen(null)} onDone={reload} />
       )}
     </>

@@ -21,10 +21,11 @@ export interface Manifest extends ManifestSummary {
 }
 
 /** A role assistant: a mission line and what the assistant does for that job (app/assistants.py). */
-export interface Assistant { mission: string; features: AssistantFeature[]; pending_image_features: number }
+export interface Assistant { mission: string; features: AssistantFeature[]; unavailable_image_features: number }
 export interface AssistantFeature {
   id: string; title: string; blurb: string; tool: string | null; view: string | null;
   section: "watch" | "write" | "decide" | "handoff"; frontier: boolean; form?: FormField[]; basis?: string;
+  image_ai?: ("chest" | "wrist")[] | null; unavailable?: boolean;
 }
 export interface FormField {
   name: string; label: string; type: "int" | "float" | "bool" | "choice" | "text" | "encounter"; unit: string | null;
