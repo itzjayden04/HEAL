@@ -83,11 +83,13 @@ def suggest_dose(ctx, patient_id: int, drug_name: str, encounter_id: int | None 
     result = compute_dose(drug[0], patient)
 
     # The LLM only explains the deterministic result. It never sees a chance to change it.
-    rationale = get_llm().complete(
-        system="You are a clinical pharmacist assistant. Explain the dose calculation below in 2-3 plain "
+    from app import knowledge
+
+    system, refs = knowledge.ground(
+        "You are a clinical pharmacist assistant. Explain the dose calculation below in 2-3 plain "
         "sentences for a doctor. Do not change or suggest any numbers.",
-        user="\n".join([*result.steps, *result.warnings]),
-    )
+        f"{drug_name} dose dosing " + " ".join(result.warnings), role="pharmacist", k=3)
+    rationale = get_llm().complete(system=system, user="\n".join([*result.steps, *result.warnings]))
     approval = ctx.propose(
         action="medication_order",
         payload=result.as_dict(),
@@ -95,7 +97,7 @@ def suggest_dose(ctx, patient_id: int, drug_name: str, encounter_id: int | None 
         patient_id=patient_id,
         encounter_id=encounter_id,
     )
-    return {"approval_id": approval.id, **result.as_dict()}
+    return {"approval_id": approval.id, **result.as_dict(), "references": refs}
 
 
 @tool("imaging.suggest_order", Tier.T2, approver_role="ed_physician")
@@ -148,9 +150,15 @@ def suggest_triage(ctx, encounter_id: int) -> dict:
     if not enc.vitals:
         raise ValueError("Record vitals before asking for a triage suggestion.")
     score, level, reasons = triage_score(enc.vitals)
+    from app import knowledge
+
+    system, refs = knowledge.ground(
+        "You are an ED triage assistant. In 2 plain sentences, explain why this early warning score "
+        "suggests this triage level. Do not change the level or the score. If the complaint is one that is "
+        "up-triaged regardless of vitals, say so so the nurse can consider it.",
+        f"triage {enc.chief_complaint or ''}", role="ed_nurse", k=3)
     rationale = get_llm().complete(
-        system="You are an ED triage assistant. In 2 plain sentences, explain why this early warning score "
-        "suggests this triage level. Do not change the level or the score.",
+        system=system,
         user=f"Complaint: {enc.chief_complaint}. Score {score}, level {level}. Points: {'; '.join(reasons) or 'none'}.",
     )
     approval = ctx.propose(
@@ -160,7 +168,7 @@ def suggest_triage(ctx, encounter_id: int) -> dict:
         patient_id=enc.patient_id,
         encounter_id=encounter_id,
     )
-    return {"approval_id": approval.id, "level": level, "score": score}
+    return {"approval_id": approval.id, "level": level, "score": score, "references": refs}
 
 
 # ---------- drafting helpers ----------
@@ -175,10 +183,20 @@ def _vitals_line(v: dict) -> str:
     return ", ".join(f"{names.get(k, k)} {v[k]}" for k in names if v.get(k) is not None) or "not recorded"
 
 
-def _draft(system: str, facts: str, fallback: str, max_tokens: int = 500) -> str:
-    """The LLM only words the facts it is given. Offline, a plain template is used instead."""
-    text = get_llm().complete(system=system + " Use only the facts given. If a fact is missing write 'not documented'. "
-                              "No diagnosis or drug doses that are not in the facts.", user=facts, max_tokens=max_tokens)
+def _draft(system: str, facts: str, fallback: str, max_tokens: int = 500, *, topic: str | None = None,
+           sources: list | None = None) -> str:
+    """The LLM only words the facts it is given. Offline, a plain template is used instead.
+
+    Every draft reads the shared knowledge base first (app/knowledge.py): the best passages for `topic` (or the
+    facts) go into the prompt as reference, never as facts. The passages used are added to `sources`."""
+    from app import knowledge
+
+    system = (system + " Use only the facts given. If a fact is missing write 'not documented'. "
+              "No diagnosis or drug doses that are not in the facts.")
+    system, used = knowledge.ground(system, f"{system[:200]} {topic or facts[:600]}", k=3)
+    if sources is not None:
+        sources.extend(used)
+    text = get_llm().complete(system=system, user=facts, max_tokens=max_tokens)
     return fallback if text.startswith("(Offline draft") else text.strip()
 
 

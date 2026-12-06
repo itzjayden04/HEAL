@@ -94,13 +94,15 @@ def _write(ctx, k: Kit, details: str, encounter_id: int | None, need_patient: bo
     system = (f"You are the {dept} assistant in a hospital, drafting a {k.display.lower()} for a clinician to check and sign. "
               f"Use exactly these headings, each on its own line followed by a colon: {', '.join(k.headings)}. "
               f"Keep it short and clinical. {GUARD}")
-    body = _draft(system, f"{facts}\nThe user's own words: {details or 'none given'}", _template(k.headings, details), 700)
+    refs: list = []
+    body = _draft(system, f"{facts}\nThe user's own words: {details or 'none given'}", _template(k.headings, details), 700,
+                  topic=f"{k.display} {k.description} {details}", sources=refs)
     title = f"{k.display}: {p.full_name}" if p else f"{k.display}: {details[:60] or datetime.now().strftime('%d %b %H:%M')}"
     n = ClinicalNote(encounter_id=enc.id if enc else None, department=k.dept, kind=k.name.split(".", 1)[1], title=title,
                      body=body, drafted_by_agent=ctx.agent.name, requested_by=ctx.agent_for, status="draft")
     ctx.db.add(n)
     ctx.db.flush()
-    return {"note_id": n.id, "title": title, "body": body, "status": "draft, waiting for your signature"}
+    return {"note_id": n.id, "title": title, "body": body, "status": "draft, waiting for your signature", "references": refs}
 
 
 def _make(k: Kit):
@@ -153,10 +155,12 @@ def _make(k: Kit):
                 raise ValueError("Fill in the form first.")
             system = (f"You are a {DEPARTMENTS[k.dept][0]} assistant drafting a {k.display.lower()} for a doctor to approve "
                       f"or reject. Use these headings: {', '.join(k.headings)}. Base it on the clinician's own words. {GUARD}")
-            text = _draft(system, f"{facts}\nClinician's request: {details}", _template(k.headings, details), 600)
+            refs: list = []
+            text = _draft(system, f"{facts}\nClinician's request: {details}", _template(k.headings, details), 600,
+                          topic=f"{k.display} {k.description} {details}", sources=refs)
             a = ctx.propose(action=k.action or k.name.replace(".", "_"),
                             payload={"title": f"{k.display.removeprefix('Suggest ').removeprefix('Draft ').capitalize()}: {details[:80]}",
-                                     "text": text, "details": details, "kit": k.name},
+                                     "text": text, "details": details, "kit": k.name, "references": refs},
                             rationale=details[:300], patient_id=p.id, encounter_id=enc.id)
             return {"approval_id": a.id, "waiting_for": a.required_role.replace("_", " ")}
     else:

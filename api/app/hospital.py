@@ -308,6 +308,7 @@ def tool_rows() -> list[tuple]:
 
 # ---------------------------------------------------------------- work types
 SHARED = ["patients.lookup", "tasks.worklist", "notes.my_drafts"]
+KNOWLEDGE_NAV = ("knowledge", "Knowledge", "library")  # the shared reference library, on every role's navigation
 SHARED_NAV = [("approvals", "Approvals", "check-circle"), ("tasks", "Task inbox", "inbox"),
               ("beds", "Bed board", "bed"), ("activity", "Activity log", "history")]
 
@@ -587,7 +588,7 @@ def manifest_rows() -> list[tuple]:
         out.append((r.role, r.label, r.dept, r.color, {
             "group": r.group, "icon": r.icon, "summary": r.summary,
             "department_label": DEPARTMENTS[r.dept][0],
-            "nav": r.nav or nav(*SHARED_NAV),
+            "nav": [*(r.nav or nav(*SHARED_NAV)), *nav(KNOWLEDGE_NAV)],
             "home_panels": r.home_panels or ["team"],
             "agents": [*team, "liaison"],
             "tools": tools,

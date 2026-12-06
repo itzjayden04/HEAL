@@ -171,12 +171,13 @@ class Turn:
             found = _match_patients(self.db, g.text, g.patient_ref)
             patient = found[0] if len(found) == 1 else self.focus()
         enc = _open_encounter(self.db, patient.id) if patient else None
-        plan = think_through(self.db, self.thread.role, g.text, patient, enc)
+        refs: list = []
+        plan = think_through(self.db, self.thread.role, g.text, patient, enc, sources=refs)
         offers = _features_for(self.thread.role, g.text)
         frame = {"type": "actions", "title": "Forms that fit", "options": offers} if offers else None
         if plan:
             self.leaf(g, "advised", plan, seq, patient=patient, encounter_id=enc and enc.id,
-                      result={"plan": plan, "model": "reasoning"}, note=note or "HEAL plans and documents this; a clinician does the act itself.",
+                      result={"plan": plan, "model": "reasoning", "references": refs}, note=note or "HEAL plans and documents this; a clinician does the act itself.",
                       frame=frame)
         else:
             self.leaf(g, "advised", "This acts on a patient or a machine, so a clinician does it directly. I couldn't reach "
@@ -571,6 +572,27 @@ def _reply(turn: Turn, cls: Classified | None, *, answer: str | None = None, doc
     return reply
 
 
+def _answer_from_library(db: Session, thread: LiaisonThread, text: str) -> LiaisonMessage | None:
+    """Offline answer: quote the best-fitting section of the shared knowledge base, with its source."""
+    from app import knowledge
+
+    hits = knowledge.search(text, 3, thread.role)
+    if not hits or hits[0]["score"] < LIBRARY_MIN:
+        return None
+    h = hits[0]
+    body = h["text"] if len(h["text"]) <= 700 else h["text"][:700].rsplit(". ", 1)[0] + "."
+    said = f"From HEAL's knowledge base, {h['title']} ({h['heading']}): {body}"
+    reply = LiaisonMessage(thread_id=thread.id, author="liaison", text=said,
+                           data={"classifier": "knowledge base", "status": "answered", "leaves": [], "answer": said,
+                                 "sources": [knowledge.cite(x) for x in hits]})
+    db.add(reply)
+    db.commit()
+    return reply
+
+
+LIBRARY_MIN = 6.0  # BM25 score a section needs before Liaison quotes it on its own
+
+
 # ---------------------------------------------------------------- documents (PDF, image and text attachments)
 DOC_CHARS = 40_000      # all documents together, sent to DeepSeek
 DOC_LOOKBACK = 6        # follow-up questions can use documents from this many recent user messages
@@ -698,8 +720,10 @@ def _patient_facts(patient: Patient | None, enc: Encounter | None) -> str:
 
 
 def think_through(db: Session, role: str, text: str, patient: Patient | None = None, enc: Encounter | None = None,
-                  system: str | None = None) -> str | None:
-    """Ask the stronger DeepSeek model, thinking on. None when there is no model or it fails."""
+                  system: str | None = None, sources: list | None = None) -> str | None:
+    """Ask the stronger DeepSeek model, thinking on, with the shared knowledge base's best passages as reference.
+    None when there is no model or it fails. The passages used are added to `sources`."""
+    from app import knowledge
     from app.llm import get_llm
 
     if patient is not None:  # the name and MRN stay in HEAL
@@ -708,10 +732,14 @@ def think_through(db: Session, role: str, text: str, patient: Patient | None = N
                 text = re.sub(rf"\b{re.escape(bit)}\b", "the patient", text, flags=re.I)
         text = re.sub(r"(the patient\s*)+", "the patient ", text).strip()
     user = f"Staff role: {role.replace('_', ' ')}\nPatient: {_patient_facts(patient, enc)}\nRequest: {text}"
-    return get_llm().think(system or SOLVE_SYSTEM, user)
+    grounded, used = knowledge.ground(system or SOLVE_SYSTEM, text, role=role, k=5)
+    out = get_llm().think(grounded, user)
+    if out and sources is not None:
+        sources.extend(used)
+    return out
 
 
-GENERAL_SYSTEM = """You are Liaison, the assistant inside HEAL, a hospital's operating system. Answer the staff member's question briefly (at most about 100 words, plain sentences). You can explain hospital processes, terms and how to use HEAL. Never decide a diagnosis, dose or treatment for a real patient; say which clinician or HEAL form should do that. If you don't know, say so."""
+GENERAL_SYSTEM = """You are Liaison, the assistant inside HEAL, a hospital's operating system. Answer the staff member's question briefly (at most about 100 words, plain sentences). You can explain hospital processes, terms, guidelines and how to use HEAL. Prefer what the reference passages say, and don't write [K1]-style markers: HEAL shows the sources under your answer. Never decide a diagnosis, dose or treatment for a real patient; say which clinician or HEAL form should do that. If you don't know, say so."""
 
 
 def chat(db: Session, thread: LiaisonThread, text: str, attachments: list[dict] | None = None,
@@ -758,14 +786,24 @@ def chat(db: Session, thread: LiaisonThread, text: str, attachments: list[dict] 
                 # Nothing routable: don't give up. A short question gets the quick model; anything longer or harder
                 # goes to the stronger model with thinking on.
                 hard = len(text.split()) >= 12 or bool(re.search(r"\b(how (do|should|can) (i|we)|plan|what should|solve|manage|handle|why)\b", text, re.I))
-                said = (think_through(db, thread.role, text, turn.focus(), None, THINK_SYSTEM) if hard else None) \
-                    or llm.complete(GENERAL_SYSTEM, text, max_tokens=260).strip()
+                refs: list = []
+                said = think_through(db, thread.role, text, turn.focus(), None, THINK_SYSTEM, sources=refs) if hard else None
+                if not said:
+                    from app import knowledge
+
+                    grounded, refs = knowledge.ground(GENERAL_SYSTEM, text, role=thread.role, k=4)
+                    said = llm.complete(grounded, text, max_tokens=260).strip()
                 if said:
                     reply = LiaisonMessage(thread_id=thread.id, author="liaison", text=said,
                                            data={"classifier": f"deepseek · {'reasoning' if hard else 'general'}", "status": "answered",
-                                                 "leaves": [], "answer": said})
+                                                 "leaves": [], "answer": said, "sources": refs})
                     db.add(reply)
                     db.commit()
+                    return reply
+            elif not _recent_docs(db, thread):
+                # No language model: answer from the knowledge base itself when a section clearly fits.
+                reply = _answer_from_library(db, thread, text)
+                if reply is not None:
                     return reply
             earlier = _recent_docs(db, thread)
             if earlier:  # a follow-up about a file sent a moment ago

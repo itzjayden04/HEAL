@@ -47,6 +47,7 @@ export const GLOSSARY: Record<string, string> = {
   Worklist: "Imaging studies ordered and ready, oldest and most urgent first.",
   "Radiology report": "The radiologist's written findings for a scan. The agent may draft it; only a radiologist signs it.",
   "Activity log": "What you and your agent did, newest first.",
+  "Knowledge base": "One reference library that every HEAL agent searches before it answers or drafts: clinical guidance, hospital procedures and HEAL's own rules, each with its source. It informs the agent; it never overrides the patient's record or the clinician.",
   Staff: "Everyone with a HEAL account: role, last sign-in and activity. Only the administrator sets passwords.",
   Disposition: "Where the patient goes after the emergency department: admitted, transferred or home.",
   MAR: "Medication administration record: which doses are due, given or missed.",

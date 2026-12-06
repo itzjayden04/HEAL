@@ -232,23 +232,27 @@ def diagnosis_compare(ctx, encounter_id: int, presentation: str, my_diagnosis: s
 
     commentary = None
     try:
+        from app import knowledge
         from app.llm import get_llm
 
+        system, refs = knowledge.ground(
+            "You are a senior clinician giving a colleague a brief second opinion. In at most 3 plain sentences, comment on "
+            "how their diagnosis compares with the ranked list, naming the single finding or test that would best separate "
+            "the top options. Do not add diagnoses, doses or treatment that are not in the input.",
+            f"{p.label} {mine[0]} " + " ".join(r["name"] for r in ranked[:3]), k=3)
         text = get_llm().complete(
-            system="You are a senior clinician giving a colleague a brief second opinion. In at most 3 plain sentences, comment on "
-                   "how their diagnosis compares with the ranked list, naming the single finding or test that would best separate "
-                   "the top options. Do not add diagnoses, doses or treatment that are not in the input.",
+            system=system,
             user=f"Presentation: {p.label}. Findings: {', '.join(sorted(found)) or 'none'}. Their diagnosis: {mine[0]}. "
                  f"Their differentials: {', '.join(mine[1:]) or 'none'}. HEAL ranking: "
                  + "; ".join(f"{r['name']} (score {r['score']}, for: {', '.join(r['for']) or 'none'})" for r in ranked[:4]),
             max_tokens=160)
         commentary = text.strip() if text and "offline" not in text.lower()[:40] else None
     except Exception:  # noqa: BLE001
-        commentary = None
+        commentary, refs = None, []
 
     out = {"presentation": p.label, "patient": patient.full_name, "findings": sorted(found), "from_record": auto,
            "mine": mine, "ranked": ranked, "verdict": verdict, "tone": tone, "cant_miss_not_listed": missed,
-           "heal_also_considers": also, "tests": tests, "commentary": commentary, "advisory": ADVISORY}
+           "heal_also_considers": also, "tests": tests, "commentary": commentary, "references": refs if commentary else [], "advisory": ADVISORY}
     if file_note:
         body = "\n\n".join([
             f"PRESENTATION:\n{p.label}",
