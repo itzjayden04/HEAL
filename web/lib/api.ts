@@ -19,8 +19,8 @@ function toastFor(method: string, path: string, body: unknown, data: unknown): s
     [/^\/api\/patients$/, "Patient registered and added to the queue"],
     [/\/vitals$/, "Vitals saved"],
     [/^\/api\/patients\/\d+\/genotype$/, () => {
-      const n = (((data ?? {}) as { found?: unknown[] }).found ?? []).length;
-      return `Gene results saved from the report (${n} found)`;
+      const d = (data ?? {}) as { found?: unknown[]; alerted?: boolean };
+      return `Gene results saved from the report (${(d.found ?? []).length} found)${d.alerted ? ". Pharmacy alerted." : ""}`;
     }],
     [/^\/api\/tasks\/\d+$/, () => (b.status === "done" ? "Job done" : b.status === "in_progress" ? "Job started" : "Job updated")],
     [/^\/api\/users$/, "Staff account created"],

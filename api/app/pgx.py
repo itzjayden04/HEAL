@@ -199,3 +199,40 @@ def check(drug_name: str, results: list[dict] | None) -> list[Finding]:
             out.append(Finding("PGX-NO-RESULT", ", ".join(missing), "not on record", "info",
                                f"Genes: no {', '.join(missing)} result on record for this patient. {extra}".strip()))
     return sorted(out, key=lambda f: SEVERITY_ORDER[f.severity])
+
+
+# ---------------------------------------------------------------- what a result means for prescribing
+
+def actionable(results: list[dict] | None) -> list[dict]:
+    """Each result that changes prescribing, with the medicines it affects. Most serious first.
+
+    {"gene": "HLA-B*15:02 positive", "severity": "block", "drugs": ["carbamazepine", ...], "alternatives": [...]}
+    """
+    out: list[dict] = []
+    for r in results or []:
+        hits = [rule for rule in RULES
+                if rule.gene == r.get("gene") and str(r.get("result", "")).lower() in rule.results]
+        if not hits:
+            continue
+        worst = min(hits, key=lambda x: SEVERITY_ORDER[x.severity]).severity
+        drugs = list(dict.fromkeys(d for rule in hits for d in rule.drugs))
+        alts: list[str] = []
+        for a in (a for rule in hits for a in rule.alternatives):
+            if not any(a.split()[0] == b.split()[0] for b in alts):  # "levetiracetam" once, not once per rule
+                alts.append(a)
+        out.append({"gene": label(r), "severity": worst, "drugs": drugs, "alternatives": alts,
+                    "rules": [rule.id for rule in hits]})
+    return sorted(out, key=lambda x: SEVERITY_ORDER[x["severity"]])
+
+
+def alert_text(items: list[dict]) -> str:
+    """Plain text for the pharmacy inbox: one line per gene result, then where it came from."""
+    lines = []
+    for it in items:
+        verb = "Avoid" if it["severity"] == "block" else "Use with care or switch"
+        alt = f" Alternatives: {', '.join(it['alternatives'])}." if it["alternatives"] else ""
+        lines.append(f"- {it['gene']}: {verb}: {', '.join(it['drugs'])}.{alt}")
+    lines.append("")
+    lines.append("HEAL will block or flag these medicines when a doctor prescribes them for this patient. "
+                 "Please add the result to the medication profile. " + SOURCE_NOTE)
+    return "\n".join(lines)

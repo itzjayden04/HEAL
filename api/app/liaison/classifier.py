@@ -50,7 +50,7 @@ def _scores(text: str, drugs: list[str]) -> dict[str, float]:
     out: dict[str, float] = {}
     for key, it in INTENTS.items():
         s = sum(1 + 0.5 * (len(p.split()) - 1) for p in it.phrases if _hit(p, t))
-        if key == "medication":
+        if key == "medication" or (key == "precision" and s):  # a named drug counts for both
             s += 1.5 if match_drugs(text, drugs) else 0
         if s:
             out[key] = s
@@ -187,6 +187,17 @@ def extract(intent: str, text: str, drugs: list[str]) -> dict:
             f["drug"] = found[0]
         elif found:
             f["drug_options"] = found[:4]
+    elif intent == "precision":
+        found = match_drugs(text, drugs)
+        if found:
+            f["drug"] = found[0]
+        else:  # medicines with a gene rule that aren't in the formulary (codeine, clopidogrel, ...)
+            from app.pgx import RULES
+
+            t = text.lower()
+            hit = next((d for r in RULES for d in r.drugs if re.search(rf"(?<![a-z]){d}", t)), None)
+            if hit:
+                f["drug"] = hit.capitalize()
     elif intent == "imaging":
         if (m := _STUDY.search(text)):
             study = re.sub(r"\s+(of|the)\s*$", "", m.group(1)).strip()
@@ -228,6 +239,7 @@ fields by intent:
 - new_case: full_name, age (integer years), sex ("M"/"F"/"X"), chief_complaint, weight_kg, allergies (list)
 - imaging: study (e.g. "CT head"), reason
 - medication: drug
+- precision: drug (the medicine named, any spelling, or leave out)
 - beds: ward (e.g. "Ward 3A", "ICU") or null
 - task / discharge: title (short imperative), department (reception/ed/radiology/pharmacy/ward), role
   (reception/ed_nurse/ed_physician/radiologist/pharmacist/ward_nurse) for who should do it

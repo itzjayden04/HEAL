@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import audit, pgx
+from app import audit, messages, pgx, precision, timeline
 from app.liaison import attachments as files
 from app.auth import actor, require_admin
 from app.db import get_db
@@ -110,8 +110,43 @@ async def record_genotype(patient_id: int, body: GenotypeIn, db: Session = Depen
     audit.record(db, actor=who, actor_type="human", role=role, action="patient.genotype_recorded",
                  entity="patient", entity_id=p.id, tier=Tier.T1.value,
                  details={"file": read.name, "results": [pgx.label(r) for r in found]})
+    alert = _gene_alert(db, p, found, who)
     db.commit()
-    return {"patient_id": p.id, "found": found, "pgx": p.pgx}
+    return {"patient_id": p.id, "found": found, "pgx": p.pgx, "alerted": alert}
+
+
+def _gene_alert(db: Session, p: Patient, found: list[dict], who: str | None) -> bool:
+    """Tell the pharmacy team when a new result changes prescribing. Only for results that matter, so it isn't noise."""
+    items = pgx.actionable(found)
+    if not items:
+        return False
+    block = any(i["severity"] == "block" for i in items)
+    try:
+        messages.post(db, channel="department", target="pharmacy",
+                      subject=f"Gene alert: {p.full_name} ({p.mrn})"[:200],
+                      body=f"New gene result{'s' if len(items) > 1 else ''} recorded by {who or 'staff'}:\n" + pgx.alert_text(items),
+                      priority="urgent" if block else "normal", sender=None, sender_role=None, patient_id=p.id)
+    except ValueError:  # no pharmacy department in this hospital: the result is still saved and checked
+        return False
+    return True
+
+
+@router.get("/patients/{patient_id}/precision")
+def precision_card(patient_id: int, drug: str | None = Query(None, max_length=80), db: Session = Depends(get_db)):
+    """Genes, risk and similar patients on one card (read only). Same card Liaison shows in chat."""
+    try:
+        return precision.build(db.get, lambda stmt: db.scalars(stmt).all(), patient_id, drug)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
+
+
+@router.get("/patients/{patient_id}/timeline")
+def patient_timeline(patient_id: int, db: Session = Depends(get_db)):
+    """Everything that happened to this patient in time order, across visits (read only)."""
+    try:
+        return timeline.build(db, patient_id)
+    except ValueError as e:
+        raise HTTPException(404, str(e))
 
 
 @router.get("/encounters", response_model=list[EncounterOut])

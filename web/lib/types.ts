@@ -195,3 +195,29 @@ export interface StaffStats {
   totals: { accounts: number; active: number; online: number; never_signed_in: number; disabled: number; actions_24h: number; password_views_7d: number };
   users: StaffStat[];
 }
+
+/** One medicine option on the precision card: the gene check verdict plus how similar patients did (api/app/precision.py). */
+export interface PrecisionOption {
+  drug: string; n: number; did_well: number | null; no_response: number | null; serious: number | null; serious_ci: [number, number];
+  events: string[]; gene_verdict: "block" | "warn" | "info" | "ok"; gene_message: string | null;
+}
+
+/** Genes, risk and similar patients for one patient on one card. Read only; the prescriber decides. */
+export interface PrecisionCard {
+  patient: { id: number; name: string; mrn: string; age: number | null; sex: string };
+  encounter_id: number | null; complaint: string | null; condition: string | null;
+  genes: { results: string[]; actionable: { gene: string; severity: string; drugs: string[]; alternatives: string[] }[]; missing: string[] };
+  drug: { drug: string; verdict: string } | null;
+  options: PrecisionOption[];
+  risk: { name: string; value: string; tone: "ok" | "info" | "warn" | "critical"; note: string }[];
+  next_calcs: { tool: string; label: string }[];
+  evidence: { available: boolean; label: string; matched_on?: string[]; n?: number; caveats?: string[]; basis?: string;
+    trace: { step: string; by?: string; result: string }[]; summary: string };
+  lines: string[]; summary: string; advisory: string; sources: string[];
+}
+
+/** One event on a patient's timeline (api/app/timeline.py). */
+export interface TimelineItem {
+  at: string; kind: string; icon: string; title: string; detail: string | null; by: string | null;
+  tone: "ok" | "info" | "warn" | "critical"; ref: number | null;
+}

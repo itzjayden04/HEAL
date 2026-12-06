@@ -220,6 +220,7 @@ const dataUrl = (f: File) => new Promise<string>((ok, bad) => {
 
 /** The patient's gene results, and a button to read more from a lab report (PDF, photo or text). */
 function GeneStrip({ pat, onSaved }: { pat: Patient; onSaved: () => void }) {
+  const { go } = useHeal();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -252,6 +253,11 @@ function GeneStrip({ pat, onSaved }: { pat: Patient; onSaved: () => void }) {
           onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); }} />
       </div>
       {err && <p className="text-critical">{err}</p>}
+      {genes.length > 0 && (
+        <button onClick={() => go("patient", pat.id)} className="inline-flex items-center gap-1 text-muted hover:text-primary hover:underline">
+          <Icon name="genetics" size={14} />Precision review: options, risk and patients like this one
+        </button>
+      )}
     </div>
   );
 }
