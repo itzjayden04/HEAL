@@ -50,6 +50,8 @@ class Patient(TimestampMixin, Base):
     weight_kg: Mapped[float | None] = mapped_column(Float)
     egfr: Mapped[float | None] = mapped_column(Float)  # mL/min/1.73m2, drives renal dose adjustment
     allergies: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    # Gene results read from lab reports (app/pgx.py): [{"gene", "result", "diplotype"?, "source", "recorded_by", "recorded_at"}]
+    pgx: Mapped[list] = mapped_column(JSONB, default=list)
     phone: Mapped[str | None] = mapped_column(String(32))
     notes: Mapped[str | None] = mapped_column(Text)
 

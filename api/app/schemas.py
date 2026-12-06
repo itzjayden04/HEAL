@@ -17,6 +17,7 @@ class PatientOut(ORM):
     weight_kg: float | None
     egfr: float | None
     allergies: list[str]
+    pgx: list[dict] | None = None
 
 
 class BedOut(ORM):

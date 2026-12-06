@@ -53,7 +53,11 @@ export interface Agent {
 export interface Patient {
   id: number; mrn: string; full_name: string; date_of_birth: string; sex: string;
   weight_kg: number | null; egfr: number | null; allergies: string[];
+  pgx?: GeneResult[] | null;
 }
+
+/** A gene result read from a lab report (api/app/pgx.py). HLA alleles are "positive"/"negative"; others a phenotype. */
+export interface GeneResult { gene: string; result: string; diplotype?: string; source?: string; recorded_by?: string; recorded_at?: string }
 
 export interface Encounter {
   id: number; patient_id: number; encounter_type: string; department: string; status: string;
