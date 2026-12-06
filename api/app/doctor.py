@@ -297,7 +297,8 @@ def check_line(drug: FormularyDrug | None, patient: Patient, line: dict) -> dict
     name = str(line.get("drug") or (drug.name if drug else "")).strip()
     findings = pgx.check(name, getattr(patient, "pgx", None))
     if findings:
-        out["flags"] = [f.message for f in findings] + list(out.get("flags") or [])
+        said = {f.message for f in findings}  # the dose check may already carry the same gene message
+        out["flags"] = [f.message for f in findings] + [x for x in (out.get("flags") or []) if x not in said]
         out["genes"] = [f.as_dict() for f in findings]
         worst = findings[0].severity
         if worst == "block":

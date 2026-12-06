@@ -7,6 +7,7 @@ show "how this was calculated" and the LLM can explain it without inventing numb
 import math
 from dataclasses import dataclass, field
 
+from app import pgx
 from app.models import FormularyDrug, Patient
 
 
@@ -55,6 +56,22 @@ def compute_dose(drug: FormularyDrug, patient: Patient) -> DoseResult:
         res.steps.append(f"Allergy check: {drug.allergy_group} allergy recorded, so the drug is blocked.")
         return res
     res.steps.append("Allergy check: no matching allergy.")
+
+    # 1b. Gene check (CPIC rules in app/pgx.py): a "block" result stops like an allergy; a "warn" is flagged.
+    findings = pgx.check(drug.name, getattr(patient, "pgx", None))
+    for f in findings:
+        if f.severity == "block":
+            res.contraindicated = True
+            res.warnings.append(f.message)
+            res.steps.append(f"Gene check: {f.result}, so the drug is blocked ({f.rule_id}).")
+            return res
+        if f.severity == "warn":
+            res.warnings.append(f.message)
+            res.steps.append(f"Gene check: {f.result}, flagged for the prescriber ({f.rule_id}).")
+        else:
+            res.steps.append(f"Gene check: no {f.gene} result on record.")
+    if not findings:
+        res.steps.append("Gene check: no gene rule for this medicine.")
 
     # 2. Base dose.
     if drug.fixed_dose is not None:

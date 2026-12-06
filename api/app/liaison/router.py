@@ -73,7 +73,7 @@ _NAME_STOP = {"bin", "binti", "bt", "a/l", "a/p", "van", "de", "the", "and"}
 def _match_patients(db: Session, text: str, ref: str | None) -> list[Patient]:
     patients = db.scalars(select(Patient)).all()
     hay = f" {(ref or '')} {text} ".lower()
-    if (m := re.search(r"heal-\d+", hay)):
+    if (m := re.search(r"\bheal-[a-z]*\d+\b", hay)):  # HEAL-1004, and sample MRNs like HEAL-PGX1
         return [p for p in patients if p.mrn.lower() == m.group(0)]
     if (b := re.search(r"\bbed\s+([a-z0-9\-]+)", hay)):
         bed = db.scalar(select(Bed).where(func.lower(Bed.label) == b.group(1)))

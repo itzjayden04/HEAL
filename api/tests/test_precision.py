@@ -94,3 +94,71 @@ def test_liaison_routes_precision_questions():
     liaison = next(r for r in agent_rows() if r[0] == "liaison")
     assert "precision.review" in liaison[5]
     assert any(r[0] == "precision.review" for r in tool_rows())
+
+
+# ---------------------------------------------------------------- fixes found testing on the live site
+
+def test_dose_suggestions_run_the_gene_check():
+    from app.dosing import compute_dose
+    from app.doctor import check_line
+    from app.models import FormularyDrug
+
+    def drug(name, cls, fixed, ms, md):
+        return FormularyDrug(name=name, drug_class=cls, route="PO", frequency="every 12 h", unit="mg", dose_per_kg=None,
+                             fixed_dose=fixed, max_single_dose=ms, max_daily_dose=md, renal_egfr_threshold=None,
+                             renal_factor=None, round_to=1, allergy_group=None)
+
+    def pt(results):
+        return Patient(full_name="Sample", sex="F", weight_kg=60, egfr=100, allergies=[], pgx=results)
+
+    cbz = drug("Carbamazepine", "Anticonvulsant", 100, 400, 1200)
+    blocked = compute_dose(cbz, pt([{"gene": "HLA-B*15:02", "result": "positive"}]))
+    assert blocked.contraindicated and blocked.dose is None
+    assert blocked.warnings[0].startswith("Genes: HLA-B*15:02 positive")
+    assert compute_dose(cbz, pt([{"gene": "HLA-B*15:02", "result": "negative"},
+                                 {"gene": "HLA-A*31:01", "result": "negative"}])).dose == 100
+    clop = drug("Clopidogrel", "Antiplatelet", 75, 600, 600)
+    warned = compute_dose(clop, pt([{"gene": "CYP2C19", "result": "poor metabolizer"}]))
+    assert not warned.contraindicated and warned.dose == 75 and "ticagrelor" in warned.warnings[0]
+    # the prescription check shows the gene message once, not once from the dose check and again from the gene check
+    out = check_line(cbz, pt([{"gene": "HLA-B*15:02", "result": "positive"}]),
+                     {"drug": "Carbamazepine", "dose": 100, "route": "PO", "frequency": "every 12 h"})
+    assert out["verdict"] == "block" and sum(f.startswith("Genes: HLA-B*15:02") for f in out["flags"]) == 1
+
+
+def test_liaison_reads_sample_mrns():
+    from app.liaison.classifier import find_patient_ref
+    from app.liaison.router import _match_patients
+
+    assert find_patient_ref("Is carbamazepine safe for HEAL-PGX1?") == "HEAL-PGX1"
+    assert find_patient_ref("summary for heal-1004 please") == "HEAL-1004"
+    people = [Patient(id=1, mrn="HEAL-1004", full_name="Priya Subramaniam"),
+              Patient(id=2, mrn="HEAL-PGX1", full_name="Nur Izzati binti Hassan")]
+
+    class FakeDb:
+        def scalars(self, stmt):
+            return type("R", (), {"all": lambda self: people})()
+
+    assert [p.mrn for p in _match_patients(FakeDb(), "Is carbamazepine safe for HEAL-PGX1?", "HEAL-PGX1")] == ["HEAL-PGX1"]
+    assert [p.mrn for p in _match_patients(FakeDb(), "how is HEAL-1004", None)] == ["HEAL-1004"]
+
+
+def test_safety_questions_never_become_dose_drafts(monkeypatch):
+    from app.liaison import classifier
+
+    def first(text):
+        return keyword_classify(text, FORMULARY).guesses[0].intent
+
+    assert first("Is carbamazepine safe for Nur Izzati?") == "precision"
+    assert first("is codeine ok to give Kumaresan") == "precision"
+    assert first("dose of carbamazepine for Nur Izzati") == "medication"
+    assert first("is she safe to discharge") == "discharge"  # no medicine named: not a gene question
+
+    class ModelSaysDose:  # the live model routed this to a dose suggestion; the rule must overrule it
+        def complete_json(self, system, user, max_tokens=800):
+            return {"intents": [{"intent": "medication", "text": "Is carbamazepine safe for Nur Izzati?",
+                                 "confidence": 0.9, "patient_ref": "Nur Izzati", "fields": {"drug": "Carbamazepine"}}]}
+
+    monkeypatch.setattr(classifier, "get_llm", lambda: ModelSaysDose())
+    out = classifier.llm_classify("Is carbamazepine safe for Nur Izzati?", FORMULARY, "")
+    assert out.guesses[0].intent == "precision" and out.guesses[0].fields == {"drug": "Carbamazepine"}
