@@ -1,10 +1,15 @@
+import base64
+import binascii
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.concurrency import run_in_threadpool
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import audit
+from app import audit, pgx
+from app.liaison import attachments as files
 from app.auth import actor, require_admin
 from app.db import get_db
 from app.dosing import DosingError, compute_dose
@@ -67,6 +72,46 @@ def get_patient(patient_id: int, db: Session = Depends(get_db)):
     if p is None:
         raise HTTPException(404, "Patient not found")
     return p
+
+
+class GenotypeIn(BaseModel):
+    """A lab genotype report (PDF, photo or text file) as base64, like POST /liaison/extract."""
+    name: str = Field(min_length=1, max_length=255)
+    mime: str | None = Field(default=None, max_length=120)
+    data: str = Field(min_length=1, max_length=files.MAX_BYTES * 4 // 3 + 16)
+
+
+@router.post("/patients/{patient_id}/genotype")
+async def record_genotype(patient_id: int, body: GenotypeIn, db: Session = Depends(get_db)):
+    """Read gene results from a lab report and save them on the patient (T1, logged).
+
+    Reading is deterministic (app/pgx.py patterns), so nothing is invented. Results then drive the gene check in
+    Prescription: compare my plan. The report itself isn't stored; each result keeps the file name it came from."""
+    p = db.get(Patient, patient_id)
+    if p is None:
+        raise HTTPException(404, "Patient not found")
+    raw = body.data.split(",", 1)[1] if body.data.startswith("data:") else body.data
+    try:
+        data = base64.b64decode(raw, validate=True)
+    except (binascii.Error, ValueError):
+        raise HTTPException(400, "That file didn't upload properly. Try again.")
+    try:
+        read = await run_in_threadpool(files.extract, body.name, body.mime, data)
+    except files.UnsupportedFile as e:
+        raise HTTPException(415, str(e))
+    found = pgx.parse_report(read.text)
+    if not found:
+        raise HTTPException(422, "No gene results found in that report. HEAL reads lines like "
+                                 "'HLA-B*15:02 Positive' or 'CYP2C19 *2/*2 Poor metabolizer'.")
+    who, role = actor()
+    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    new = [{**r, "source": read.name, "recorded_by": who, "recorded_at": now} for r in found]
+    p.pgx = pgx.merge(p.pgx, new)
+    audit.record(db, actor=who, actor_type="human", role=role, action="patient.genotype_recorded",
+                 entity="patient", entity_id=p.id, tier=Tier.T1.value,
+                 details={"file": read.name, "results": [pgx.label(r) for r in found]})
+    db.commit()
+    return {"patient_id": p.id, "found": found, "pgx": p.pgx}
 
 
 @router.get("/encounters", response_model=list[EncounterOut])

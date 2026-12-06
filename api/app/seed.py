@@ -205,6 +205,9 @@ def seed(db) -> None:
     db.add(AuditLog(actor="seed", actor_type="system", action="seed.completed",
                     details={"patients": len(patients), "beds": len(beds), "drugs": len(FORMULARY)}))
     db.commit()
+    from app import pgx_demo
+
+    pgx_demo.ensure(db)  # Precision Prescribing sample patients and medicines
     seed_suggestions(db, encounters)
 
 

@@ -1,0 +1,99 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Length 1127 >>
+stream
+BT
+50 790 Td
+16 TL
+/F1 11 Tf
+(SAMPLE DATA - FICTIONAL PATIENT - NOT FOR CLINICAL USE) Tj
+T*
+/F1 11 Tf
+() Tj
+T*
+/F2 12 Tf
+(HEAL Demo Genomics Laboratory) Tj
+T*
+/F2 12 Tf
+(PHARMACOGENOMIC TEST REPORT) Tj
+T*
+/F1 11 Tf
+() Tj
+T*
+/F1 11 Tf
+(Patient: Kumaresan a/l Muthu        MRN: HEAL-PGX3) Tj
+T*
+/F1 11 Tf
+(Date of birth: 09/11/1985     Sex: M) Tj
+T*
+/F1 11 Tf
+(Specimen: blood \(EDTA\)   Collected: 02/12/2026   Reported: 04/12/2026) Tj
+T*
+/F1 11 Tf
+(Test: pharmacogenomic panel) Tj
+T*
+/F1 11 Tf
+() Tj
+T*
+/F2 12 Tf
+(RESULTS        Genotype     Phenotype) Tj
+T*
+/F1 11 Tf
+(CYP2D6          *1/*2xN      Ultrarapid Metabolizer) Tj
+T*
+/F1 11 Tf
+(CYP2C19         *1/*17       Rapid Metabolizer) Tj
+T*
+/F1 11 Tf
+() Tj
+T*
+/F1 11 Tf
+(Interpretation: codeine and tramadol are converted too fast; risk of toxicity.) Tj
+T*
+/F1 11 Tf
+() Tj
+T*
+/F1 11 Tf
+(Method: targeted genotyping \(sample report for a software demo\).) Tj
+T*
+/F1 11 Tf
+(Recommendations follow CPIC guidelines \(cpicpgx.org\). A clinician and pharmacist decide.) Tj
+T*
+/F1 11 Tf
+() Tj
+T*
+/F1 11 Tf
+(Reported by: Demo Lab Scientist    Verified by: Demo Pathologist) Tj
+T*
+ET
+endstream
+endobj
+xref
+0 7
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000251 00000 n 
+0000000348 00000 n 
+0000000450 00000 n 
+trailer
+<< /Size 7 /Root 1 0 R >>
+startxref
+1629
+%%EOF

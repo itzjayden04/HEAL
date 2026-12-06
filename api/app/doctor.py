@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 
 from sqlalchemy import select
 
+from app import pgx
 from app.autonomy import tool
 from app.dosing import DosingError, compute_dose
 from app.models import ClinicalNote, Encounter, FormularyDrug, Patient, Tier
@@ -287,6 +288,22 @@ def per_day(freq: str) -> int:
 
 
 def check_line(drug: FormularyDrug | None, patient: Patient, line: dict) -> dict:
+    """Dose checks (below), then the gene check (app/pgx.py) against the patient's recorded gene results."""
+    out = _dose_check(drug, patient, line)
+    name = str(line.get("drug") or (drug.name if drug else "")).strip()
+    findings = pgx.check(name, getattr(patient, "pgx", None))
+    if findings:
+        out["flags"] = [f.message for f in findings] + list(out.get("flags") or [])
+        out["genes"] = [f.as_dict() for f in findings]
+        worst = findings[0].severity
+        if worst == "block":
+            out["verdict"] = "block"
+        elif worst == "warn" and out["verdict"] in ("ok", "info"):
+            out["verdict"] = "warn"
+    return out
+
+
+def _dose_check(drug: FormularyDrug | None, patient: Patient, line: dict) -> dict:
     name = str(line.get("drug") or "").strip()
     out = {"drug": name, "mine": line, "flags": [], "verdict": "ok"}
     if drug is None:
@@ -368,12 +385,12 @@ def prescription_compare(ctx, encounter_id: int, lines: list, diagnosis: str = "
     not_used = [u for u in usual if not any(u.lower() == c["drug"].lower() for c in checked)]
     block = any(c["verdict"] == "block" for c in checked)
     out = {"patient": patient.full_name, "weight_kg": patient.weight_kg, "egfr": patient.egfr, "allergies": patient.allergies or [],
-           "lines": checked, "across": across, "usual_for_diagnosis": usual, "usual_not_prescribed": not_used,
+           "genes": [pgx.label(r) for r in (patient.pgx or [])], "lines": checked, "across": across, "usual_for_diagnosis": usual, "usual_not_prescribed": not_used,
            "verdict": "block" if block else "warn" if any(c["verdict"] == "warn" for c in checked) or across else "ok",
            "advisory": ADVISORY}
     if send:
         if block:
-            raise ValueError("A line is blocked (allergy or over the maximum). Change it before sending.")
+            raise ValueError("A line is blocked (allergy, gene result or over the maximum). Change it before sending.")
         ids = []
         for c in checked:
             if c["verdict"] in ("unknown", "incomplete"):

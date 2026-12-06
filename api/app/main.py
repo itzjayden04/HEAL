@@ -24,6 +24,10 @@ async def lifespan(_: FastAPI):
 
     with SessionLocal() as db:
         logging.getLogger("heal").info("Messages: %s first messages posted", staff_messages.ensure_defaults(db))
+    from app import pgx_demo
+
+    with SessionLocal() as db:
+        logging.getLogger("heal").info("Precision Prescribing samples: %s added", pgx_demo.ensure(db))
     from app import imaging_ai
 
     imaging_ai.warm_up()  # loads the image models in the background

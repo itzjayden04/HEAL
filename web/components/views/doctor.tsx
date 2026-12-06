@@ -1,11 +1,11 @@
 "use client";
 // Diagnosis and prescription for every doctor. The doctor writes down their own thinking first; HEAL then shows its
 // view from the same facts, side by side. Second opinion only: the doctor decides, and anything that counts is signed.
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { post } from "@/lib/api";
 import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
-import type { Drug, Note, StepField } from "@/lib/types";
+import type { Drug, GeneResult, Note, Patient, StepField } from "@/lib/types";
 import { NoteSheet } from "../notes";
 import { Sheet } from "../overlay";
 import { encounterOptions, Picker, type PickOption } from "../picker";
@@ -196,7 +196,8 @@ export function DiagnosisSheet({ agent, onClose, onPrescribe }: { agent: string;
 
 // ================================================================ prescription
 interface Line { key: string; drug: string; dose: string; route: string; frequency: string; days: string }
-interface Checked { drug: string; verdict: "ok" | "info" | "warn" | "block" | "unknown" | "incomplete"; flags: string[]; heal?: { dose: number | null; unit: string; route: string; frequency: string; steps: string[] } | null; per_day?: number }
+interface GeneFinding { rule_id: string; gene: string; result: string; severity: "block" | "warn" | "info"; message: string; alternatives: string[]; guideline: string }
+interface Checked { drug: string; verdict: "ok" | "info" | "warn" | "block" | "unknown" | "incomplete"; flags: string[]; genes?: GeneFinding[]; heal?: { dose: number | null; unit: string; route: string; frequency: string; steps: string[] } | null; per_day?: number }
 interface RxResult { patient: string; weight_kg: number | null; egfr: number | null; allergies: string[]; lines: Checked[]; across: string[]; usual_for_diagnosis: string[]; usual_not_prescribed: string[]; verdict: string; advisory: string; approval_ids?: number[] }
 const VERDICT: Record<string, { label: string; tone: keyof typeof TONE; icon: string }> = {
   ok: { label: "Matches", tone: "ok", icon: "check_circle" }, info: { label: "Check", tone: "info", icon: "info" }, warn: { label: "Differs", tone: "warn", icon: "warning" },
@@ -204,6 +205,56 @@ const VERDICT: Record<string, { label: string; tone: keyof typeof TONE; icon: st
 };
 let lineSeq = 0;
 const blank = (): Line => ({ key: `l${lineSeq++}`, drug: "", dose: "", route: "", frequency: "", days: "" });
+/** Fictional lab reports for the sample patients (api/app/pgx_demo.py), served from web/public/samples. */
+const SAMPLE_REPORT: Record<string, string> = {
+  "HEAL-PGX1": "genotype-nur-izzati.pdf", "HEAL-PGX2": "genotype-lee-chee-keong.pdf", "HEAL-PGX3": "genotype-kumaresan.pdf",
+};
+const geneLabel = (g: GeneResult) => [g.gene, g.diplotype, g.result].filter(Boolean).join(" ");
+/** A result that changes prescribing: an HLA risk allele carried, or a non-normal phenotype. */
+const geneRisk = (g: GeneResult) => g.gene.startsWith("HLA-") ? g.result === "positive" : !/^normal\b/.test(g.result);
+const dataUrl = (f: File) => new Promise<string>((ok, bad) => {
+  const r = new FileReader();
+  r.onload = () => ok(String(r.result)); r.onerror = () => bad(new Error("Couldn't open that file"));
+  r.readAsDataURL(f);
+});
+
+/** The patient's gene results, and a button to read more from a lab report (PDF, photo or text). */
+function GeneStrip({ pat, onSaved }: { pat: Patient; onSaved: () => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const genes = pat.pgx ?? [];
+  async function upload(f: File) {
+    setBusy(true); setErr(null);
+    try {
+      await post(`/api/patients/${pat.id}/genotype`, { name: f.name, mime: f.type || null, data: await dataUrl(f) });
+      onSaved();
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); if (input.current) input.current.value = ""; }
+  }
+  return (
+    <div className="space-y-1.5 rounded-[12px] bg-well px-3 py-2 text-[12.5px]">
+      <div className="flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 inline-flex items-center gap-1 text-muted"><Icon name="genetics" size={15} />Genes</span>
+        {genes.length === 0 && <span className="text-ink-2">none on record</span>}
+        {genes.map((g) => (
+          <span key={g.gene} title={g.source ? `From ${g.source}` : undefined}
+            className={cx("rounded-full border px-2 py-0.5 text-[11.5px] font-semibold", geneRisk(g) ? TONE.block : "border-line bg-surface text-ink-2")}>{geneLabel(g)}</span>
+        ))}
+        {SAMPLE_REPORT[pat.mrn] && (
+          <a href={`/samples/${SAMPLE_REPORT[pat.mrn]}`} target="_blank" rel="noreferrer" className="ml-auto text-muted hover:text-primary hover:underline"
+            title="A fictional lab report for this sample patient. Download it, then add it here.">Sample report</a>
+        )}
+        <button onClick={() => input.current?.click()} disabled={busy}
+          className={cx(!SAMPLE_REPORT[pat.mrn] && "ml-auto", "inline-flex items-center gap-1 font-semibold text-primary hover:underline disabled:opacity-50")}>
+          <Icon name="upload_file" size={15} />{busy ? "Reading…" : "Add genotype report"}
+        </button>
+        <input ref={input} type="file" accept="application/pdf,image/*,.txt" className="hidden"
+          onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); }} />
+      </div>
+      {err && <p className="text-critical">{err}</p>}
+    </div>
+  );
+}
 
 export function PrescriptionSheet({ agent, onClose, start }: { agent: string; onClose: () => void; start?: { encounter: string; diagnosis: string } }) {
   const h = useHeal();
@@ -258,11 +309,15 @@ export function PrescriptionSheet({ agent, onClose, start }: { agent: string; on
               <span className={cx(pat.allergies.length > 0 && "font-semibold text-critical")}><span className="font-normal text-muted">Allergies </span>{pat.allergies.join(", ") || "none recorded"}</span>
             </div>
           )}
+          {pat && <GeneStrip pat={pat} onSaved={() => { setRes(null); h.reload(); }} />}
           <ul className="space-y-2.5">
             {lines.map((l, i) => {
               const d = drugs?.find((x) => x.name === l.drug);
               const c = res?.lines.filter((x) => x.drug)[lines.filter((x) => x.drug).findIndex((x) => x.key === l.key)];
-              const v = c ? VERDICT[c.verdict] : null;
+              const gene = c?.genes?.find((g) => g.severity !== "info");
+              const v = c ? (gene && gene.severity === c.verdict
+                ? { label: c.verdict === "block" ? "Blocked by genes" : "Gene warning", tone: c.verdict as keyof typeof TONE, icon: "genetics" }
+                : VERDICT[c.verdict]) : null;
               return (
                 <li key={l.key} className={cx("rounded-card bg-surface p-3 shadow-card", v && `border ${TONE[v.tone].split(" ")[0]}`)}>
                   <div className="flex items-center gap-2">

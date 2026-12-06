@@ -18,6 +18,10 @@ function toastFor(method: string, path: string, body: unknown, data: unknown): s
     [/\/notes\/\d+\/sign$/, "Signed. The document is final."],
     [/^\/api\/patients$/, "Patient registered and added to the queue"],
     [/\/vitals$/, "Vitals saved"],
+    [/^\/api\/patients\/\d+\/genotype$/, () => {
+      const n = (((data ?? {}) as { found?: unknown[] }).found ?? []).length;
+      return `Gene results saved from the report (${n} found)`;
+    }],
     [/^\/api\/tasks\/\d+$/, () => (b.status === "done" ? "Job done" : b.status === "in_progress" ? "Job started" : "Job updated")],
     [/^\/api\/users$/, "Staff account created"],
     [/^\/api\/users\/\d+$/, () => (b.password ? "Password set. They are signed out everywhere." : "Changes saved")],
