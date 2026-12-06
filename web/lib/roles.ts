@@ -149,7 +149,7 @@ const NAV_ICON: Record<string, string> = {
   clipboard: "assignment_ind", users: "group", activity: "monitor_heart", "layout-grid": "dashboard",
   "check-circle": "task_alt", inbox: "inbox", bed: "bed", scroll: "receipt_long", stethoscope: "stethoscope",
   scan: "radiology", "file-text": "description", pill: "medication", "book-open": "menu_book",
-  "bed-double": "king_bed", repeat: "sync_alt", "log-out": "logout", shield: "shield_person",
+  "bed-double": "king_bed", repeat: "sync_alt", "log-out": "logout", shield: "shield_person", library: "local_library",
 };
 export const navIcon = (name: string) => NAV_ICON[name] ?? name;
 

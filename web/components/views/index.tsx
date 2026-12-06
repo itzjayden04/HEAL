@@ -8,6 +8,7 @@ import { RoleAssistant } from "./assistant";
 import { ActivityLog } from "./activity";
 import { Approvals, AuditLog, TaskInbox } from "./common";
 import { Inbox } from "./inbox";
+import { Knowledge } from "./knowledge";
 import { EdBoard, PhysicianOverview, Triage } from "./ed";
 import { PatientDetail } from "./patient";
 import { Formulary, PharmacyVerify } from "./pharmacy";
@@ -26,11 +27,12 @@ const VIEWS: Record<string, React.ComponentType> = {
   worklist: RadiologyWorklist, reports: RadiologyReport, verify: PharmacyVerify, formulary: Formulary,
   ward: Ward, handover: Handover, discharges: Discharges, approvals: Approvals, tasks: TaskInbox, beds: BedBoard,
   audit: AuditLog, activity: ActivityLog, notifications: Inbox, patient: PatientDetail, governance: Governance, staff: Staff, agent: RoleAssistant,
+  knowledge: Knowledge,
 };
 
 // Pages every role has. Everything else must be on the workspace's own navigation, for administrators too: an
 // administrator sees another role's pages only after opening that role's workspace from the admin home.
-const EVERYONE = new Set(["home", "agent", "notifications", "patient", "activity"]);
+const EVERYONE = new Set(["home", "agent", "notifications", "patient", "activity", "knowledge"]);
 
 export function Views() {
   const { view, role, manifest, go, user } = useHeal();

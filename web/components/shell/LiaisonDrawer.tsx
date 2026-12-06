@@ -8,7 +8,7 @@ import { DEPARTMENT_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { clamp, type Slot, startDrag } from "@/lib/layout";
 import { useApi } from "@/lib/useApi";
-import type { AuditEntry, ChatMessage, ChatThread, Leaf, LiaisonActivityItem } from "@/lib/types";
+import type { AuditEntry, ChatMessage, ChatThread, KnowledgeSource, Leaf, LiaisonActivityItem } from "@/lib/types";
 import { cx, Dot, Icon, SearchInput, Segmented, TierBadge } from "../ui";
 import { Frame, type FrameAnswer } from "./frames";
 
@@ -33,6 +33,23 @@ const EXAMPLES: Record<string, string[]> = {
 };
 
 // ---------------------------------------------------------------- files and voice
+/** The knowledge base sections Liaison read before answering, so staff can see where an answer came from. */
+function Sources({ list }: { list: KnowledgeSource[] }) {
+  const { go } = useHeal();
+  return (
+    <div className="mt-2 border-t border-line pt-1.5">
+      <p className="flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.04em] text-faint"><Icon name="local_library" size={13} /> From the knowledge base</p>
+      <ul className="mt-1 flex flex-wrap gap-1">
+        {list.map((s) => (
+          <li key={s.id}>
+            <button onClick={() => go("knowledge")} title={s.sources} className="max-w-[220px] truncate rounded-full bg-well px-2 py-0.5 text-[11px] text-muted hover:text-ink">{s.title}: {s.heading}</button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 // Files are read to text on the server (PDF text layer, OCR for images and scans); only that text goes to Liaison.
 type Kind = "pdf" | "image" | "text";
 type Att = { key: string; name: string; kind: Kind; status: "reading" | "ready" | "error"; text?: string; chars?: number; note?: string | null; error?: string };
@@ -194,7 +211,8 @@ function Bubble({ m, ctx }: { m: Msg; ctx: FrameCtx }) {
           )}
           <p className="whitespace-pre-line text-[13px] leading-[19px]">{m.data.answer}</p>
           {leaves.length > 0 && <ul className="mt-2 space-y-1.5">{leaves.map((l, i) => <LeafCard key={l.ref ?? i} l={l} ctx={ctx} />)}</ul>}
-          <p className="mt-1 text-[10.5px] text-faint">{ago(m.created_at)} · from the file text, please check against the original</p>
+          {m.data.sources && m.data.sources.length > 0 && <Sources list={m.data.sources} />}
+          <p className="mt-1 text-[10.5px] text-faint">{ago(m.created_at)} · {m.data.read?.length ? "from the file text, please check against the original" : m.data.classifier ?? "answered"}</p>
         </div>
       </div>
     );

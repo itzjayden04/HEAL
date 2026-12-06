@@ -158,9 +158,12 @@ export type ChatFrame =
       draft: { channel: string; target: string | null; priority: string; subject: string; body: string } }
   | { type: "actions"; title: string; options: { label: string; hint?: string; tool?: string | null; view?: string | null }[] };
 
+/** A section of the shared knowledge base that an agent read before answering. */
+export interface KnowledgeSource { id: string; doc: string; title: string; heading: string; sources: string }
+
 export interface ChatMessage {
   id: number; author: "user" | "liaison"; text: string; created_at: string;
-  data: { classifier?: string; status?: string; leaves?: Leaf[]; frame?: ChatFrame };
+  data: { classifier?: string; status?: string; leaves?: Leaf[]; frame?: ChatFrame; sources?: KnowledgeSource[] };
 }
 
 /** One thing this person asked Liaison to do, with its status as it stands now. */
