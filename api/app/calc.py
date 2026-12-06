@@ -872,6 +872,60 @@ def renal_hepatic(a: dict) -> dict:
                f"Kidney function {stage}.", rows, flags, acts)
 
 
+# ================================================================ medicine: stroke and bleeding risk (anticoagulation)
+@calc("assist.cha2ds2vasc", "Stroke risk in AF (CHA2DS2-VASc)", "medicine",
+      "Stroke risk in atrial fibrillation, the score that decides whether to offer an anticoagulant.",
+      Q("age", "Age", "int", "years"), Q("sex", "Sex", "choice", options=SEX),
+      *yes(("chf", "Heart failure or LV dysfunction"), ("hypertension", "Hypertension"), ("diabetes", "Diabetes"),
+           ("stroke_tia", "Previous stroke, TIA or thromboembolism"), ("vascular", "Vascular disease (MI, PAD, aortic plaque)")),
+      basis="CHA2DS2-VASc (Lip et al., Chest 2010); ESC 2020 AF guideline thresholds")
+def cha2ds2vasc(a: dict) -> dict:
+    age = _num(a.get("age"), "Age")
+    female = (a.get("sex") or "M") == "F"
+    pts = [("Heart failure", a.get("chf"), 1), ("Hypertension", a.get("hypertension"), 1),
+           ("Age 75 or over", age >= 75, 2), ("Diabetes", a.get("diabetes"), 1),
+           ("Stroke, TIA or thromboembolism", a.get("stroke_tia"), 2), ("Vascular disease", a.get("vascular"), 1),
+           ("Age 65 to 74", 65 <= age < 75, 1), ("Female sex", female, 1)]
+    score = sum(p for _, on, p in pts if on)
+    other = score - (1 if female else 0)  # female sex alone is a risk modifier, not a reason to treat
+    if other >= 2:
+        band, tone, acts = "High risk", "warn", ["Offer an oral anticoagulant unless contraindicated",
+                                                 "Check bleeding risk (HAS-BLED) and fix what can be fixed"]
+    elif other == 1:
+        band, tone, acts = "Intermediate risk", "info", ["Consider an oral anticoagulant; decide with the patient"]
+    else:
+        band, tone, acts = "Low risk", "ok", ["No anticoagulant needed for stroke prevention", "Reassess yearly or if things change"]
+    return res(score, band, tone, f"CHA2DS2-VASc {score}: {band.lower()}.",
+               [(n, f"+{p}") for n, on, p in pts if on], [], acts)
+
+
+@calc("assist.hasbled", "Bleeding risk on anticoagulation (HAS-BLED)", "medicine",
+      "Major bleeding risk on an anticoagulant, and the risk factors that can be changed.",
+      Q("age", "Age", "int", "years"),
+      *yes(("uncontrolled_htn", "Uncontrolled hypertension (systolic over 160)"),
+           ("renal", "Abnormal kidney function (dialysis, transplant or creatinine 200 µmol/L or more)"),
+           ("liver", "Abnormal liver function (cirrhosis, or bilirubin over 2x / enzymes over 3x normal)"),
+           ("stroke", "Previous stroke"), ("bleeding", "Previous major bleeding or bleeding tendency"),
+           ("labile_inr", "Labile INR (time in range under 60%)"),
+           ("drugs", "Antiplatelet or NSAID use"), ("alcohol", "Alcohol 8 or more drinks a week")),
+      basis="HAS-BLED (Pisters et al., Chest 2010)")
+def hasbled(a: dict) -> dict:
+    age = _num(a.get("age"), "Age")
+    pts = [("Hypertension", a.get("uncontrolled_htn"), True), ("Kidney function", a.get("renal"), False),
+           ("Liver function", a.get("liver"), False), ("Stroke", a.get("stroke"), False),
+           ("Bleeding", a.get("bleeding"), False), ("Labile INR", a.get("labile_inr"), True),
+           ("Elderly (over 65)", age > 65, False), ("Antiplatelet or NSAID", a.get("drugs"), True),
+           ("Alcohol", a.get("alcohol"), True)]
+    score = sum(1 for _, on, _ in pts if on)
+    fixable = [n for n, on, can in pts if on and can]
+    band, tone = ("High risk", "warn") if score >= 3 else ("Moderate risk", "info") if score == 2 else ("Low risk", "ok")
+    acts = [f"Address: {', '.join(fixable)}"] if fixable else []
+    acts.append("Review more often" if score >= 3 else "Usual review")
+    acts.append("A high score is a reason to fix risk factors and watch closely, not on its own to withhold anticoagulation")
+    return res(score, band, tone, f"HAS-BLED {score}: {band.lower()}.", [(n, "+1") for n, on, _ in pts if on],
+               [f"{len(fixable)} risk factor(s) can be changed"] if fixable else [], acts)
+
+
 # ================================================================ dietetics
 @calc("assist.must", "Malnutrition screen (MUST)", "dietetics", "Malnutrition Universal Screening Tool with the care pathway it triggers.",
       Q("weight_kg", "Weight now", "float", "kg"), Q("height_cm", "Height", "float", "cm"),

@@ -1,13 +1,14 @@
 "use client";
 import { useState } from "react";
 import { post } from "@/lib/api";
-import { ago, duration, minutesSince } from "@/lib/format";
+import { duration, minutesSince } from "@/lib/format";
 import { DEPARTMENT_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { Drug } from "@/lib/types";
 import { ApprovalCard, PatientBanner, VitalsGrid } from "../clinical";
 import { CaseFolder } from "./folder";
+import { PatientTimeline, PrecisionPanel } from "./precision";
 import { Button, Card, cx, Empty, ErrorNote, Field, Icon, inputCls, KeyValue, StatusPill, TierBadge, TriagePill } from "../ui";
 
 export function PatientDetail() {
@@ -42,6 +43,7 @@ export function PatientDetail() {
               {Object.keys(enc.vitals).length ? <VitalsGrid vitals={enc.vitals} /> : <p className="text-muted">No vitals on file for this visit.</p>}
             </Card>
           )}
+          <PrecisionPanel key={JSON.stringify(p.pgx ?? [])} patientId={p.id} />
           <section>
             <h2 className="mb-3 text-title font-semibold">Agent suggestions</h2>
             {suggestions.length === 0 ? (
@@ -71,19 +73,8 @@ export function PatientDetail() {
               ))}
             </ul>
           </Card>
-          {suggestions.length > 0 && (
-            <Card title="Timeline" icon="history" bodyClass="px-4 pb-4">
-              <ol className="relative ml-1 space-y-3 border-l border-line pl-4">
-                {suggestions.slice(0, 6).map((a) => (
-                  <li key={a.id} className="relative">
-                    <span className={cx("absolute top-1.5 -left-[20.5px] h-2 w-2 rounded-full ring-2 ring-surface", a.status === "approved" ? "bg-ok" : a.status === "rejected" ? "bg-critical" : "bg-t2-edge")} />
-                    <p className="text-[12.5px]">{a.action.replace("_", " ")} {a.status === "pending" ? "suggested" : a.status}</p>
-                    <p className="text-[11px] text-faint">{ago(a.decided_at ?? a.created_at)}{a.decided_by ? ` · ${a.decided_by}` : ""}</p>
-                  </li>
-                ))}
-              </ol>
-            </Card>
-          )}
+          <PatientTimeline patientId={p.id}
+            version={`${suggestions.map((a) => a.status).join("")}-${work.map((t) => t.status).join("")}-${(p.pgx ?? []).length}`} />
         </div>
       </div>
     </>

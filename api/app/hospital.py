@@ -271,6 +271,7 @@ BESPOKE = [
     ("tasks.worklist", "My team's worklist", "shared", "Open jobs sent to your team, oldest first.", "T0", None),
     ("notes.my_drafts", "My unsigned drafts", "shared", "Documents your agent drafted that still need your signature.", "T0", None),
     ("census.patients", "Patient census", "shared", "Patients currently in a department or ward.", "T0", None),
+    ("precision.review", "Precision prescribing review", "pharmacy", "Genes, risk and similar patients for one patient on one card. Read only; the prescriber decides.", "T0", None),
     ("reception.register", "Register patient", "reception", "Draft and save a registration from a form or referral.", "T1", None),
     ("reception.queue", "Arrival queue", "reception", "Place a patient into the ED waiting queue.", "T1", None),
     ("ed.triage_note", "Triage note", "ed", "Draft the triage note from vitals.", "T1", None),
@@ -542,7 +543,7 @@ ROLES: list[Role] = [
 ROLE_BY_NAME = {r.role: r for r in ROLES}
 DOCTOR_ROLES = {r.role for r in ROLES if r.group == "Doctors"}
 LIAISON = ("liaison", "Liaison", "liaison", "Coordinates hand-offs between departments and tracks task dependencies.",
-           ["patients.lookup", "beds.free", "tasks.create", "liaison.route"])
+           ["patients.lookup", "beds.free", "tasks.create", "liaison.route", "precision.review"])
 
 TIER_ORDER = {"T0": 0, "T1": 1, "T2": 2}
 

@@ -329,6 +329,11 @@ class Turn:
                  f"{waiting} suggestion{'s' if waiting != 1 else ''} waiting for sign-off, {open_tasks} open task{'s' if open_tasks != 1 else ''}."]
         self.leaf(g, "done", " ".join(x for x in parts if x), seq, patient=p, encounter_id=e["id"], result=r, note=note)
 
+    def do_precision(self, g, seq, p, enc, verify, note):
+        r = self.run("liaison", "precision.review", patient_id=p.id, drug_name=g.fields.get("drug"), question=g.text)
+        text = f"{p.full_name} ({p.mrn}): " + " ".join(r["lines"]) + " Open the patient for the full card. The prescriber decides."
+        self.leaf(g, "done", text, seq, patient=p, encounter_id=r.get("encounter_id"), result=r, note=note)
+
     def do_discharge(self, g, seq, p, enc, verify, note):
         if enc is None:
             raise ValueError(f"{p.full_name} has no open visit.")
