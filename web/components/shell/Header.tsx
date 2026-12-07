@@ -188,7 +188,7 @@ function Island() {
   return (
     <div ref={ref} className="relative flex justify-center">
       <button onClick={() => { setOpen(!open); if (!open) markRead(); }} aria-expanded={open} aria-label={`${focus.title}: ${item.text}. Open live progress`}
-        className="fx-soft flex h-9 max-w-[min(380px,56vw)] items-center gap-2 rounded-full bg-island py-1 pr-3 pl-1 text-white shadow-[0_6px_20px_-8px_rgb(0_0_0/0.5)] transition-all duration-500" style={{ outline: "1px solid color-mix(in srgb, var(--c-primary) 85%, transparent)", outlineOffset: 0 }}>
+        className="glass-chrome liquid-bubble flex h-9 max-w-[min(380px,56vw)] items-center gap-2 rounded-full py-1 pr-3 pl-1 text-ink">
         {main ? <Ring value={main.value} color={main.color} size={28} stroke={3} icon={main.icon} />
           : <span className="grid h-7 w-7 place-items-center"><Icon name="check_circle" size={17} fill /></span>}
         <span key={item.text} className="flex min-w-0 items-center gap-1.5 animate-rise">
@@ -199,22 +199,22 @@ function Island() {
       </button>
 
       {open && (
-        <div className="fixed inset-x-3 top-14 z-50 mx-auto max-w-[400px] overflow-hidden rounded-[24px] bg-island text-white sm:absolute sm:inset-x-auto sm:top-11 sm:w-[400px] shadow-[0_30px_80px_-20px_rgb(0_0_0/0.6)] animate-island" style={{ outline: "1px solid color-mix(in srgb, var(--c-primary) 70%, transparent)" }}>
+        <div className="fixed inset-x-3 top-14 z-50 mx-auto max-w-[400px] overflow-hidden rounded-[24px] glass-chrome glass-chrome-thick text-ink sm:absolute sm:inset-x-auto sm:top-11 sm:w-[400px] animate-island">
           <div className="flex items-baseline justify-between gap-3 px-5 pt-4">
             <p className="truncate text-[14px] font-semibold">{focus.title}</p>
-            <p className="shrink-0 text-[11.5px] text-white/50">{h.manifest?.display_name}</p>
+            <p className="shrink-0 text-[11.5px] text-muted">{h.manifest?.display_name}</p>
           </div>
 
           {focus.now.length > 0 && (
             <div className="mx-3 mt-3 space-y-1.5">
               {focus.now.slice(0, 2).map((n) => (
-                <div key={n.task.id} className="flex items-center gap-3 rounded-2xl bg-white/8 px-3 py-2">
+                <div key={n.task.id} className="flex items-center gap-3 rounded-2xl bg-ink/6 px-3 py-2">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-sys-green animate-pulse-ring" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px] font-medium">{n.task.title}</span>
-                    <span className="block truncate text-[11.5px] text-white/55">{duration(minutesSince(n.since))}{n.patient ? ` · ${n.patient}` : ""}</span>
+                    <span className="block truncate text-[11.5px] text-muted">{duration(minutesSince(n.since))}{n.patient ? ` · ${n.patient}` : ""}</span>
                   </span>
-                  <button disabled={busy === n.task.id} onClick={() => finish(n.task.id)} className="fx-primary h-7 rounded-full bg-white px-3 text-[12px] font-semibold text-black disabled:opacity-50">Done</button>
+                  <button disabled={busy === n.task.id} onClick={() => finish(n.task.id)} className="fx-primary h-7 rounded-full bg-ink px-3 text-[12px] font-semibold text-canvas disabled:opacity-50">Done</button>
                 </div>
               ))}
             </div>
@@ -224,34 +224,34 @@ function Island() {
             {bars.map((g) => (
               <button key={g.key} onClick={() => goto(g.go)} disabled={!g.go} className="group block w-full text-left">
                 <span className="flex items-baseline justify-between text-[12px]">
-                  <span className="font-medium text-white/85 group-hover:text-white">{g.label}</span>
-                  <span className="text-white/50 tnum">{g.text}</span>
+                  <span className="font-medium text-ink-2 group-hover:text-ink">{g.label}</span>
+                  <span className="text-muted tnum">{g.text}</span>
                 </span>
-                <span className="mt-1 block h-1 overflow-hidden rounded-full bg-white/10">
+                <span className="mt-1 block h-1 overflow-hidden rounded-full bg-ink/10">
                   <span className="block h-full rounded-full transition-[width] duration-700" style={{ width: `${Math.round(Math.max(0, Math.min(1, g.value)) * 100)}%`, background: g.color }} />
                 </span>
               </button>
             ))}
           </div>
 
-          <div className="border-t border-white/10 px-2 py-2">
+          <div className="border-t border-ink/10 px-2 py-2">
             {needs.length ? needs.map((n) => (
-              <button key={n.key} onClick={n.onClick} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left hover:bg-white/8">
+              <button key={n.key} onClick={n.onClick} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left hover:bg-ink/6">
                 <span style={{ color: n.tone }}><Icon name={n.icon} size={18} fill /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[13px]">{n.text}</span>
-                  {n.sub && <span className="block truncate text-[11.5px] text-white/50">{n.sub}</span>}
+                  {n.sub && <span className="block truncate text-[11.5px] text-muted">{n.sub}</span>}
                 </span>
-                <Icon name="chevron_right" size={16} className="text-white/25" />
+                <Icon name="chevron_right" size={16} className="text-faint" />
               </button>
-            )) : <p className="px-3 py-4 text-center text-[13px] text-white/55">Nothing needs you right now.</p>}
+            )) : <p className="px-3 py-4 text-center text-[13px] text-muted">Nothing needs you right now.</p>}
           </div>
 
-          <div className="flex items-center gap-2 border-t border-white/10 p-3">
-            <button onClick={() => goto(isAdmin ? "staff" : "tasks")} className="fx-primary h-9 flex-1 rounded-full bg-white text-[13px] font-semibold text-black hover:bg-white/90">
+          <div className="flex items-center gap-2 border-t border-ink/10 p-3">
+            <button onClick={() => goto(isAdmin ? "staff" : "tasks")} className="fx-primary h-9 flex-1 rounded-full bg-ink text-[13px] font-semibold text-canvas hover:bg-ink/90">
               {isAdmin ? "Manage staff" : "Open my jobs"}
             </button>
-            <button onClick={() => goto("notifications")} className="fx-soft h-9 rounded-full px-4 text-[13px] font-medium text-white/70 hover:bg-white/10 hover:text-white">All updates</button>
+            <button onClick={() => goto("notifications")} className="fx-soft h-9 rounded-full px-4 text-[13px] font-medium text-ink-2 hover:bg-ink/8 hover:text-ink">All updates</button>
           </div>
         </div>
       )}

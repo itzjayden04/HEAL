@@ -107,12 +107,12 @@
    No surface is #fff; contrast between ink and surfaces still clears WCAG AA. */
 :root {
   color-scheme: light;
-  --c-canvas: #eceae4;
-  --c-surface: #f7f6f2;
-  --c-elevated: #faf9f6;
-  --c-well: #ebe9e3;
-  --c-line: #dfddd6;
-  --c-line-strong: #cbc8c0;
+  --c-canvas: #f5f3f0;
+  --c-surface: #fbfbf9;
+  --c-elevated: #fdfcfb;
+  --c-well: #f3f2ef;
+  --c-line: #eae9e4;
+  --c-line-strong: #d8d6d0;
   --c-ink: #232325;
   --c-ink-2: #3d3c3a;
   --c-muted: #67655f;
@@ -148,7 +148,7 @@
   --c-purple: #af52de;
   --c-pink: #ff2d55;
   --c-gray: #8e8e93;
-  --c-seg: #faf9f6;
+  --c-seg: #fdfcfb;
   --c-shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 0 0 0.5px rgb(0 0 0 / 0.03);
   --c-shadow-float: 0 18px 48px -12px rgb(0 0 0 / 0.22), 0 4px 12px -4px rgb(0 0 0 / 0.08), 0 0 0 0.5px rgb(0 0 0 / 0.06);
 }
@@ -252,6 +252,55 @@
   backdrop-filter: saturate(180%) blur(28px);
   -webkit-backdrop-filter: saturate(180%) blur(28px);
 }
+/* Status island: clear glass with a chrome rim. A white, see-through body over a blurred page, a thick bright
+ * silver edge with a fine dark line just outside it (so it shows on light pages), and a sharp diagonal reflection
+ * across the top. Text uses the ink colours. glass-chrome-thick frosts more, for the open panel over busy content.
+ * Dark mode swaps the --gc-* values for a dim clear glass. */
+:root {
+  --gc-top: rgb(255 255 255 / 0.12); --gc-bottom: rgb(255 255 255 / 0.02);
+  --gc-thick-top: rgb(255 255 255 / 0.50); --gc-thick-bottom: rgb(250 250 252 / 0.36);
+  --gc-inner: rgb(0 0 0 / 0.06); --gc-outer: rgb(0 0 0 / 0.16); --gc-drop: rgb(0 0 0 / 0.20); --gc-shine: rgb(255 255 255 / 0.70);
+}
+:root[data-theme="dark"] {
+  --gc-top: rgb(255 255 255 / 0.07); --gc-bottom: rgb(255 255 255 / 0.01);
+  --gc-thick-top: rgb(52 54 60 / 0.55); --gc-thick-bottom: rgb(30 31 35 / 0.60);
+  --gc-inner: rgb(0 0 0 / 0.35); --gc-outer: rgb(0 0 0 / 0.50); --gc-drop: rgb(0 0 0 / 0.55); --gc-shine: rgb(255 255 255 / 0.22);
+}
+.glass-chrome {
+  position: relative; isolation: isolate;
+  background: linear-gradient(180deg, var(--gc-top), var(--gc-bottom));
+  backdrop-filter: blur(4px) saturate(160%) brightness(1.04);
+  -webkit-backdrop-filter: blur(4px) saturate(160%) brightness(1.04);
+  box-shadow:
+    inset 0 0 0 2px var(--gc-inner),               /* fine line inside the rim */
+    inset 0 2px 3px -1px rgb(255 255 255 / 0.60),  /* light catching the inner top edge */
+    0 0 0 1px var(--gc-outer),                     /* fine dark line outside, so the rim shows on light pages */
+    0 2px 6px -2px var(--gc-drop), 0 12px 28px -10px var(--gc-drop);
+}
+.glass-chrome-thick {
+  background: linear-gradient(180deg, var(--gc-thick-top), var(--gc-thick-bottom));
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+/* The chrome rim: a 1.5px ring, brightest along the top and bottom like polished metal. */
+.glass-chrome::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 1;
+  background: linear-gradient(180deg, rgb(255 255 255 / 1), rgb(200 203 210 / 0.75) 30%, rgb(170 173 180 / 0.55) 55%,
+    rgb(220 222 228 / 0.85) 82%, rgb(255 255 255 / 1));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+}
+/* The reflection: a hard-edged diagonal band of light over the upper part, behind the content. */
+.glass-chrome::after {
+  content: ""; position: absolute; inset: 2px; border-radius: inherit; pointer-events: none; z-index: -1;
+  background: linear-gradient(162deg, var(--gc-shine) 0%, color-mix(in srgb, var(--gc-shine) 35%, transparent) 42%, transparent 42.5%);
+}
+.liquid-bubble {
+  transition: transform 0.45s var(--ease-spring), box-shadow 0.3s var(--ease-out), max-width 0.5s var(--ease-out);
+}
+.liquid-bubble:hover { transform: scale(1.035); }
+.liquid-bubble:active { transform: scale(0.96); transition-duration: 0.12s; }
+
 @utility press { transition: transform 0.12s ease; &:active { transform: scale(0.97); } }
 
 /* ==================================================================== motion
