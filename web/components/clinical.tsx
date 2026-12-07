@@ -12,7 +12,7 @@ export function PatientLine({ p, sub, size = "md" }: { p?: Patient; sub?: React.
   const { go } = useHeal();
   if (!p) return <span className="text-muted">Unknown patient</span>;
   return (
-    <button onClick={(e) => { e.stopPropagation(); go("patient", p.id); }} className="group flex min-w-0 items-center gap-2.5 text-left">
+    <button onClick={(e) => { e.stopPropagation(); go("patient", p.id); }} className="group flex min-w-0 max-w-full items-center gap-2.5 text-left">
       {size === "md" && <Avatar name={p.full_name} size={30} />}
       <span className="min-w-0">
         <span className="block truncate font-medium text-ink group-hover:text-primary">

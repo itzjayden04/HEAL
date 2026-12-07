@@ -94,7 +94,7 @@ export function DraftList({ compact = false }: { compact?: boolean }) {
 
 /** Team jobs, documents to sign and the activity feed. Sits in whichever slot the person gave it: as a bottom panel
  *  (resizable height) or as a side column (resizable width). Ctrl/Cmd+J shows or hides it. */
-export function WorkPanel({ placement }: { placement: Slot }) {
+export function WorkPanel({ placement, floating = false }: { placement: Slot; floating?: boolean }) {
   const { layout, setLayout, tasks, manifest, role, togglePanel } = useHeal();
   const jobs = teamJobs(tasks, manifest?.department, role);
   const tabs: { id: PanelTab; label: string; icon: string; count?: number }[] = [
@@ -104,12 +104,13 @@ export function WorkPanel({ placement }: { placement: Slot }) {
   ];
   const tab = tabs.some((t) => t.id === layout.panelTab) ? layout.panelTab : "jobs";
   const [max, setMax] = useState(false);
-  const bottom = placement === "bottom";
-  const size = bottom ? { height: max ? "70vh" : layout.panelHeight } : { width: layout.workWidth };
+  const bottom = placement === "bottom" && !floating;
+  const size = floating ? undefined : bottom ? { height: max ? "70vh" : layout.panelHeight } : { width: layout.workWidth };
   return (
-    <section style={size} className={cx("relative hidden shrink-0 flex-col bg-surface md:flex",
-      bottom ? "border-t border-line/70 slide-from-bottom" : placement === "left" ? "border-r border-line/70 slide-from-left" : "border-l border-line/70 slide-from-right")}>
-      {bottom ? (
+    <section style={size} className={cx("relative shrink-0 flex-col bg-surface",
+      floating ? "flex min-h-0 flex-1" : "hidden md:flex",
+      floating ? "" : bottom ? "border-t border-line/70 slide-from-bottom" : placement === "left" ? "border-r border-line/70 slide-from-left" : "border-l border-line/70 slide-from-right")}>
+      {floating ? null : bottom ? (
         <div role="separator" aria-orientation="horizontal" aria-label="Resize panel"
           onPointerDown={(e) => startDrag(e, "y", layout.panelHeight, true, (h) => setLayout({ panelHeight: clamp(h, 140, Math.round(window.innerHeight * 0.75)) }))}
           className="absolute inset-x-0 -top-[3px] z-10 h-1.5 cursor-row-resize transition-colors hover:bg-primary/30" />
@@ -118,12 +119,12 @@ export function WorkPanel({ placement }: { placement: Slot }) {
           onPointerDown={(e) => startDrag(e, "x", layout.workWidth, placement === "right", (w) => setLayout({ workWidth: clamp(w, 280, 560) }))}
           className={cx("absolute inset-y-0 z-10 w-1.5 cursor-col-resize transition-colors hover:bg-primary/30", placement === "right" ? "-left-[3px]" : "-right-[3px]")} />
       )}
-      <header className={cx("flex shrink-0 items-center gap-1 border-b border-line/70 px-2", bottom ? "h-9" : "h-14")}>
+      <header className={cx("flex shrink-0 items-center gap-1 border-b border-line/70 px-2", bottom ? "h-9" : "h-14", floating && "pr-3")}>
         {tabs.map((t) => (
           <button key={t.id} onClick={() => setLayout({ panelTab: t.id })} aria-selected={tab === t.id} role="tab" title={t.label}
             className={cx("fx-toggle flex h-7 items-center gap-1.5 rounded-md px-2.5 text-[12px] font-semibold uppercase tracking-[0.04em]",
               tab === t.id ? "bg-well text-ink" : "text-muted hover:text-ink")}>
-            <Icon name={t.icon} size={15} /> <span className={cx(!bottom && tab !== t.id && "sr-only")}>{t.label}</span>
+            <Icon name={t.icon} size={15} /> <span className={cx(!bottom && !floating && tab !== t.id && "sr-only")}>{t.label}</span>
             {!!t.count && <span className="rounded-full bg-primary px-1.5 text-[10px] text-on-primary tnum">{t.count}</span>}
           </button>
         ))}
@@ -133,8 +134,8 @@ export function WorkPanel({ placement }: { placement: Slot }) {
             <Icon name={max ? "collapse_content" : "expand_content"} size={16} />
           </button>
         )}
-        <button aria-label="Hide panel" title="Hide (Ctrl+J)" onClick={() => togglePanel("work")} className="fx-icon grid h-7 w-7 place-items-center rounded-md text-muted hover:bg-well hover:text-ink">
-          <Icon name={bottom ? "bottom_panel_close" : placement === "left" ? "left_panel_close" : "right_panel_close"} size={16} />
+        <button aria-label="Hide panel" title="Hide (Ctrl+J)" onClick={() => togglePanel("work")} className={cx("fx-icon grid place-items-center text-muted hover:bg-well hover:text-ink", floating ? "h-9 w-9 rounded-full" : "h-7 w-7 rounded-md")}>
+          <Icon name={floating ? "close" : bottom ? "bottom_panel_close" : placement === "left" ? "left_panel_close" : "right_panel_close"} size={16} />
         </button>
       </header>
       <div key={tab} className="flex min-h-0 flex-1 flex-col overflow-y-auto scrollbar-thin animate-rise">
