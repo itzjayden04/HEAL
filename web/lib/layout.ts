@@ -3,6 +3,7 @@
 // chat and the navigation can never pile up on the same side. Moving a panel into a taken slot swaps the two
 // when the other panel fits where this one was; otherwise the other panel is hidden. Saved per person in this browser.
 import { useCallback, useEffect, useRef, useState } from "react";
+import { readDevice } from "./device";
 import { toast } from "./toast";
 
 export type Slot = "left" | "right" | "bottom";
@@ -90,6 +91,8 @@ function migrate(saved: Record<string, unknown>): Partial<Layout> {
 
 export function useLayout(username: string) {
   const key = `heal.layout.${username}`;
+  // Only a desktop layout is saved. Opening the chat on a phone must not rearrange the person's desktop.
+  const store = (l: Layout) => { if (readDevice() === "desktop") try { localStorage.setItem(key, JSON.stringify(l)); } catch {} };
   const [layout, setState] = useState<Layout>(DEFAULT_LAYOUT);
   const current = useRef(layout);
   current.current = layout;
@@ -99,13 +102,21 @@ export function useLayout(username: string) {
     try { saved = JSON.parse(localStorage.getItem(key) || "{}"); } catch {}
     const wide = window.innerWidth >= 1600;
     const base: Layout = wide ? { ...DEFAULT_LAYOUT, slots: { ...DEFAULT_LAYOUT.slots, right: "liaison" } } : DEFAULT_LAYOUT;
-    setState({ ...base, ...migrate(saved) });
+    const l: Layout = { ...base, ...migrate(saved) };
+    // On phones and tablets Liaison and the jobs panel slide over the page, so they start closed whatever the
+    // saved desktop layout says. Nothing is written back: the desktop layout stays as it was.
+    if (readDevice() !== "desktop") {
+      const slots = { ...l.slots };
+      for (const s of SLOTS) if (slots[s] === "liaison" || slots[s] === "work") slots[s] = null;
+      l.slots = slots;
+    }
+    setState(l);
   }, [key]);
 
   const setLayout = useCallback((change: Partial<Layout> | ((l: Layout) => Partial<Layout>)) => {
     setState((prev) => {
       const next = { ...prev, ...(typeof change === "function" ? change(prev) : change) };
-      try { localStorage.setItem(key, JSON.stringify(next)); } catch {}
+      store(next);
       return next;
     });
   }, [key]);
@@ -118,9 +129,10 @@ export function useLayout(username: string) {
     const save = (l: Layout) => {
       current.current = l;
       setState(l);
-      try { localStorage.setItem(key, JSON.stringify(l)); } catch {}
+      store(l);
     };
     save(r.next);
+    if (readDevice() !== "desktop") return; // panels slide over the page here: the panel itself shows what happened
     const [head, ...rest] = r.said.split(". ");
     toast(head, "info", { icon: "dashboard_customize", detail: rest.join(". ") || undefined, action: { label: "Undo", run: () => save(prev) } });
   }, [key]);

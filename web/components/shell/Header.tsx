@@ -39,10 +39,12 @@ function WorkspaceSearch() {
   const h = useHeal();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState(false);
+  // Phones and tablets have no room for the field in the bar: a search button opens it across the top of the screen.
+  const [expanded, setExpanded] = useState(false);
   const [at, setAt] = useState(0);
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
-  const close = useCallback(() => setOpen(false), []);
+  const close = useCallback(() => { setOpen(false); setExpanded(false); }, []);
   const ref = useClickAway(close, open);
   const { data: tools } = useApi<Tool[]>("/api/tools");
   const usesFormulary = (h.manifest?.manifest.nav ?? []).some((n) => n.id === "formulary") || (h.manifest?.manifest.tools ?? []).includes("pharmacy.suggest_dose");
@@ -61,16 +63,26 @@ function WorkspaceSearch() {
   useEffect(() => { setAt(0); }, [q]);
   useEffect(() => { list.current?.querySelector(`[data-i="${at}"]`)?.scrollIntoView({ block: "nearest" }); }, [at]);
 
+  const collapse = () => { setOpen(false); setExpanded(false); setQ(""); input.current?.blur(); };
+  useEffect(() => { if (expanded) input.current?.focus(); }, [expanded]);
+
   const pick = (hit: Hit) => {
-    setOpen(false); setQ(""); input.current?.blur();
+    setOpen(false); setExpanded(false); setQ(""); input.current?.blur();
     if (hit.term) { openHelp(); return; }
     if (hit.go) h.go(hit.go[0], hit.go[1]);
   };
 
   let i = -1;
   return (
-    <div ref={ref} className="relative hidden w-full max-w-[360px] md:block">
-      <label className={cx("flex h-9 items-center gap-2 rounded-[10px] bg-well px-2.5 text-muted transition-all focus-within:bg-surface focus-within:shadow-card focus-within:ring-2 focus-within:ring-primary/25")}>
+    <>
+    <button aria-label="Search" onClick={() => { setExpanded(true); setOpen(true); }}
+      className="fx-icon grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-well hover:text-ink lg:hidden">
+      <Icon name="search" size={21} />
+    </button>
+    <div ref={ref} className={cx("relative w-full max-w-[360px]", expanded
+      ? "max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:z-50 max-lg:flex max-lg:h-14 max-lg:max-w-none max-lg:items-center max-lg:gap-2 max-lg:border-b max-lg:border-line/70 max-lg:bg-canvas max-lg:px-3 max-lg:animate-rise"
+      : "hidden lg:block")}>
+      <label className={cx("flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[10px] bg-well px-2.5 text-muted transition-all focus-within:bg-surface focus-within:shadow-card focus-within:ring-2 focus-within:ring-primary/25")}>
         <Icon name="search" size={18} />
         <input ref={input} value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
           aria-label="Search pages, actions, patients, beds and jobs" role="combobox" aria-expanded={open && !!q} aria-controls="search-results"
@@ -78,15 +90,16 @@ function WorkspaceSearch() {
             if (e.key === "ArrowDown") { e.preventDefault(); setAt((a) => Math.min(flat.length - 1, a + 1)); }
             else if (e.key === "ArrowUp") { e.preventDefault(); setAt((a) => Math.max(0, a - 1)); }
             else if (e.key === "Enter" && flat[at]) pick(flat[at]);
-            else if (e.key === "Escape") { setOpen(false); input.current?.blur(); }
+            else if (e.key === "Escape") { if (expanded) collapse(); else { setOpen(false); input.current?.blur(); } }
           }}
           placeholder="Search patients, pages, actions…" className="min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-faint" />
         {q ? <button aria-label="Clear search" onClick={() => { setQ(""); input.current?.focus(); }} className="fx-icon grid h-5 w-5 place-items-center rounded-full text-faint hover:text-ink"><Icon name="close" size={15} /></button>
           : <Kbd>⌘K</Kbd>}
       </label>
+      {expanded && <button onClick={collapse} className="shrink-0 px-1 text-body font-medium text-primary lg:hidden">Cancel</button>}
       {open && q.trim() && (
         <div id="search-results" ref={list} role="listbox"
-          className="absolute top-11 left-0 z-50 max-h-[min(70dvh,560px)] bg-elevated ring-1 ring-line/70 w-[min(600px,calc(100vw-2rem))] overflow-y-auto rounded-2xl p-1.5 shadow-float animate-island scrollbar-thin">
+          className="absolute top-11 left-0 z-50 max-h-[min(70dvh,560px)] bg-elevated ring-1 ring-line/70 w-[min(600px,calc(100vw-2rem))] max-lg:top-[60px] max-lg:left-2 max-lg:w-[min(600px,calc(100vw-1rem))] overflow-y-auto rounded-2xl p-1.5 shadow-float animate-island scrollbar-thin">
           {!flat.length && (
             <div className="px-4 py-6 text-center">
               <p className="font-medium">Nothing matches “{q}”</p>
@@ -125,6 +138,7 @@ function WorkspaceSearch() {
         </div>
       )}
     </div>
+    </>
   );
 }
 
@@ -388,7 +402,7 @@ function AccountMenu() {
     <>
       <Menu label="Account" width={280} trigger={(open) => (
         <span className={cx("flex items-center gap-2 rounded-full py-1 pr-1 pl-3 transition-colors hover:bg-well", open && "bg-well")}>
-          <span className="hidden max-w-[180px] truncate text-[13px] text-ink-2 md:block">Hello, <span className="font-semibold text-ink">{helloName(h.user.display_name, h.user.role)}</span></span>
+          <span className="hidden max-w-[180px] truncate text-[13px] text-ink-2 xl:block">Hello, <span className="font-semibold text-ink">{helloName(h.user.display_name, h.user.role)}</span></span>
           <Avatar name={h.persona.name} size={30} />
         </span>
       )}>

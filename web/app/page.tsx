@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Header, Logo } from "@/components/shell/Header";
+import { Floating } from "@/components/shell/Floating";
 import { HelpSheet } from "@/components/shell/Help";
 import { LiaisonDrawer } from "@/components/shell/LiaisonDrawer";
 import { WorkPanel } from "@/components/shell/Panel";
@@ -9,6 +10,8 @@ import { MobileNav, Sidebar } from "@/components/shell/Sidebar";
 import { Button, IconTile, Skeleton } from "@/components/ui";
 import { Views } from "@/components/views";
 import { api, TOKEN_KEY } from "@/lib/api";
+import { useDevice } from "@/lib/device";
+import { slotOf } from "@/lib/layout";
 import { HealProvider, useHeal } from "@/lib/store";
 import type { Me } from "@/lib/types";
 
@@ -33,17 +36,32 @@ export default function Page() {
 
 function Shell() {
   const { status, layout, view, togglePanel } = useHeal();
+  const device = useDevice();
+  const docked = device === "desktop";
   const { slots } = layout;
-  // Each slot holds at most one panel (see lib/layout.ts), so there is never a pile-up on one side.
+  // Desktop: each slot holds at most one docked panel (see lib/layout.ts). Phone and tablet: the navigation stays
+  // where it is (a rail on tablets, the tab bar on phones), and Liaison and the jobs panel slide over the page.
   const side = (slot: "left" | "right") => {
     const p = slots[slot];
     if (p === "nav") return <Sidebar key="nav" side={slot} />;
+    if (!docked) return null;
     if (p === "liaison") return <LiaisonDrawer key="liaison" side={slot} />;
     if (p === "work") return <WorkPanel key="work" placement={slot} />;
     return null;
   };
-  const bottom = slots.bottom === "liaison" ? <LiaisonDrawer key="liaison-b" side="bottom" />
+  // A tablet keeps a panel docked at the bottom: it spans the width, so it never squeezes the page sideways.
+  const dockBottom = docked || device === "tablet";
+  const bottom = !dockBottom ? null : slots.bottom === "liaison" ? <LiaisonDrawer key="liaison-b" side="bottom" />
     : slots.bottom === "work" ? <WorkPanel key="work-b" placement="bottom" /> : null;
+  const over = (p: "liaison" | "work") => {
+    const at = slotOf(layout, p);
+    if (docked || !at || (at === "bottom" && dockBottom)) return null;
+    return (
+      <Floating key={`f-${p}`} side={at} device={device} full={p === "liaison"} label={p === "liaison" ? "Liaison chat" : "Jobs panel"} onClose={() => togglePanel(p)}>
+        {p === "liaison" ? <LiaisonDrawer side={at} floating /> : <WorkPanel placement={at} floating />}
+      </Floating>
+    );
+  };
   return (
     <div className="flex h-dvh flex-col">
       <Header />
@@ -52,7 +70,7 @@ function Shell() {
         <div className="relative flex min-w-0 flex-1 flex-col">
           <ViewingAs />
           <main id="main" className="min-h-0 min-w-0 flex-1 overflow-y-auto scrollbar-thin">
-            <div key={view} className="page-enter mx-auto max-w-[1440px] px-4 pt-5 pb-24 md:px-8 md:pt-7">
+            <div key={view} className="page-enter mx-auto max-w-[1440px] px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-6 md:pt-6 md:pb-24 xl:px-8 xl:pt-7">
               {status === "loading" ? <Loading /> : status === "error" ? <Offline /> : <Views />}
             </div>
           </main>
@@ -60,6 +78,8 @@ function Shell() {
         </div>
         {side("right")}
       </div>
+      {over("work")}
+      {over("liaison")}
       <MobileNav />
       <HelpSheet />
     </div>

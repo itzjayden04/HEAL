@@ -505,16 +505,17 @@ export function MyActivity() {
   );
 }
 
-export function LiaisonDrawer({ side = "right" }: { side?: Slot }) {
+/** `floating`: shown over the page on a phone or tablet (see Floating.tsx), so it fills its box and has no resize handle. */
+export function LiaisonDrawer({ side = "right", floating = false }: { side?: Slot; floating?: boolean }) {
   const { layout, setLayout, togglePanel } = useHeal();
   const [tab, setTab] = useState<"chat" | "activity">("chat");
-  const bottom = side === "bottom";
+  const bottom = side === "bottom" && !floating;
   const width = layout.liaisonWidth;
   return (
-    <aside style={bottom ? { height: layout.panelHeight } : { width }}
-      className={cx("relative hidden shrink-0 flex-col border-line/70 bg-canvas", bottom ? "border-t md:flex slide-from-bottom" : "md:flex",
-        side === "right" ? "border-l slide-from-right" : side === "left" ? "border-r slide-from-left" : "")}>
-      {bottom ? (
+    <aside style={floating ? undefined : bottom ? { height: layout.panelHeight } : { width }}
+      className={cx("relative shrink-0 flex-col border-line/70 bg-canvas", floating ? "flex min-h-0 flex-1" : bottom ? "hidden border-t md:flex slide-from-bottom" : "hidden md:flex",
+        floating ? "" : side === "right" ? "border-l slide-from-right" : side === "left" ? "border-r slide-from-left" : "")}>
+      {floating ? null : bottom ? (
         <div role="separator" aria-orientation="horizontal" aria-label="Resize Liaison"
           onPointerDown={(e) => startDrag(e, "y", layout.panelHeight, true, (h) => setLayout({ panelHeight: clamp(h, 180, Math.round(window.innerHeight * 0.75)) }))}
           className="absolute inset-x-0 -top-[3px] z-10 h-1.5 cursor-row-resize transition-colors hover:bg-primary/30" />
@@ -524,17 +525,17 @@ export function LiaisonDrawer({ side = "right" }: { side?: Slot }) {
           className={cx("absolute inset-y-0 z-10 w-1.5 cursor-col-resize transition-colors hover:bg-primary/30", side === "right" ? "-left-[3px]" : "-right-[3px]")} />
       )}
       <div className={cx("flex shrink-0 items-center justify-between gap-2 border-b border-line/70 px-3", bottom ? "h-11" : "h-14")}>
-        <div className="flex items-center gap-2.5">
-          <span className="grid h-8 w-8 place-items-center rounded-[9px] bg-primary/12 text-primary"><Icon name="hub" size={18} fill /></span>
-          <div className="leading-tight">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-primary/12 text-primary"><Icon name="hub" size={18} fill /></span>
+          <div className="min-w-0 leading-tight">
             <p className="font-semibold">Liaison</p>
-            <p className="flex items-center gap-1 text-[11px] text-muted"><Dot className="bg-sys-green" /> Routing across departments</p>
+            <p className="flex items-center gap-1 whitespace-nowrap text-[11px] text-muted"><Dot className="bg-sys-green" /> <span className="truncate">Routing across departments</span></p>
           </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-1">
           <Segmented value={tab} onChange={setTab} options={[{ id: "chat", label: "Chat" }, { id: "activity", label: "Activity" }]} />
           <button aria-label="Hide Liaison" title="Hide Liaison (Ctrl+Alt+B)" onClick={() => togglePanel("liaison")} className="fx-icon grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-well hover:text-ink">
-            <Icon name={bottom ? "bottom_panel_close" : side === "right" ? "right_panel_close" : "left_panel_close"} size={18} />
+            <Icon name={floating ? "close" : bottom ? "bottom_panel_close" : side === "right" ? "right_panel_close" : "left_panel_close"} size={18} />
           </button>
         </div>
       </div>

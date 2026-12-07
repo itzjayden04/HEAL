@@ -1,6 +1,8 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+/* Touch screens (phones, tablets): bigger targets where a finger needs them. */
+@custom-variant coarse (@media (pointer: coarse));
 
 /*
  * HEAL design tokens, distilled from the Stitch exports (design/stitch/DESIGN.md).
@@ -215,6 +217,19 @@
   :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 6px; }
   button { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
+  /* A grid with no column template gets one column that may shrink. Without this, one wide child (a table, a long
+     name) sets the column's width and pushes the whole page past the edge of a phone. grid-cols-* still wins. */
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  /* Phones zoom into any field whose text is under 16px; keep forms steady on focus. */
+  @media (max-width: 767.98px) {
+    input:not([type="checkbox"], [type="radio"], [type="range"]), select, textarea { font-size: 16px; }
+  }
+  /* Taps: no grey flash, no 300ms wait, and small icon buttons get a finger-sized hit area. */
+  html { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  @media (pointer: coarse) {
+    .fx-icon { position: relative; }
+    .fx-icon::after { content: ""; position: absolute; inset: -6px; }
+  }
 }
 
 /* Material Symbols, light weight for a calmer look. */
