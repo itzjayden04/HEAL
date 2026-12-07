@@ -54,7 +54,25 @@ def _scores(text: str, drugs: list[str]) -> dict[str, float]:
             s += 1.5 if match_drugs(text, drugs) else 0
         if s:
             out[key] = s
+    if safety_question(text, drugs):  # "is carbamazepine safe for her?" asks for a review, not a dose
+        out["precision"] = out.get("precision", 0) + 2.5
     return out
+
+
+_SAFE = re.compile(r"\b(safe|safety|ok to (give|start|use)|okay to (give|start|use))\b", re.I)
+
+
+def safety_question(text: str, drugs: list[str]) -> bool:
+    """A question whether a named medicine is safe for someone. It goes to the precision review (read only),
+    never to a dose suggestion, whatever a language model guessed."""
+    if not _SAFE.search(text or ""):
+        return False
+    if match_drugs(text, drugs):
+        return True
+    from app.pgx import RULES  # medicines with a gene rule that aren't in the formulary (codeine, clopidogrel, ...)
+
+    t = (text or "").lower()
+    return any(re.search(rf"(?<![a-z]){d}", t) for r in RULES for d in r.drugs)
 
 
 def _guess(segment: str, drugs: list[str]) -> Guess | None:
@@ -127,7 +145,7 @@ _STUDY = re.compile(r"\b((?:ct|mri|x-?ray|xray|cxr|ultrasound|us)\b(?:\s+(?:scan
                     r"head|brain|chest|abdomen|abdo|pelvis|spine|c-spine|neck|hip|knee|wrist|ankle|leg|arm|shoulder|kub|"
                     r"renal|cardiac|pulmonary|angiogram|ctpa))*)", re.I)
 _WARD = re.compile(r"\b(ward\s*\d+[a-z]?|icu|isolation|resus)\b", re.I)
-_MRN = re.compile(r"\bHEAL-\d+\b", re.I)
+_MRN = re.compile(r"\bHEAL-[A-Z]*\d+\b", re.I)  # HEAL-1004, and sample MRNs like HEAL-PGX1
 _STOP = {"The", "A", "An", "He", "She", "They", "His", "Her", "Patient", "New", "With", "And", "Please", "Pt", "Case",
          "Suggest", "Get", "Find", "Open", "Register", "Triage", "Dose", "CT", "MRI", "ED", "ICU", "Ward", "Bed"}
 
@@ -277,6 +295,8 @@ def llm_classify(text: str, drugs: list[str], context: str) -> Classified | None
     for g in out:
         if _scores(g.text, []).get("out_of_scope"):
             g.intent, g.confidence = "out_of_scope", 0.95
+        elif g.intent == "medication" and safety_question(g.text, drugs):
+            g.intent, g.fields = "precision", extract("precision", g.text, drugs)
     q = raw.get("clarifying_question") if not out else None
     return Classified(out, "deepseek", q if isinstance(q, str) else None)
 
