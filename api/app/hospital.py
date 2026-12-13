@@ -7,7 +7,7 @@ types, agents and tools without reseeding.
 Tool kinds (built in app/kit.py, so a new tool is one line here):
     note     T1  drafts a patient document from the record plus the user's own words; a human signs it
     doc      T1  drafts a non-patient document (incident report, work order, cycle record)
-    request  T1  sends a job to another team's task inbox
+    request  T1  sends a job to another team's task list
     suggest  T2  drafts a clinical suggestion that a named human must approve before it counts
     bespoke      hand-written tools in app/tools.py and app/kit.py (worklists, census, bed moves)
 
@@ -309,7 +309,7 @@ def tool_rows() -> list[tuple]:
 # ---------------------------------------------------------------- work types
 SHARED = ["patients.lookup", "tasks.worklist", "notes.my_drafts"]
 KNOWLEDGE_NAV = ("knowledge", "Knowledge", "library")  # the shared reference library, on every role's navigation
-SHARED_NAV = [("approvals", "Approvals", "check-circle"), ("tasks", "Task inbox", "inbox"),
+SHARED_NAV = [("approvals", "Approvals", "check-circle"), ("tasks", "Task list", "checklist"),
               ("beds", "Bed board", "bed"), ("activity", "Activity log", "history")]
 
 

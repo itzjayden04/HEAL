@@ -19,7 +19,7 @@ const VERB: Record<string, [string, string]> = {
   "vitals.recorded": ["monitor_heart", "Recorded vitals"], "note.signed": ["draw", "Signed a document"],
   "report.signed": ["radiology", "Signed a report"], "order.verified": ["medication", "Verified an order"],
   "task.in_progress": ["play_arrow", "Started a job"], "task.done": ["check_circle", "Finished a job"],
-  "task.pending": ["undo", "Put a job back"], "task.blocked": ["lock", "Job blocked"],
+  "task.pending": ["undo", "Put a job back"], "task.created": ["add_task", "Added a task"], "task.edited": ["edit_note", "Updated a task"], "task.blocked": ["lock", "Job blocked"],
   "user.signed_in": ["login", "Signed in"], "user.work_type": ["swap_horiz", "Switched workspace"],
   "user.created": ["person_add", "Created a staff account"], "user.password_set": ["key", "Set a password"],
   "user.password_viewed": ["visibility", "Viewed a password"], "agent.enabled": ["play_circle", "Resumed an agent"],

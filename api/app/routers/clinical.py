@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app import audit, messages, pgx, precision, timeline
 from app.liaison import attachments as files
-from app.auth import actor, require_admin
+from app.auth import actor, me, require_admin
 from app.db import get_db
 from app.dosing import DosingError, compute_dose
 from app.models import Approval, AuditLog, Bed, Encounter, FormularyDrug, Patient, Task, Tier
@@ -24,6 +24,7 @@ from app.schemas import (
     PatientOut,
     RegisterIn,
     ReportIn,
+    TaskIn,
     TaskPatch,
     VitalsIn,
     TaskOut,
@@ -188,28 +189,105 @@ def list_tasks(role: str | None = None, db: Session = Depends(get_db)):
 
 
 TASK_STATUSES = {"pending", "in_progress", "done"}
+PRIORITIES = {"routine", "urgent", "stat"}
+
+
+def _can_edit(t: Task, role: str, who: str) -> bool:
+    """The shared parts of a to-do (title, steps, note, due time, priority) belong to the team doing it and the
+    person who asked for it. Everyone can star it or put it in their own My Day."""
+    return role == "admin" or t.assigned_role == role or (t.payload or {}).get("requested_by") == who
+
+
+def _personal(pl: dict, username: str, starred: bool | None, my_day, clear_my_day: bool) -> None:
+    if starred is not None:
+        by = [u for u in pl.get("starred_by", []) if u != username]
+        pl["starred_by"] = by + [username] if starred else by
+    if my_day is not None or clear_my_day:
+        days = {u: d for u, d in (pl.get("my_day") or {}).items() if u != username}
+        if my_day is not None and not clear_my_day:
+            days[username] = my_day.isoformat()
+        pl["my_day"] = days
+
+
+@router.post("/tasks", response_model=TaskOut, status_code=201)
+def create_task(body: TaskIn, db: Session = Depends(get_db)):
+    """Quick add: a person writes a to-do for their own team, or sends one to another team (T1, audited)."""
+    from app.hospital import ROLE_BY_NAME
+
+    who, role = actor()
+    target = body.assigned_role or role
+    if target != "admin" and target not in ROLE_BY_NAME:
+        raise HTTPException(422, "No such team")
+    if body.priority not in PRIORITIES:
+        raise HTTPException(422, f"Priority must be one of {sorted(PRIORITIES)}")
+    if body.encounter_id is not None and db.get(Encounter, body.encounter_id) is None:
+        raise HTTPException(404, "Visit not found")
+    r = ROLE_BY_NAME.get(target)
+    pl: dict = {"priority": body.priority, "requested_by": who, "from_tool": "task_list"}
+    if body.note:
+        pl["note"] = body.note.strip()
+    if body.due_at:
+        pl["due_at"] = body.due_at.isoformat()
+    _personal(pl, me().username, body.starred or None, body.my_day, False)
+    t = Task(title=body.title.strip(), department=r.dept if r else "admin", assigned_role=target,
+             encounter_id=body.encounter_id, status="pending", tier=Tier.T1.value, depends_on=[], payload=pl)
+    db.add(t)
+    db.flush()
+    audit.record(db, actor=who, actor_type="human", role=role, action="task.created", entity="task",
+                 entity_id=t.id, tier=Tier.T1.value, details={"title": t.title, "for": target})
+    db.commit()
+    return t
 
 
 @router.patch("/tasks/{task_id}", response_model=TaskOut)
 def update_task(task_id: int, body: TaskPatch, db: Session = Depends(get_db)):
-    """A human moves a task along. Finishing a task unblocks the tasks that were waiting on it."""
+    """A human moves a task along or edits its to-do details. Finishing a task unblocks the tasks that were
+    waiting on it. Star and My Day are kept per person."""
     t = db.get(Task, task_id)
     if t is None:
         raise HTTPException(404, "Task not found")
-    if body.status not in TASK_STATUSES:
-        raise HTTPException(422, f"Status must be one of {sorted(TASK_STATUSES)}")
-    if t.status == "blocked":
-        raise HTTPException(409, "This task is still waiting on another task")
-    t.status = body.status
     who, role = actor(body.role)
-    audit.record(db, actor=who, actor_type="human", role=role, action=f"task.{body.status}",
-                 entity="task", entity_id=t.id, tier=Tier.T1.value, details={"title": t.title})
-    if body.status == "done":
-        db.flush()
-        for waiting in db.scalars(select(Task).where(Task.status == "blocked", Task.depends_on.any(t.id))).all():
-            deps = db.scalars(select(Task).where(Task.id.in_(waiting.depends_on))).all()
-            if all(d.status == "done" for d in deps):
-                waiting.status = "pending"
+    pl = dict(t.payload or {})
+    _personal(pl, me().username, body.starred, body.my_day, body.clear_my_day)
+
+    shared = {k: v for k, v in {"title": body.title, "priority": body.priority, "note": body.note,
+                                "steps": body.steps, "due_at": body.due_at}.items() if v is not None}
+    if body.clear_due:
+        shared["due_at"] = None
+    if shared:
+        if not _can_edit(t, role, who):
+            raise HTTPException(403, "Only the team doing this task, or the person who asked, can change it")
+        if "priority" in shared and shared["priority"] not in PRIORITIES:
+            raise HTTPException(422, f"Priority must be one of {sorted(PRIORITIES)}")
+        if "title" in shared:
+            t.title = shared.pop("title").strip()
+        if "steps" in shared:
+            shared["steps"] = [s.model_dump() for s in shared["steps"]]
+        if "due_at" in shared and shared["due_at"] is not None:
+            shared["due_at"] = shared["due_at"].isoformat()
+        for k, v in shared.items():
+            if v is None:
+                pl.pop(k, None)
+            else:
+                pl[k] = v
+        audit.record(db, actor=who, actor_type="human", role=role, action="task.edited", entity="task",
+                     entity_id=t.id, tier=Tier.T1.value, details={"title": t.title, "changed": sorted(shared)})
+    t.payload = pl  # a new dict, so the JSONB column is written
+
+    if body.status is not None:
+        if body.status not in TASK_STATUSES:
+            raise HTTPException(422, f"Status must be one of {sorted(TASK_STATUSES)}")
+        if t.status == "blocked":
+            raise HTTPException(409, "This task is still waiting on another task")
+        t.status = body.status
+        audit.record(db, actor=who, actor_type="human", role=role, action=f"task.{body.status}",
+                     entity="task", entity_id=t.id, tier=Tier.T1.value, details={"title": t.title})
+        if body.status == "done":
+            db.flush()
+            for waiting in db.scalars(select(Task).where(Task.status == "blocked", Task.depends_on.any(t.id))).all():
+                deps = db.scalars(select(Task).where(Task.id.in_(waiting.depends_on))).all()
+                if all(d.status == "done" for d in deps):
+                    waiting.status = "pending"
     db.commit()
     return t
 

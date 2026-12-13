@@ -22,7 +22,10 @@ function toastFor(method: string, path: string, body: unknown, data: unknown): s
       const d = (data ?? {}) as { found?: unknown[]; alerted?: boolean };
       return `Gene results saved from the report (${(d.found ?? []).length} found)${d.alerted ? ". Pharmacy alerted." : ""}`;
     }],
-    [/^\/api\/tasks\/\d+$/, () => (b.status === "done" ? "Job done" : b.status === "in_progress" ? "Job started" : "Job updated")],
+    [/^\/api\/tasks$/, "Task added"],
+    // Task List saves as you type and tick steps: only the big moves get a toast.
+    [/^\/api\/tasks\/\d+$/, () => (b.status === "done" ? "Task done" : b.status === "in_progress" ? "Task started" : b.status === "pending" ? "Task reopened"
+      : b.starred === true ? "Marked as important" : b.my_day ? "Added to My Day" : "")],
     [/^\/api\/users$/, "Staff account created"],
     [/^\/api\/users\/\d+$/, () => (b.password ? "Password set. They are signed out everywhere." : "Changes saved")],
     [/^\/api\/messages$/, "Message sent"],
@@ -34,11 +37,11 @@ function toastFor(method: string, path: string, body: unknown, data: unknown): s
       const r = ((data ?? {}) as { result?: Record<string, unknown> }).result ?? {};
       return typeof r === "object" && r && "approval_id" in r ? "Suggestion drafted. It waits for sign-off."
         : typeof r === "object" && r && "note_id" in r ? "Draft ready for you to sign"
-        : typeof r === "object" && r && "task_id" in r ? "Sent to the team's job list" : "Your agent has done it";
+        : typeof r === "object" && r && "task_id" in r ? "Sent to the team's task list" : "Your agent has done it";
     }],
   ];
   if (method === "GET") return null;
-  for (const [re, msg] of rules) if (re.test(p)) return typeof msg === "function" ? msg() : msg;
+  for (const [re, msg] of rules) if (re.test(p)) return (typeof msg === "function" ? msg() : msg) || null;
   return null;
 }
 
