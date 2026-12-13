@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class ORM(BaseModel):
@@ -155,10 +155,39 @@ class VitalsIn(BaseModel):
     recorded_by: str | None = None
 
 
+class TaskStep(BaseModel):
+    text: str = Field(min_length=1, max_length=200)
+    done: bool = False
+
+
 class TaskPatch(BaseModel):
-    status: str
+    """Any subset: a status move, the shared to-do details, or this person's own star and My Day."""
+
+    status: str | None = None
     changed_by: str | None = None
     role: str | None = None
+    title: str | None = Field(None, min_length=1, max_length=200)
+    priority: str | None = None
+    due_at: datetime | None = None
+    clear_due: bool = False
+    note: str | None = Field(None, max_length=4000)
+    steps: list[TaskStep] | None = Field(None, max_length=30)
+    starred: bool | None = None
+    my_day: date | None = None  # the person's own today; null with clear_my_day removes it
+    clear_my_day: bool = False
+
+
+class TaskIn(BaseModel):
+    """A task a person adds by hand (quick add). It goes to their own team unless they pick another."""
+
+    title: str = Field(min_length=1, max_length=200)
+    assigned_role: str | None = None
+    encounter_id: int | None = None
+    priority: str = "routine"
+    due_at: datetime | None = None
+    note: str | None = Field(None, max_length=4000)
+    my_day: date | None = None
+    starred: bool = False
 
 
 class ReportIn(BaseModel):

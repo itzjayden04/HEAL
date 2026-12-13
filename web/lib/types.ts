@@ -73,10 +73,18 @@ export interface Encounter {
 
 export interface Bed { id: number; ward: string; label: string; bed_type: string; status: string; patient_id: number | null }
 
+export interface TaskStep { text: string; done: boolean }
+
 export interface Task {
   id: number; encounter_id: number | null; title: string; department: string;
   assigned_role: string | null; assigned_agent: string | null; status: string; tier: Tier; depends_on: number[];
-  payload?: { details?: string; priority?: "routine" | "urgent" | "stat"; requested_by?: string; from_tool?: string };
+  payload?: {
+    details?: string; priority?: "routine" | "urgent" | "stat"; requested_by?: string; from_tool?: string;
+    /** To-do details the team keeps on the task (Task List). */
+    note?: string; steps?: TaskStep[]; due_at?: string;
+    /** Per person: who starred it, and whose My Day it is in (username to local date). */
+    starred_by?: string[]; my_day?: Record<string, string>;
+  };
   created_at?: string;
   /** When the status last changed: for a job in progress, when it was started. */
   updated_at?: string;

@@ -7,7 +7,8 @@ import { AdminHome, TeamHome } from "./agent";
 import { RoleAssistant } from "./assistant";
 import { ActivityLog } from "./activity";
 import { ChatActivity } from "./requests";
-import { Approvals, AuditLog, TaskInbox } from "./common";
+import { Approvals, AuditLog } from "./common";
+import { TaskList } from "./tasks";
 import { Inbox } from "./inbox";
 import { Knowledge } from "./knowledge";
 import { EdBoard, PhysicianOverview, Triage } from "./ed";
@@ -26,7 +27,7 @@ const HOME: Record<string, React.ComponentType> = {
 const VIEWS: Record<string, React.ComponentType> = {
   "front-desk": FrontDesk, arrivals: Arrivals, triage: Triage, "ed-board": () => <EdBoard />, "my-patients": () => <EdBoard mine />,
   worklist: RadiologyWorklist, reports: RadiologyReport, verify: PharmacyVerify, formulary: Formulary,
-  ward: Ward, handover: Handover, discharges: Discharges, approvals: Approvals, tasks: TaskInbox, beds: BedBoard,
+  ward: Ward, handover: Handover, discharges: Discharges, approvals: Approvals, tasks: TaskList, beds: BedBoard,
   audit: AuditLog, activity: ActivityLog, requests: ChatActivity, notifications: Inbox, patient: PatientDetail, governance: Governance, staff: Staff, agent: RoleAssistant,
   knowledge: Knowledge,
 };

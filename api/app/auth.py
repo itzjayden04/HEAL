@@ -166,6 +166,14 @@ async def require_admin(user: User = Depends(current_user)) -> User:
     return user
 
 
+def me() -> User:
+    """The signed-in person (for things that are theirs alone, such as a starred task)."""
+    user = _current.get()
+    if user is None:
+        raise HTTPException(401, "Sign in first")
+    return user
+
+
 def actor(claimed_role: str | None = None) -> tuple[str, str]:
     """Who is acting, from the session, never from the request body: the person, and the work type they
     chose at sign-in. A body that claims another role is refused."""
