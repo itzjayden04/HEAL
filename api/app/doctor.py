@@ -151,6 +151,32 @@ def presentations() -> list[dict]:
              "diagnoses": [d.name for d in p.dx]} for p in PRESENTATIONS]
 
 
+def merge(keys: list[str]) -> Presentation:
+    """Several presentations at once (chest pain with breathlessness, fever with headache): one combined table.
+
+    Findings are pooled without repeats; a diagnosis listed under more than one presentation is merged, keeping the
+    stronger weight for each finding, so it is ranked once on all the evidence."""
+    ps = [BY_KEY[k] for k in dict.fromkeys(keys) if k in BY_KEY]
+    if not ps:
+        raise ValueError("Pick the presentation.")
+    if len(ps) == 1:
+        return ps[0]
+    pool = lambda attr: tuple(dict.fromkeys(x for p in ps for x in getattr(p, attr)))  # noqa: E731
+    dx: dict[str, Dx] = {}
+    for p in ps:
+        for d in p.dx:
+            if d.name not in dx:
+                dx[d.name] = d
+                continue
+            o = dx[d.name]
+            feats = dict(o.features)
+            for f, w in d.features.items():
+                feats[f] = w if f not in feats else (max(feats[f], w) if w > 0 or feats[f] > 0 else min(feats[f], w))
+            dx[d.name] = Dx(d.name, feats, o.cant_miss or d.cant_miss, tuple(dict.fromkeys(o.tests + d.tests)), tuple(dict.fromkeys(o.treat + d.treat)))
+    return Presentation("+".join(p.key for p in ps), " with ".join([ps[0].label, *[p.label.lower() for p in ps[1:]]]),
+                        pool("symptoms"), pool("signs"), pool("results"), tuple(dx.values()))
+
+
 def _vital_findings(enc: Encounter | None) -> list[str]:
     v = (enc.vitals or {}) if enc else {}
     out = []
@@ -198,17 +224,20 @@ def _context(ctx, encounter_id: int) -> tuple[Encounter, Patient]:
 
 
 @tool("doctor.diagnosis_compare", Tier.T1)
-def diagnosis_compare(ctx, encounter_id: int, presentation: str, my_diagnosis: str, findings: list | None = None,
-                      my_differentials: list | None = None, file_note: bool = False) -> dict:
-    """Compare your diagnosis with HEAL's ranked differential from the same findings. Changes nothing unless you file it."""
-    p = BY_KEY.get(presentation)
-    if p is None:
-        raise ValueError("Pick the presentation.")
+def diagnosis_compare(ctx, encounter_id: int, my_diagnosis: str, presentation: str = "", presentations: list | None = None,
+                      findings: list | None = None, my_differentials: list | None = None, other_findings: list | None = None,
+                      onset: str = "", file_note: bool = False) -> dict:
+    """Compare your diagnosis with HEAL's ranked differential from the same findings. Changes nothing unless you file it.
+
+    `presentations` takes several at once; `presentation` (one key) still works. `other_findings` are findings you typed
+    that HEAL's table doesn't know: they go in the note but can't move the ranking."""
+    p = merge([str(k) for k in (presentations or [])] or [str(presentation)])
     if not str(my_diagnosis or "").strip():
         raise ValueError("Write your working diagnosis first, so there is something to compare.")
     enc, patient = _context(ctx, encounter_id)
     auto = _vital_findings(enc)
     found = {str(f) for f in (findings or [])} | set(auto)
+    extra = [str(x).strip() for x in (other_findings or []) if str(x).strip()]
     ranked = rank(p, found)
     mine = [str(my_diagnosis).strip(), *[str(x).strip() for x in (my_differentials or []) if str(x).strip()]]
     top3 = [r["name"] for r in ranked if r["score"] > 0][:3]
@@ -242,7 +271,7 @@ def diagnosis_compare(ctx, encounter_id: int, presentation: str, my_diagnosis: s
             f"{p.label} {mine[0]} " + " ".join(r["name"] for r in ranked[:3]), k=3)
         text = get_llm().complete(
             system=system,
-            user=f"Presentation: {p.label}. Findings: {', '.join(sorted(found)) or 'none'}. Their diagnosis: {mine[0]}. "
+            user=f"Presentation: {p.label}. Findings: {', '.join(sorted(found) + extra) or 'none'}. Their diagnosis: {mine[0]}. "
                  f"Their differentials: {', '.join(mine[1:]) or 'none'}. HEAL ranking: "
                  + "; ".join(f"{r['name']} (score {r['score']}, for: {', '.join(r['for']) or 'none'})" for r in ranked[:4]),
             max_tokens=160)
@@ -250,13 +279,14 @@ def diagnosis_compare(ctx, encounter_id: int, presentation: str, my_diagnosis: s
     except Exception:  # noqa: BLE001
         commentary, refs = None, []
 
-    out = {"presentation": p.label, "patient": patient.full_name, "findings": sorted(found), "from_record": auto,
+    out = {"presentation": p.label, "patient": patient.full_name, "findings": sorted(found), "from_record": auto, "other_findings": extra, "onset": onset or None,
            "mine": mine, "ranked": ranked, "verdict": verdict, "tone": tone, "cant_miss_not_listed": missed,
            "heal_also_considers": also, "tests": tests, "commentary": commentary, "references": refs if commentary else [], "advisory": ADVISORY}
     if file_note:
         body = "\n\n".join([
-            f"PRESENTATION:\n{p.label}",
+            f"PRESENTATION:\n{p.label}" + (f" (onset: {onset})" if onset else ""),
             f"FINDINGS:\n{'; '.join(sorted(found)) or 'not documented'}",
+            *([f"OTHER FINDINGS (not in HEAL's table):\n{'; '.join(extra)}"] if extra else []),
             f"MY WORKING DIAGNOSIS:\n{mine[0]}",
             f"MY DIFFERENTIALS:\n{'; '.join(mine[1:]) or 'none listed'}",
             "HEAL RANKING (decision support):\n" + "\n".join(f"{i}. {r['name']} ({r['likelihood']})" for i, r in enumerate(ranked[:5], 1)),
