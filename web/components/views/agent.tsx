@@ -10,7 +10,7 @@ import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { AgentTool, MyAgent, Note, StaffStats, Tool, ToolParam } from "@/lib/types";
 import { toast } from "@/lib/toast";
-import { BUDDIES, Buddy } from "../buddy";
+import { BUDDIES, Buddy, Mascot } from "../buddy";
 import { NoteSheet } from "../notes";
 import { encounterOptions, patientOptions, Picker, type PickOption } from "../picker";
 import { Sheet } from "../overlay";
@@ -170,9 +170,7 @@ export function MyAgentView() {
           <ul className="divide-y divide-line">
             {data.team.map((a) => (
               <li key={a.name} className="flex items-start gap-3 px-4 py-3">
-                <span className={cx("mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-[9px]", a.enabled ? "bg-primary-soft text-primary" : "bg-well text-faint")}>
-                  <Icon name={a.name === "liaison" ? "hub" : "smart_toy"} size={18} />
-                </span>
+                <Mascot size={32} still className={cx("mt-0.5", !a.enabled && "opacity-40 grayscale")} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{a.display_name} {!a.enabled && <Pill tone="critical">Switched off</Pill>}</span>
                   <span className="block text-[12.5px] text-muted">{a.description}</span>

@@ -57,7 +57,7 @@ function Shell() {
     const at = slotOf(layout, p);
     if (docked || !at || (at === "bottom" && dockBottom)) return null;
     return (
-      <Floating key={`f-${p}`} side={at} device={device} full={p === "liaison"} label={p === "liaison" ? "Liaison chat" : "Jobs panel"} onClose={() => togglePanel(p)}>
+      <Floating key={`f-${p}`} side={at} device={device} full={p === "liaison"} label={p === "liaison" ? "Chat" : "Jobs panel"} onClose={() => togglePanel(p)}>
         {p === "liaison" ? <LiaisonDrawer side={at} floating /> : <WorkPanel placement={at} floating />}
       </Floating>
     );

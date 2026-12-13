@@ -52,7 +52,7 @@ export const ROLE_LABEL: Record<string, string> = withFallback({
 
 export const DEPARTMENT_LABEL: Record<string, string> = withFallback({
   "shared": "Shared",
-  "liaison": "Liaison",
+  "liaison": "Chat",
   "admin": "Administration",
   "reception": "Registration",
   "ed": "Emergency",

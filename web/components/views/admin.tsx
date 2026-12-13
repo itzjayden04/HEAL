@@ -1,4 +1,5 @@
 "use client";
+import { Mascot } from "../buddy";
 import { useState } from "react";
 import { patch } from "@/lib/api";
 import { DEPARTMENT_LABEL, ROLE_ICON, ROLE_LABEL, roleColor } from "@/lib/roles";
@@ -57,7 +58,7 @@ export function Governance() {
           <ul className="divide-y divide-line">
             {agents.map((a) => (
               <li key={a.name} className="flex flex-wrap items-center gap-4 px-4 py-3.5">
-                <span className={cx("grid h-9 w-9 place-items-center rounded-lg", a.enabled ? "bg-primary-soft text-primary" : "bg-well text-faint")}><Icon name="smart_toy" size={19} /></span>
+                <Mascot size={36} still className={cx(!a.enabled && "opacity-40 grayscale")} />
                 <div className="min-w-48 flex-1">
                   <p className="font-medium">{a.display_name} <span className="ml-1 font-mono text-[11px] text-faint">{a.name}</span></p>
                   <p className="text-[12.5px] text-muted">{a.description}</p>

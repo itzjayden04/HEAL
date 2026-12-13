@@ -14,7 +14,7 @@ export type Side = "left" | "right";
 
 export const PANEL: Record<PanelId, { label: string; icon: string; fits: Slot[] }> = {
   nav: { label: "Navigation", icon: "side_navigation", fits: ["left", "right"] },
-  liaison: { label: "Liaison chat", icon: "hub", fits: ["left", "right", "bottom"] },
+  liaison: { label: "Chat", icon: "forum", fits: ["left", "right", "bottom"] },
   work: { label: "Jobs panel", icon: "inbox", fits: ["left", "right", "bottom"] },
 };
 export const SLOTS: Slot[] = ["left", "bottom", "right"];

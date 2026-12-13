@@ -481,6 +481,8 @@
 @keyframes buddy-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-2.5%) rotate(-2deg); } }
 .buddy-blink { animation: buddy-blink 4.6s infinite; transform-origin: center; transform-box: fill-box; }
 @keyframes buddy-blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+.sprout-sway { animation: sprout-sway 3.8s ease-in-out infinite; transform-origin: 50% 100%; transform-box: fill-box; }
+@keyframes sprout-sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
 .buddy-wave { animation: fx-pop 0.5s var(--ease-spring); }
 
 /* ---------------------------------------------------------------- reduced motion */

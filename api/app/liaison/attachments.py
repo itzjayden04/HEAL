@@ -56,7 +56,7 @@ def kind_of(name: str, mime: str | None) -> str:
         return "image"
     if m in TEXT_TYPES or m.startswith("text/") or n.endswith(TEXT_EXT):
         return "text"
-    raise UnsupportedFile("Liaison reads PDFs, images (PNG, JPG, WebP) and text files.")
+    raise UnsupportedFile("Chat reads PDFs, images (PNG, JPG, WebP) and text files.")
 
 
 def _clean(text: str) -> str:
