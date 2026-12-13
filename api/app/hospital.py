@@ -22,7 +22,7 @@ from sqlalchemy import select
 # key: (label, group)
 DEPARTMENTS: dict[str, tuple[str, str]] = {
     "shared": ("Shared", "Shared"),
-    "liaison": ("Liaison", "Shared"),
+    "liaison": ("Chat", "Shared"),
     "admin": ("Administration", "Operations"),
     "reception": ("Registration", "Operations"),
     "ed": ("Emergency", "Clinical"),
@@ -309,8 +309,16 @@ def tool_rows() -> list[tuple]:
 # ---------------------------------------------------------------- work types
 SHARED = ["patients.lookup", "tasks.worklist", "notes.my_drafts"]
 KNOWLEDGE_NAV = ("knowledge", "Knowledge", "library")  # the shared reference library, on every role's navigation
+ACTIVITY_NAV = ("requests", "Activity", "timeline")  # what you asked Chat to do, organised and live
 SHARED_NAV = [("approvals", "Approvals", "check-circle"), ("tasks", "Task inbox", "inbox"),
-              ("beds", "Bed board", "bed"), ("activity", "Activity log", "history")]
+              ("beds", "Bed board", "bed"), ("activity", "Log", "history")]
+
+
+def with_activity(items: list[dict]) -> list[dict]:
+    """Every role gets Activity (what they asked Chat to do, live) just above Log (what happened)."""
+    act = nav(ACTIVITY_NAV)[0]
+    at = next((i for i, n in enumerate(items) if n["id"] == "activity"), len(items))
+    return [*items[:at], act, *items[at:]]
 
 
 def nav(*items):
@@ -536,14 +544,14 @@ ROLES: list[Role] = [
     # ---- admin
     Role("admin", "Administrator", "admin", "Administration", "admin_panel_settings", "slate",
          "Staff accounts, agent governance and the audit log.",
-         ("liaison", "Liaison", "Coordinates hand-offs between departments and tracks task dependencies."),
+         ("liaison", "Chat", "Coordinates hand-offs between departments and tracks task dependencies."),
          [], nav=nav(("governance", "Agent governance", "shield"), ("staff", "Staff", "users"), ("front-desk", "Front desk", "clipboard"),
                      *SHARED_NAV, ("audit", "Audit log", "scroll")), home_panels=["governance"]),
 ]
 
 ROLE_BY_NAME = {r.role: r for r in ROLES}
 DOCTOR_ROLES = {r.role for r in ROLES if r.group == "Doctors"}
-LIAISON = ("liaison", "Liaison", "liaison", "Coordinates hand-offs between departments and tracks task dependencies.",
+LIAISON = ("liaison", "Chat", "liaison", "Coordinates hand-offs between departments and tracks task dependencies.",
            ["patients.lookup", "beds.free", "tasks.create", "liaison.route", "precision.review"])
 
 TIER_ORDER = {"T0": 0, "T1": 1, "T2": 2}
@@ -588,7 +596,7 @@ def manifest_rows() -> list[tuple]:
         out.append((r.role, r.label, r.dept, r.color, {
             "group": r.group, "icon": r.icon, "summary": r.summary,
             "department_label": DEPARTMENTS[r.dept][0],
-            "nav": [*(r.nav or nav(*SHARED_NAV)), *nav(KNOWLEDGE_NAV)],
+            "nav": with_activity([*(r.nav or nav(*SHARED_NAV)), *nav(KNOWLEDGE_NAV)]),
             "home_panels": r.home_panels or ["team"],
             "agents": [*team, "liaison"],
             "tools": tools,

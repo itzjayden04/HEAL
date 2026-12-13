@@ -50,7 +50,7 @@ def register_patient(ctx, full_name: str, age: int, chief_complaint: str, sex: s
     n = (ctx.db.scalar(select(func.count()).select_from(Patient)) or 0) + 1001
     p = Patient(mrn=f"HEAL-{n}", full_name=full_name.strip(), date_of_birth=dob, sex=(sex or "X")[:1].upper(),
                 weight_kg=weight_kg, allergies=[a.strip().lower() for a in allergies or [] if a.strip()],
-                notes=f"Registered from Liaison chat. Age given as {age}; date of birth is approximate.")
+                notes=f"Registered from Chat. Age given as {age}; date of birth is approximate.")
     ctx.db.add(p)
     ctx.db.flush()
     enc = Encounter(patient_id=p.id, encounter_type="ED", department="ed", status="waiting",

@@ -91,7 +91,7 @@ export function HelpSheet() {
 
   const keys: [string, string][] = [
     ["/", "Open this help and quick jump"], [`${mod} K`, "Search patients"],
-    [`${mod} J`, "Show or hide the jobs panel"], [`${mod} ${mod === "⌘" ? "⌥" : "Alt"} B`, "Open or close the agent chat"], ["Esc", "Close a sheet or menu"],
+    [`${mod} J`, "Show or hide the jobs panel"], [`${mod} ${mod === "⌘" ? "⌥" : "Alt"} B`, "Open or close Chat"], ["Esc", "Close a sheet or menu"],
   ];
 
   return (

@@ -1,5 +1,6 @@
 "use client";
 // Clinical building blocks shared by several screens.
+import { Mascot } from "./buddy";
 import { useState } from "react";
 import { post } from "@/lib/api";
 import { age, ago } from "@/lib/format";
@@ -109,7 +110,7 @@ export function ApprovalCard({ a, compact = false, onDone }: { a: Approval; comp
       <div className={cx("rounded-t-xl px-4 py-3", decided ? "" : blocked ? "bg-critical-bg/60" : "bg-t2-bg/70")}>
         <div className="flex items-center justify-between gap-2 text-[12px] text-muted">
           <span className="flex min-w-0 items-center gap-1.5">
-            <Icon name="smart_toy" size={15} className={blocked ? "text-critical" : "text-t2"} />
+            <Mascot size={18} still />
             <span className="truncate">{agent} suggests</span>
           </span>
           <span className="flex items-center gap-2">

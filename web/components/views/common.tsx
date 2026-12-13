@@ -1,4 +1,5 @@
 "use client";
+import { Mascot } from "../buddy";
 import { Fragment, useEffect, useState } from "react";
 import { patch } from "@/lib/api";
 import { ago, clock, titleCase } from "@/lib/format";
@@ -236,7 +237,7 @@ export function AuditLog() {
                     <td className="text-muted tnum">{clock(e.ts)}</td>
                     <td>
                       <span className="flex items-center gap-2">
-                        {e.actor_type === "agent" ? <span className="grid h-6 w-6 place-items-center rounded-full bg-t1-bg text-t1"><Icon name="smart_toy" size={14} /></span>
+                        {e.actor_type === "agent" ? <Mascot size={24} still />
                           : e.actor_type === "system" ? <span className="grid h-6 w-6 place-items-center rounded-full bg-well text-muted"><Icon name="settings" size={14} /></span>
                           : <Avatar name={e.actor} size={24} />}
                         <span className="font-medium">{e.actor_type === "agent" ? titleCase(e.actor) : e.actor}</span>

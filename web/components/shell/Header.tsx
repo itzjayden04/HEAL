@@ -1,5 +1,5 @@
 "use client";
-// Top bar: search on the left; the status island and the Open agent button in the middle; the greeting and the
+// Top bar: search on the left; the status island and the Open Chat button in the middle; the greeting and the
 // account menu on the right. No logo here: the bar is for work.
 // The island replaces separate bells and counters: it shows the one thing that matters most right now,
 // and opens into everything that needs you plus an at-a-glance row of rings.
@@ -15,7 +15,7 @@ import { toast } from "@/lib/toast";
 import { useApi } from "@/lib/useApi";
 import type { AuditEntry, Drug, StaffStats, Tool } from "@/lib/types";
 import { Menu, MenuItem, MenuSection, useClickAway } from "../overlay";
-import { Buddy } from "../buddy";
+import { Mascot } from "../buddy";
 import { Avatar, cx, Icon, Kbd, Ring } from "../ui";
 import { focusFor, type Live } from "./focus";
 import { openHelp } from "./Help";
@@ -363,19 +363,19 @@ function PanelToggles() {
       </button>
     );
   };
-  return <>{btn("nav", "left_panel_close", "Navigation")}{btn("work", "bottom_panel_close", "Jobs panel")}{btn("liaison", "right_panel_close", "Liaison chat")}</>;
+  return <>{btn("nav", "left_panel_close", "Navigation")}{btn("work", "bottom_panel_close", "Jobs panel")}{btn("liaison", "right_panel_close", "Chat")}</>;
 }
 
-// ---------------------------------------------------------------- open agent
-// The one way into the chat with your agent, in the middle of the bar next to the island.
+// ---------------------------------------------------------------- open chat
+// The one way into Chat, in the middle of the bar next to the island. It always wears the mascot.
 function OpenAgent() {
-  const { agentLook, liaisonOpen, toggleLiaison } = useHeal();
+  const { liaisonOpen, toggleLiaison } = useHeal();
   return (
-    <button onClick={toggleLiaison} aria-pressed={liaisonOpen} title={liaisonOpen ? "Close the agent chat" : `Ask ${agentLook.name}`}
+    <button onClick={toggleLiaison} aria-pressed={liaisonOpen} title={liaisonOpen ? "Close Chat (Ctrl+Alt+B)" : "Open Chat (Ctrl+Alt+B)"}
       className={cx("fx-soft flex h-9 shrink-0 items-center gap-2 rounded-full pr-3 pl-1 text-[13px] font-semibold transition-colors",
         liaisonOpen ? "bg-primary text-on-primary" : "bg-well text-ink hover:bg-line")}>
-      <Buddy kind={agentLook.avatar} size={28} />
-      <span className="hidden sm:inline">{liaisonOpen ? "Close agent" : "Open agent"}</span>
+      <Mascot size={28} />
+      <span className="hidden sm:inline">{liaisonOpen ? "Close Chat" : "Open Chat"}</span>
     </button>
   );
 }

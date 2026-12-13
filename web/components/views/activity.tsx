@@ -1,5 +1,5 @@
 "use client";
-// Activity log: what happened around you, in plain words. Every role has it. Your own actions, your work type's,
+// Log (view id "activity"): what happened around you, in plain words. Every role has it. Your own actions, your work type's,
 // your agents' runs and your team's jobs (an administrator sees the whole hospital). The full, technical
 // audit log stays with the administrator.
 import { Fragment, useMemo, useState } from "react";
@@ -8,7 +8,7 @@ import { ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { AuditEntry } from "@/lib/types";
-import { Buddy } from "../buddy";
+import { Buddy, Mascot } from "../buddy";
 import {
   Avatar, Card, cx, Empty, ErrorNote, Facts, Icon, PageHeader, SearchInput, Segmented, Skeleton, Stat, StatGrid, TierBadge, tableCls,
 } from "../ui";
@@ -36,7 +36,7 @@ const ENTITY: Record<string, string> = { user: "Account", task: "Job", approval:
   note: "Document", agent: "Agent", bed: "Bed" };
 const about = (e: AuditEntry) => (e.entity ? `${ENTITY[e.entity] ?? titleCase(e.entity)}${e.entity_id ? ` #${e.entity_id}` : ""}` : "–");
 
-const day = (ts: string) => {
+export const day = (ts: string) => {
   const d = new Date(ts); const today = new Date();
   const y = new Date(); y.setDate(today.getDate() - 1);
   if (d.toDateString() === today.toDateString()) return "Today";
@@ -67,7 +67,7 @@ export function ActivityLog() {
 
   return (
     <>
-      <PageHeader eyebrow="Your work" title="Activity log" info="Activity log" subtitle={h.role === "admin"
+      <PageHeader eyebrow="Your work" title="Log" info="Log" subtitle={h.role === "admin"
         ? "Everything that happened across the hospital, in plain words. The audit log keeps the technical record."
         : "What you, your agent and your team did, newest first."} />
       <StatGrid>
@@ -123,7 +123,7 @@ export function ActivityLog() {
                           <td>
                             <span className="flex items-center gap-2">
                               {mineAgent ? <Buddy kind={h.agentLook.avatar} size={24} still />
-                                : isAgent(e) ? <span className="grid h-6 w-6 place-items-center rounded-full bg-t1-bg text-t1"><Icon name="smart_toy" size={14} /></span>
+                                : isAgent(e) ? <Mascot size={24} still />
                                 : e.actor_type === "system" ? <span className="grid h-6 w-6 place-items-center rounded-full bg-well text-muted"><Icon name="settings" size={14} /></span>
                                 : <Avatar name={e.actor} size={24} />}
                               <span className="font-medium">{mineAgent ? h.agentLook.name : isMe(e) ? "You" : isAgent(e) ? titleCase(e.actor) : e.actor}</span>
