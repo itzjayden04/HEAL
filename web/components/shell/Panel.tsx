@@ -4,7 +4,7 @@
 import { useState } from "react";
 import { patch } from "@/lib/api";
 import { duration, minutesSince } from "@/lib/format";
-import { clamp, type PanelTab, type Slot, startDrag } from "@/lib/layout";
+import { clamp, golden, type PanelTab, type Slot, snapGolden, startDrag } from "@/lib/layout";
 import { ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
@@ -112,11 +112,13 @@ export function WorkPanel({ placement, floating = false }: { placement: Slot; fl
       floating ? "" : bottom ? "border-t border-line/70 slide-from-bottom" : placement === "left" ? "border-r border-line/70 slide-from-left" : "border-l border-line/70 slide-from-right")}>
       {floating ? null : bottom ? (
         <div role="separator" aria-orientation="horizontal" aria-label="Resize panel"
-          onPointerDown={(e) => startDrag(e, "y", layout.panelHeight, true, (h) => setLayout({ panelHeight: clamp(h, 140, Math.round(window.innerHeight * 0.75)) }))}
+          onPointerDown={(e) => startDrag(e, "y", layout.panelHeight, true, (h) => setLayout({ panelHeight: snapGolden("height", clamp(h, 140, Math.round(window.innerHeight * 0.75))) }))}
+          onDoubleClick={() => setLayout({ panelHeight: golden("height") })} title="Drag to resize. Double-click for the golden size."
           className="absolute inset-x-0 -top-[3px] z-10 h-1.5 cursor-row-resize transition-colors hover:bg-primary/30" />
       ) : (
         <div role="separator" aria-orientation="vertical" aria-label="Resize panel"
-          onPointerDown={(e) => startDrag(e, "x", layout.workWidth, placement === "right", (w) => setLayout({ workWidth: clamp(w, 280, 560) }))}
+          onPointerDown={(e) => startDrag(e, "x", layout.workWidth, placement === "right", (w) => setLayout({ workWidth: snapGolden("work", clamp(w, 280, 560)) }))}
+          onDoubleClick={() => setLayout({ workWidth: golden("work") })} title="Drag to resize. Double-click for the golden size."
           className={cx("absolute inset-y-0 z-10 w-1.5 cursor-col-resize transition-colors hover:bg-primary/30", placement === "right" ? "-left-[3px]" : "-right-[3px]")} />
       )}
       <header className={cx("flex shrink-0 items-center gap-1 border-b border-line/70 px-2", bottom ? "h-9" : "h-14", floating && "pr-3")}>

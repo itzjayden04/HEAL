@@ -29,7 +29,7 @@ export function PharmacyVerify() {
     <>
       <PageHeader eyebrow="Pharmacy" title="Order verification" info="Verification" subtitle="Doses come from the formulary rules, never from the model. You check them before they reach the ward."
         actions={<Segmented value={f} onChange={setF} options={[{ id: "todo", label: "Open", count: orders.filter((a) => !a.payload.verified_by).length }, { id: "all", label: "All", count: orders.length }]} />} />
-      <div className="grid gap-5 xl:grid-cols-[360px_1fr]">
+      <div className="grid gap-5 @4xl/page:grid-golden-list">
         <Card bodyClass="p-2" className="self-start">
           {shown.length === 0 && <Empty icon="medication" title="Queue clear" />}
           <ul className="space-y-1">
@@ -139,7 +139,7 @@ export function Formulary() {
     <>
       <PageHeader eyebrow="Pharmacy" title="Formulary" info="Formulary" subtitle="The rules every dose is calculated from. Your pharmacy owns these values." />
       {error && <ErrorNote error={error} />}
-      <div className="grid gap-5 xl:grid-cols-[1fr_380px]">
+      <div className="grid gap-5 @4xl/page:grid-golden">
         <Card bodyClass="">
           <div className="border-b border-line p-3"><SearchInput value={q} onChange={setQ} placeholder="Search drug or class" /></div>
           {!data && <div className="space-y-2 p-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-9" />)}</div>}

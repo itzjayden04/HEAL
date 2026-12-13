@@ -51,8 +51,8 @@ export function Ward() {
         <Stat label="Your open tasks" value={mine.length} icon="checklist" tone={mine.length ? "warn" : "ok"} />
       </StatGrid>
 
-      <div className="grid gap-5 2xl:grid-cols-[1fr_360px]">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid gap-5 @5xl/page:grid-golden">
+        <div className="grid grid-fill-52 gap-3">
           {wardBeds.map((b) => {
             const e = encFor(b);
             const p = patient(e?.patient_id);
@@ -132,7 +132,7 @@ export function Handover() {
   return (
     <>
       <PageHeader eyebrow="Inpatient" title="Shift handover" info="SBAR" subtitle="SBAR drafted from the live record. Read it, then hand over in person." />
-      <div className="grid gap-5 lg:grid-cols-[280px_1fr]">
+      <div className="grid gap-5 @4xl/page:grid-golden-list">
         <Card bodyClass="p-2" className="self-start">
           {ward.map((x) => {
             const xp = patient(x.patient_id);
@@ -294,7 +294,7 @@ export function BedBoard() {
         <Stat label="Being cleaned" value={count("cleaning")} icon="mop" />
         <Stat weight="minor" label="Out of service" value={count("blocked")} icon="block" />
       </StatGrid>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="grid items-start gap-4 @4xl/page:grid-golden">
         <div className="space-y-3">
           {wards.map((w) => {
             const list = beds.filter((b) => b.ward === w);

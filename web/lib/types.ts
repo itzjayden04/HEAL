@@ -31,13 +31,20 @@ export interface AssistantFeature {
   image_ai?: ("chest" | "wrist")[] | null; unavailable?: boolean;
 }
 export interface StepField {
-  name: string; label: string; type: "choice" | "multi" | "checklist" | "number" | "scale" | "time" | "date" | "text" | "long";
+  name: string; label: string;
+  type: "choice" | "multi" | "checklist" | "number" | "scale" | "time" | "date" | "text" | "long" | "numbers" | "vitals" | "rows";
   required: boolean; options: string[]; unit: string | null; min: number | null; max: number | null; chips: string[];
   prefill: string | null; exclusive?: string;
+  /** A follow-up: shown only when an earlier step was answered this way (api/app/forms.py). */
+  when?: { field: string; op: "=" | "!="; value: string } | null;
+  /** Pick-one and tick-any steps also take a typed answer. */
+  other?: boolean;
 }
 export interface FormField {
   name: string; label: string; type: "int" | "float" | "bool" | "choice" | "text" | "encounter"; unit: string | null;
   required: boolean; help: string | null; options: { value: string; label: string }[];
+  /** Vitals key the server falls back to when this is left blank (api/app/calc.py). */
+  record?: string;
 }
 export interface CalcResult {
   score: number | null; band: string; tone: "ok" | "info" | "warn" | "critical"; summary: string;

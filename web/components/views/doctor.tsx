@@ -10,19 +10,54 @@ import { NoteSheet } from "../notes";
 import { Sheet } from "../overlay";
 import { encounterOptions, Picker, type PickOption } from "../picker";
 import { Button, cx, ErrorNote, Icon, inputCls, Pill } from "../ui";
-import { Control } from "./steps";
+import { AddOther, Control } from "./steps";
 
 interface Pres { key: string; label: string; symptoms: string[]; signs: string[]; results: string[]; diagnoses: string[] }
 interface Catalogue { presentations: Pres[]; vital_findings: string[]; frequencies: string[] }
 interface Ranked { name: string; score: number; fit: number; likelihood: "high" | "medium" | "low"; cant_miss: boolean; for: string[]; against: string[]; tests: string[] }
 interface DxResult {
-  presentation: string; patient: string; findings: string[]; from_record: string[]; mine: string[]; ranked: Ranked[]; verdict: string;
+  presentation: string; patient: string; findings: string[]; from_record: string[]; other_findings?: string[]; onset?: string | null; mine: string[]; ranked: Ranked[]; verdict: string;
   tone: "ok" | "info" | "warn"; cant_miss_not_listed: string[]; heal_also_considers: string[]; tests: string[]; commentary: string | null;
   advisory: string; note_id?: number; title?: string; body?: string;
 }
 
-const field = (name: string, label: string, type: StepField["type"], options: string[] = []): StepField =>
-  ({ name, label, type, options, required: false, unit: null, min: null, max: null, chips: [], prefill: null });
+const field = (name: string, label: string, type: StepField["type"], options: string[] = [], other = false): StepField =>
+  ({ name, label, type, options, required: false, unit: null, min: null, max: null, chips: [], prefill: null, other });
+const ONSET = ["Minutes (sudden)", "Hours", "1–3 days", "4–7 days", "Over a week"];
+const uniq = (xs: string[]) => [...new Set(xs)];
+
+/** The findings of several presentations, one block each, without repeating a finding already shown above. */
+function Grouped({ groups, value, onChange, otherLabel }: { groups: { label: string; options: string[] }[]; value: string[]; onChange: (v: string[]) => void; otherLabel: string }) {
+  const seen = new Set<string>();
+  const blocks = groups.map((g) => { const opts = g.options.filter((o) => !seen.has(o)); opts.forEach((o) => seen.add(o)); return { ...g, options: opts }; }).filter((g) => g.options.length);
+  const known = new Set(blocks.flatMap((b) => b.options));
+  const typed = value.filter((v) => !known.has(v));
+  return (
+    <div className="space-y-4">
+      <p className="text-[12px] font-medium text-muted tnum">{value.length ? `${value.length} ticked` : "Tick all that apply"}{value.length > 0 && <button type="button" onClick={() => onChange([])} className="ml-2 font-semibold text-primary hover:underline">Clear</button>}</p>
+      {blocks.map((b) => (
+        <div key={b.label}>
+          {blocks.length > 1 && <p className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-faint">{b.label}</p>}
+          <Control f={field(b.label, b.label, "multi", b.options)} value={value.filter((v) => b.options.includes(v))}
+            onChange={(x) => onChange([...value.filter((v) => !b.options.includes(v)), ...((x as string[]) ?? [])])} onPicked={() => {}} bare />
+        </div>
+      ))}
+      <div>
+        <p className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-faint">{otherLabel}</p>
+        <div className="flex flex-wrap gap-2">
+          {typed.map((t) => (
+            <span key={t} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-primary bg-primary/12 px-3 py-1.5 text-[13.5px] font-medium">
+              <Icon name="check_circle" size={16} fill className="text-primary" />{t}
+              <button type="button" aria-label={`Remove ${t}`} onClick={() => onChange(value.filter((v) => v !== t))} className="text-faint hover:text-ink"><Icon name="close" size={15} /></button>
+            </span>
+          ))}
+          <AddOther label={`Add ${otherLabel.toLowerCase()}`} onAdd={(t) => !value.includes(t) && onChange([...value, t])} />
+        </div>
+        <p className="mt-1.5 text-[11.5px] text-faint">Typed findings go in the note. HEAL’s table can’t weigh them, so they don’t move its ranking.</p>
+      </div>
+    </div>
+  );
+}
 const same = (a: string, b: string) => { const x = a.toLowerCase().replace(/[^a-z]/g, ""), y = b.toLowerCase().replace(/[^a-z]/g, ""); return !!x && !!y && (x === y || x.includes(y) || y.includes(x)); };
 const TONE = { ok: "border-ok-line bg-ok-bg text-ok", info: "border-t1-line bg-t1-bg text-t1", warn: "border-t2-line bg-t2-bg text-t2", block: "border-critical-line bg-critical-bg text-critical" };
 
@@ -56,7 +91,8 @@ export function DiagnosisSheet({ agent, onClose, onPrescribe }: { agent: string;
   const { data: cat } = useApi<Catalogue>("/api/doctor/presentations");
   const [at, setAt] = useState(0);
   const [enc, setEnc] = useState("");
-  const [pres, setPres] = useState<string | undefined>();
+  const [pres, setPres] = useState<string[]>([]);
+  const [onset, setOnset] = useState<string | undefined>();
   const [sym, setSym] = useState<string[]>([]);
   const [signs, setSigns] = useState<string[]>([]);
   const [results, setResults] = useState<string[]>([]);
@@ -67,17 +103,30 @@ export function DiagnosisSheet({ agent, onClose, onPrescribe }: { agent: string;
   const [note, setNote] = useState<Note | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const p = cat?.presentations.find((x) => x.key === pres);
+  const picked = (cat?.presentations ?? []).filter((x) => pres.includes(x.key));
+  const p = picked.length ? {
+    label: picked.map((x) => x.label).join(" + "),
+    symptoms: uniq(picked.flatMap((x) => x.symptoms)), signs: uniq(picked.flatMap((x) => x.signs)), results: uniq(picked.flatMap((x) => x.results)),
+    diagnoses: uniq(picked.flatMap((x) => x.diagnoses)),
+  } : undefined;
+  const fromChart = useMemo(() => {
+    const v = h.encounters.find((e) => String(e.id) === enc)?.vitals ?? {};
+    return [(v.hr ?? 0) > 100 && "Heart rate over 100", (v.temp ?? 0) >= 38 && "Temperature 38 or more", v.spo2 && v.spo2 < 94 && "SpO2 under 94%",
+      v.sbp && v.sbp < 90 && "Systolic BP under 90", (v.rr ?? 0) > 22 && "Respiratory rate over 22"].filter(Boolean) as string[];
+  }, [h.encounters, enc]);
+  const known = new Set([...(p?.symptoms ?? []), ...(p?.signs ?? []), ...(p?.results ?? [])]);
+  const findings = [...sym, ...signs, ...results];
   const options = useMemo(() => encounterOptions(h), [h]);
   const mine = dx === "Something else" ? other.trim() : dx ?? "";
   const labels = ["Patient", "Presentation", "Symptoms", "Examination", "Results", "Your diagnosis", "Your differentials", "Compare"];
-  const done = (i: number) => [!!enc, !!pres, sym.length > 0, signs.length > 0, results.length > 0, !!mine, diffs.length > 0, !!res][i];
+  const done = (i: number) => [!!enc, pres.length > 0, sym.length > 0, signs.length > 0, results.length > 0, !!mine, diffs.length > 0, !!res][i];
 
   async function compare(file = false) {
     setBusy(true); setErr(null);
     try {
       const r = await post<{ result: DxResult }>(`/api/agents/${agent}/tools/doctor.diagnosis_compare`, { args: {
-        encounter_id: Number(enc), presentation: pres, findings: [...sym, ...signs, ...results], my_diagnosis: mine, my_differentials: diffs, file_note: file } });
+        encounter_id: Number(enc), presentations: pres, findings: findings.filter((x) => known.has(x)), other_findings: findings.filter((x) => !known.has(x)),
+        onset, my_diagnosis: mine, my_differentials: diffs, file_note: file } });
       setRes(r.result); setAt(7);
       if (file && r.result.note_id) {
         setNote({ id: r.result.note_id, title: r.result.title ?? "", body: r.result.body ?? "", encounter_id: Number(enc), kind: "diagnosis_compare",
@@ -88,11 +137,11 @@ export function DiagnosisSheet({ agent, onClose, onPrescribe }: { agent: string;
 
   if (note) return <NoteSheet key={note.id} note={note} onClose={() => setNote(null)} />;
   const multi = (label: string, opts: string[], v: string[], set: (x: string[]) => void) => (
-    <Control f={field(label, label, "multi", opts)} value={v} onChange={(x) => set((x as string[]) ?? [])} onPicked={() => {}} />
+    <Control f={field(label, label, "multi", opts)} value={v} onChange={(x) => set((x as string[]) ?? [])} onPicked={() => {}} bare />
   );
   return (
     <Sheet open onClose={onClose} width={680} title="Diagnosis: compare my thinking" subtitle="Write down what you think first. Then see HEAL's view of the same findings, side by side.">
-      <Rail labels={labels} at={at} done={done} onPick={(i) => (i <= 1 || pres) && setAt(i)} />
+      <Rail labels={labels} at={at} done={done} onPick={(i) => (i <= 1 || pres.length > 0) && setAt(i)} />
       {!cat ? <p className="text-muted">Loading…</p> : at === 0 ? (
         <section className="animate-rise space-y-3">
           <h3 className="text-[20px] font-bold tracking-[-0.02em]">Which patient?</h3>
@@ -102,23 +151,42 @@ export function DiagnosisSheet({ agent, onClose, onPrescribe }: { agent: string;
         </section>
       ) : at === 1 ? (
         <section className="animate-rise">
-          <h3 className="mb-4 text-[20px] font-bold tracking-[-0.02em]">What is the presentation?</h3>
-          <Control f={field("p", "Presentation", "choice", cat.presentations.map((x) => x.label))} value={p?.label}
-            onChange={(v) => { const k = cat.presentations.find((x) => x.label === v)?.key; if (k !== pres) { setSym([]); setSigns([]); setResults([]); setDx(undefined); setDiffs([]); setRes(null); } setPres(k); }}
-            onPicked={() => setTimeout(() => setAt(2), 200)} />
-          <Nav onBack={() => setAt(0)} onNext={() => setAt(2)} disabled={!pres} />
+          <h3 className="text-[20px] font-bold tracking-[-0.02em]">What is the presentation?</h3>
+          <p className="mt-1 mb-4 text-[12.5px] text-muted">Pick every one that applies, for example chest pain with shortness of breath. HEAL ranks the diagnoses of all of them together.</p>
+          <Control bare f={field("p", "Presentation", "multi", cat.presentations.map((x) => x.label))} value={picked.map((x) => x.label)}
+            onChange={(v) => {
+              const keys = cat.presentations.filter((x) => ((v as string[]) ?? []).includes(x.label)).map((x) => x.key);
+              const keep = cat.presentations.filter((x) => keys.includes(x.key));
+              const ok = (xs: string[], pick: (q: Pres) => string[]) => xs.filter((x) => keep.some((q) => pick(q).includes(x)) || !cat.presentations.some((q) => pick(q).includes(x)));
+              setSym((xs) => ok(xs, (q) => q.symptoms)); setSigns((xs) => ok(xs, (q) => q.signs)); setResults((xs) => ok(xs, (q) => q.results));
+              if (dx && !keep.some((q) => q.diagnoses.includes(dx)) && dx !== "Something else") setDx(undefined);
+              setDiffs((xs) => xs.filter((d) => keep.some((q) => q.diagnoses.includes(d)))); setRes(null); setPres(keys);
+            }} onPicked={() => {}} />
+          <Nav onBack={() => setAt(0)} onNext={() => setAt(2)} disabled={!pres.length} />
         </section>
       ) : p && at === 2 ? (
-        <section className="animate-rise"><h3 className="mb-4 text-[20px] font-bold tracking-[-0.02em]">Symptoms</h3>{multi("s", p.symptoms, sym, setSym)}<Nav onBack={() => setAt(1)} onNext={() => setAt(3)} /></section>
+        <section className="animate-rise space-y-5">
+          <h3 className="text-[20px] font-bold tracking-[-0.02em]">Symptoms</h3>
+          <div>
+            <p className="mb-1.5 text-[11.5px] font-semibold uppercase tracking-[0.06em] text-faint">When did it start?</p>
+            <Control f={field("onset", "Onset", "choice", ONSET)} value={onset} onChange={(v) => setOnset(v as string | undefined)} onPicked={() => {}} bare />
+          </div>
+          <Grouped groups={picked.map((x) => ({ label: x.label, options: x.symptoms }))} value={sym} onChange={setSym} otherLabel="Another symptom" />
+          {fromChart.length > 0 && <p className="flex items-center gap-1.5 text-[12px] text-muted"><Icon name="monitor_heart" size={15} />Added from the chart: {fromChart.join(", ")}</p>}
+          <Nav onBack={() => setAt(1)} onNext={() => setAt(3)} />
+        </section>
       ) : p && at === 3 ? (
-        <section className="animate-rise"><h3 className="mb-4 text-[20px] font-bold tracking-[-0.02em]">On examination</h3>{multi("e", p.signs, signs, setSigns)}<Nav onBack={() => setAt(2)} onNext={() => setAt(4)} /></section>
+        <section className="animate-rise"><h3 className="mb-4 text-[20px] font-bold tracking-[-0.02em]">On examination</h3>
+          <Grouped groups={picked.map((x) => ({ label: x.label, options: x.signs }))} value={signs} onChange={setSigns} otherLabel="Another sign" />
+          <Nav onBack={() => setAt(2)} onNext={() => setAt(4)} /></section>
       ) : p && at === 4 ? (
-        <section className="animate-rise"><h3 className="mb-4 text-[20px] font-bold tracking-[-0.02em]">Results so far</h3>{multi("r", p.results, results, setResults)}
+        <section className="animate-rise"><h3 className="mb-4 text-[20px] font-bold tracking-[-0.02em]">Results so far</h3>
+          <Grouped groups={picked.map((x) => ({ label: x.label, options: x.results }))} value={results} onChange={setResults} otherLabel="Another result" />
           <p className="mt-2 text-[12px] text-muted">Leave blank if nothing is back yet.</p><Nav onBack={() => setAt(3)} onNext={() => setAt(5)} /></section>
       ) : p && at === 5 ? (
         <section className="animate-rise">
           <h3 className="mb-4 text-[20px] font-bold tracking-[-0.02em]">Your working diagnosis</h3>
-          <Control f={field("d", "Diagnosis", "choice", [...p.diagnoses, "Something else"])} value={dx} onChange={(v) => setDx(v as string | undefined)}
+          <Control bare f={field("d", "Diagnosis", "choice", [...p.diagnoses, "Something else"])} value={dx} onChange={(v) => setDx(v as string | undefined)}
             onPicked={() => { /* stay: "Something else" needs typing */ }} />
           {dx === "Something else" && <input autoFocus value={other} onChange={(e) => setOther(e.target.value)} placeholder="Your diagnosis" className={cx(inputCls, "mt-3 h-11")} />}
           <Nav onBack={() => setAt(4)} onNext={() => setAt(6)} disabled={!mine} />
@@ -136,13 +204,15 @@ export function DiagnosisSheet({ agent, onClose, onPrescribe }: { agent: string;
             <p className="flex items-start gap-2 font-semibold"><Icon name={res.tone === "ok" ? "handshake" : res.tone === "warn" ? "compare_arrows" : "info"} size={19} />{res.verdict}</p>
             {res.commentary && <p className="mt-1.5 text-[13px] text-ink-2"><Icon name="auto_awesome" size={14} className="mr-1 align-[-2px]" />{res.commentary}</p>}
           </div>
-          <div className="grid gap-3 md:grid-cols-[1fr_1.4fr]">
+          <div className="grid gap-3 md:grid-cols-[1fr_1.618fr]">
             <div className="rounded-card bg-surface p-3.5 shadow-card">
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">Your thinking</p>
               <p className="font-semibold">{res.mine[0]}</p>
               {res.mine.length > 1 && <ul className="mt-2 space-y-1 text-[13px] text-ink-2">{res.mine.slice(1).map((m) => <li key={m}>· {m}</li>)}</ul>}
               <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">From</p>
-              <p className="text-[12.5px] text-muted">{res.findings.join("; ") || "No findings ticked"}</p>
+              <p className="text-[12.5px] text-muted">{res.presentation}{res.onset ? `, onset ${res.onset.toLowerCase()}` : ""}</p>
+              <p className="mt-1 text-[12.5px] text-muted">{res.findings.join("; ") || "No findings ticked"}</p>
+              {(res.other_findings?.length ?? 0) > 0 && <p className="mt-1 text-[11.5px] text-faint">Also noted (not ranked): {res.other_findings!.join(", ")}</p>}
               {res.from_record.length > 0 && <p className="mt-1 text-[11.5px] text-faint">Added from charted vitals: {res.from_record.join(", ")}</p>}
             </div>
             <div className="rounded-card bg-surface p-3.5 shadow-card">

@@ -39,7 +39,7 @@ export function FrontDesk() {
   return (
     <>
       <PageHeader eyebrow="Reception" title="Front desk" info="Front desk" subtitle="Register a walk-in. They join the triage queue straight away." />
-      <div className="grid gap-5 xl:grid-cols-[1fr_400px]">
+      <div className="grid gap-5 @4xl/page:grid-golden">
         <Card title="New registration" icon="person_add" action={<TierBadge tier="T1" />}>
           <form onSubmit={submit} className="space-y-5 pt-1">
             <div className="grid gap-4 sm:grid-cols-2">

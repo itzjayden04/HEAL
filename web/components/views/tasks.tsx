@@ -138,7 +138,7 @@ export function TaskList() {
     } catch (e) { setErr((e as Error).message); }
   }
 
-  // Three columns once the page itself is wide enough (docked panels make it narrower than the window);
+  // Three columns, list : task in the golden ratio (as grid-golden), once the page itself is wide enough (docked panels make it narrower than the window);
   // below that the open task slides over everything, portalled to <body> so no transformed parent clips it.
   const root = useRef<HTMLDivElement>(null);
   const [wide, setWide] = useState(true);
@@ -161,7 +161,7 @@ export function TaskList() {
 
   return (
     <div ref={root} className="@container">
-      <div className={cx("grid items-start gap-5", wide ? "grid-cols-[200px_minmax(0,1fr)_340px]" : "@3xl:grid-cols-[208px_minmax(0,1fr)]")}>
+      <div className={cx("grid items-start gap-5", wide ? "grid-cols-[200px_minmax(0,1.618fr)_minmax(18rem,1fr)]" : "@3xl:grid-cols-[208px_minmax(0,1fr)]")}>
         {/* ---------------------------------------------------------------- lists */}
         <nav aria-label="Lists" className="hidden @3xl:block sticky top-2">
           <p className="mb-2 flex items-center gap-1 px-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-primary">Task list<Info term="Task list" /></p>

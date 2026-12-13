@@ -484,7 +484,7 @@ export function TeamHome() {
         <Stat weight="minor" info="Agent" label="Your agent's tools" value={manifest?.manifest.tools.length ?? 0} icon="construction" />
       </StatGrid>
       <QuickActions />
-      <div className="grid gap-5 lg:grid-cols-[3fr_2fr]">
+      <div className="grid gap-5 @4xl/page:grid-golden">
         <div className="space-y-5">
           <Card title="Team jobs" icon="inbox" bodyClass="p-0" action={<Button size="sm" variant="ghost" onClick={() => go("tasks")}>All</Button>}>
             <JobList jobs={jobs} />
@@ -558,7 +558,7 @@ export function AdminHome() {
         ))}
       </div>
       <RoleDoor />
-      <div className="grid gap-5 lg:grid-cols-[3fr_2fr]">
+      <div className="grid gap-5 @4xl/page:grid-golden">
         <Card title="On shift now" icon="groups" subtitle="Signed in within the last 12 hours" bodyClass="p-0"
           action={<Button size="sm" variant="ghost" onClick={() => go("staff")}>All staff</Button>}>
           {!stats && <div className="p-4"><Skeleton className="h-16" /></div>}
