@@ -89,7 +89,7 @@ export function MobileNav() {
   );
   return (
     <>
-      <nav aria-label="Workspace" className="material fixed inset-x-0 bottom-0 z-30 flex border-t border-line/70 pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label="Workspace" className="glass-bar fixed inset-x-0 bottom-0 z-30 flex border-t border-line/70 pb-[env(safe-area-inset-bottom)] md:hidden">
         {items.map((n) => tab(n.id, n.label, n.icon, view === n.id, !!counts[n.id], () => go(n.id)))}
         {tab("more", "More", "menu", inMore || more, rest.some((n) => counts[n.id]), () => setMore(true))}
       </nav>

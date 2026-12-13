@@ -85,7 +85,7 @@ export function Picker({ value, onChange, options, placeholder = "Choose…", se
       </button>
       {open && pos && createPortal(
         <div ref={pop} role="dialog" style={{ position: "fixed", left: pos.left, width: pos.width, maxHeight: pos.maxH, ...(pos.up ? { bottom: window.innerHeight - pos.top } : { top: pos.top }) }}
-          className="z-[70] flex flex-col bg-elevated ring-1 ring-line/70 overflow-hidden rounded-2xl shadow-float animate-island">
+          className="z-[70] flex flex-col glass overflow-hidden rounded-2xl animate-island">
           <label className="flex h-11 shrink-0 items-center gap-2 border-b border-line/70 px-3 text-muted">
             <Icon name="search" size={17} />
             <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchPlaceholder}

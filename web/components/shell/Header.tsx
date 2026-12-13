@@ -99,7 +99,7 @@ function WorkspaceSearch() {
       {expanded && <button onClick={collapse} className="shrink-0 px-1 text-body font-medium text-primary lg:hidden">Cancel</button>}
       {open && q.trim() && (
         <div id="search-results" ref={list} role="listbox"
-          className="absolute top-11 left-0 z-50 max-h-[min(70dvh,560px)] bg-elevated ring-1 ring-line/70 w-[min(600px,calc(100vw-2rem))] max-lg:top-[60px] max-lg:left-2 max-lg:w-[min(600px,calc(100vw-1rem))] overflow-y-auto rounded-2xl p-1.5 shadow-float animate-island scrollbar-thin">
+          className="glass absolute top-11 left-0 z-50 max-h-[min(70dvh,560px)] w-[min(600px,calc(100vw-2rem))] max-lg:top-[60px] max-lg:left-2 max-lg:w-[min(600px,calc(100vw-1rem))] overflow-y-auto rounded-2xl p-1.5 shadow-float animate-island scrollbar-thin">
           {!flat.length && (
             <div className="px-4 py-6 text-center">
               <p className="font-medium">Nothing matches “{q}”</p>
@@ -202,18 +202,18 @@ function Island() {
   return (
     <div ref={ref} className="relative flex justify-center">
       <button onClick={() => { setOpen(!open); if (!open) markRead(); }} aria-expanded={open} aria-label={`${focus.title}: ${item.text}. Open live progress`}
-        className="glass-chrome liquid-bubble flex h-9 max-w-[min(380px,56vw)] items-center gap-2 rounded-full py-1 pr-3 pl-1 text-ink">
+        className="glass-pill liquid-bubble relative flex h-9 max-w-[min(380px,56vw)] items-center gap-2 rounded-full py-1 pr-3 pl-1 text-ink">
         {main ? <Ring value={main.value} color={main.color} size={28} stroke={3} icon={main.icon} />
           : <span className="grid h-7 w-7 place-items-center"><Icon name="check_circle" size={17} fill /></span>}
         <span key={item.text} className="flex min-w-0 items-center gap-1.5 animate-rise">
           {item.pulse && <span className="h-1.5 w-1.5 shrink-0 animate-pulse-ring rounded-full" style={{ background: item.tone }} />}
           <span className="truncate text-[12.5px] font-medium">{item.text}</span>
         </span>
-        {unread > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-sys-orange px-1 text-[10.5px] font-bold tnum">{unread}</span>}
+        {unread > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-sys-orange px-1 text-[10.5px] font-bold text-white tnum">{unread}</span>}
       </button>
 
       {open && (
-        <div className="fixed inset-x-3 top-14 z-50 mx-auto max-w-[400px] overflow-hidden rounded-[24px] glass-chrome glass-chrome-thick text-ink sm:absolute sm:inset-x-auto sm:top-11 sm:w-[400px] animate-island">
+        <div className="fixed inset-x-3 top-14 z-50 mx-auto max-w-[400px] overflow-hidden rounded-[24px] glass text-ink sm:absolute sm:inset-x-auto sm:top-11 sm:w-[400px] animate-island">
           <div className="flex items-baseline justify-between gap-3 px-5 pt-4">
             <p className="truncate text-[14px] font-semibold">{focus.title}</p>
             <p className="shrink-0 text-[11.5px] text-muted">{h.manifest?.display_name}</p>
@@ -456,7 +456,7 @@ function helloName(name: string, accountRole: string) {
 
 export function Header() {
   return (
-    <header className="material relative z-40 grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-line/70 px-3 md:px-5">
+    <header className="glass-bar relative z-40 grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-line/70 px-3 md:px-5">
       <div className="flex min-w-0 items-center"><WorkspaceSearch /></div>
       <div className="flex items-center gap-2"><Island /><OpenAgent /></div>
       <div className="flex items-center justify-end gap-0.5"><PanelToggles /><LayoutControls /><span className="mx-1 hidden h-5 w-px bg-line md:block" /><AccountMenu /></div>

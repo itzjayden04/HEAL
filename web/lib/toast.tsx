@@ -51,7 +51,7 @@ export function Toaster() {
         const look = LOOK[t.tone];
         return (
           <div key={t.id} role={t.tone === "error" ? "alert" : "status"} style={{ ["--life" as string]: `${t.life}ms`, ["--tone" as string]: look.color }}
-            className={cx("toast pointer-events-auto relative flex max-w-[min(460px,92vw)] items-center gap-2.5 overflow-hidden rounded-[20px] bg-island py-2 pr-2 pl-2.5 text-white shadow-[0_14px_40px_-12px_rgb(0_0_0/0.55)] dark:ring-1 dark:ring-white/15",
+            className={cx("toast pointer-events-auto relative flex max-w-[min(460px,92vw)] items-center gap-2.5 overflow-hidden rounded-[20px] glass-dark py-2 pr-2 pl-2.5 text-white",
               t.leaving ? "toast-out" : "toast-in")}>
             <span className="toast-icon grid h-7 w-7 shrink-0 place-items-center rounded-full" style={{ color: look.color, background: `color-mix(in srgb, ${look.color} 18%, transparent)` }}>
               <Icon name={t.icon ?? look.icon} size={18} fill />
