@@ -87,3 +87,25 @@ def test_prescription_checks_allergy_dose_and_sends_for_signature(db):
     sent = run_tool(db, agent, "doctor.prescription_compare", encounter_id=enc.id, lines=[{"drug": "Paracetamol PO", "dose": 1000, "frequency": "every 6 h"}], send=True)
     a = db.get(Approval, sent["approval_ids"][0])
     assert a.action == "medication_order" and a.status == "pending" and a.payload["dose"] == 1000
+
+
+def test_several_presentations_rank_together():
+    from app.doctor import merge
+    p = merge(["chest_pain", "breathless"])
+    names = [d.name for d in p.dx]
+    assert names.count("Pulmonary embolism") == 1 and "Pneumonia" in names and "Acute coronary syndrome" in names
+    pe = next(d for d in p.dx if d.name == "Pulmonary embolism")
+    assert pe.features["Calf swelling"] == 3 and pe.features["Pleuritic pain"] == 2 and "CT pulmonary angiogram" in pe.tests
+    assert "Wheeze" in p.symptoms and "Central, crushing pain" in p.symptoms and len(p.symptoms) == len(set(p.symptoms))
+    r = rank(p, {"Pleuritic (worse on breathing in)", "Breathless", "Calf swelling", "Recent long journey or surgery"})
+    assert r[0]["name"] == "Pulmonary embolism"
+
+
+def test_diagnosis_compare_takes_several_presentations(db):
+    agent = db.scalar(select(Agent).where(Agent.name == "medicine_agent"))
+    enc, _ = _enc(db, "Aiman Rahman")
+    r = run_tool(db, agent, "doctor.diagnosis_compare", encounter_id=enc.id, presentations=["chest_pain", "breathless"],
+                 findings=["Calf swelling", "Pleuritic pain"], other_findings=["Recent flight from London"], onset="Hours",
+                 my_diagnosis="Pulmonary embolism", file_note=True)
+    assert r["presentation"] == "Chest pain with shortness of breath" and r["other_findings"] == ["Recent flight from London"]
+    assert "Recent flight from London" in r["body"] and "onset: Hours" in r["body"]

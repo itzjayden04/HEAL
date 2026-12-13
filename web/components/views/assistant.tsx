@@ -193,7 +193,7 @@ export function RoleAssistant() {
 }
 
 // ---------------------------------------------------------------- calculators
-function FormInput({ f, value, onChange }: { f: FormField; value: unknown; onChange: (v: unknown) => void }) {
+function FormInput({ f, value, onChange, placeholder }: { f: FormField; value: unknown; onChange: (v: unknown) => void; placeholder?: string }) {
   const h = useHeal();
   if (f.type === "encounter") {
     return <Picker value={String(value ?? "")} onChange={onChange} options={encounterOptions(h)} placeholder="Choose a patient in hospital…"
@@ -224,8 +224,8 @@ function FormInput({ f, value, onChange }: { f: FormField; value: unknown; onCha
   const numeric = f.type === "int" || f.type === "float";
   return (
     <div className="relative">
-      <input value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} inputMode={numeric ? "decimal" : undefined}
-        className={cx(inputCls, f.unit && "pr-16")} />
+      <input value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} inputMode={numeric ? "decimal" : undefined} placeholder={placeholder}
+        className={cx(inputCls, f.unit && "pr-16", placeholder && "placeholder:text-primary/70")} />
       {f.unit && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[12px] text-faint">{f.unit}</span>}
     </div>
   );
@@ -234,8 +234,10 @@ function FormInput({ f, value, onChange }: { f: FormField; value: unknown; onCha
 function CalcSheet({ feature, agent, tool, onClose, onDone }: {
   feature: AssistantFeature; agent: string; tool: AgentTool; onClose: () => void; onDone: () => void;
 }) {
-  const { reload, go } = useHeal();
+  const h = useHeal();
+  const { reload, go } = h;
   const [vals, setVals] = useState<Record<string, unknown>>({});
+  const [auto, setAuto] = useState<string[]>([]); // filled from the patient's record, shown as such
   const [result, setResult] = useState<CalcResult | null>(null);
   const [note, setNote] = useState<Note | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -244,6 +246,41 @@ function CalcSheet({ feature, agent, tool, onClose, onDone }: {
   const missing = form.some((f) => f.required && f.type !== "bool" && (vals[f.name] === undefined || vals[f.name] === ""));
   const bools = form.filter((f) => f.type === "bool");
   const rest = form.filter((f) => f.type !== "bool");
+  const enc = h.encounters.find((e) => String(e.id) === String(vals.encounter_id ?? ""));
+  /** The chart's value for a vitals question, which the server uses when the box is left blank. */
+  const chart = (f: FormField): string | undefined => {
+    const v = f.record && enc?.vitals ? (enc.vitals as Record<string, number | undefined>)[f.record] : undefined;
+    if (v == null) return undefined;
+    if (f.name === "consciousness") return v >= 15 ? "A" : "CVPU";
+    return String(v);
+  };
+  const asked = rest.filter((f) => f.type !== "encounter");
+  const answered = asked.filter((f) => (vals[f.name] !== undefined && vals[f.name] !== "") || chart(f) !== undefined).length;
+
+  /** Picking the patient fills what the record holds: weight, age, sex. Vitals stay blank and show the chart's value. */
+  function pickPatient(v: unknown) {
+    const e = h.encounters.find((x) => String(x.id) === String(v ?? ""));
+    const p = e ? h.patient(e.patient_id) : undefined;
+    const next: Record<string, unknown> = { ...vals, encounter_id: v };
+    const got: string[] = [];
+    if (p) {
+      const born = p.date_of_birth ? new Date(p.date_of_birth) : null;
+      const months = born ? Math.max(0, Math.floor((Date.now() - born.getTime()) / (30.4375 * 86400000))) : null;
+      const fill: Record<string, string | undefined> = {
+        weight_kg: p.weight_kg != null ? String(p.weight_kg) : undefined,
+        age: months != null ? String(Math.floor(months / 12)) : undefined,
+        age_months: months != null ? String(months) : undefined,
+        sex: p.sex === "M" || p.sex === "F" ? p.sex : undefined,
+      };
+      for (const f of form) {
+        const x = fill[f.name];
+        if (x === undefined || (vals[f.name] !== undefined && vals[f.name] !== "" && !auto.includes(f.name))) continue;
+        if (f.type === "choice" && !f.options.some((o) => o.value === x)) continue;
+        next[f.name] = x; got.push(f.name);
+      }
+    }
+    setVals(next); setAuto(got);
+  }
 
   async function run() {
     setBusy(true); setErr(null); setResult(null);
@@ -267,13 +304,28 @@ function CalcSheet({ feature, agent, tool, onClose, onDone }: {
     <Sheet open onClose={onClose} width={560} title={feature.title} subtitle={feature.blurb}>
       <div className="space-y-4">
         <div className="space-y-3 rounded-card bg-surface p-4 shadow-card">
-          {rest.map((f) => (
-            <Field key={f.name} label={f.label} hint={f.help ?? (f.required ? undefined : "Optional")}>
-              <FormInput f={f} value={vals[f.name]} onChange={(v) => setVals({ ...vals, [f.name]: v })} />
-            </Field>
-          ))}
+          {asked.length > 1 && (
+            <div className="flex items-center gap-2">
+              <div className="h-1 flex-1 overflow-hidden rounded-full bg-well"><div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${(answered / asked.length) * 100}%` }} /></div>
+              <span className="text-[11.5px] text-muted tnum">{answered} of {asked.length}</span>
+            </div>
+          )}
+          {rest.map((f) => {
+            const c = chart(f);
+            const hint = f.type === "encounter" ? (enc ? "Fills weight, age, sex and charted vitals" : f.help ?? undefined)
+              : auto.includes(f.name) && vals[f.name] !== undefined ? "From the record. Change it if it’s out of date."
+              : c !== undefined && (vals[f.name] === undefined || vals[f.name] === "") ? `Chart says ${c}${f.unit ? ` ${f.unit}` : ""}. Used unless you ${f.type === "choice" ? "pick" : "type"} a newer one.`
+              : f.help ?? (f.required ? undefined : "Optional");
+            return (
+              <Field key={f.name} label={f.label} hint={hint}>
+                <FormInput f={f} value={vals[f.name]} placeholder={c && f.type !== "choice" ? c : undefined}
+                  onChange={(v) => { if (f.type === "encounter") pickPatient(v); else { setVals({ ...vals, [f.name]: v }); setAuto((a) => a.filter((x) => x !== f.name)); } }} />
+              </Field>
+            );
+          })}
           {bools.length > 0 && (
             <div className="grid gap-1.5 pt-1">
+              <p className="text-[12px] font-medium text-muted">Tick any that apply{bools.some((b) => vals[b.name]) ? ` · ${bools.filter((b) => vals[b.name]).length} ticked` : ""}</p>
               {bools.map((f) => <FormInput key={f.name} f={f} value={vals[f.name]} onChange={(v) => setVals({ ...vals, [f.name]: v })} />)}
             </div>
           )}

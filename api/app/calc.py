@@ -71,6 +71,7 @@ class Calc:
         for q in self.fields:
             s = q.spec()
             if q.name in self.vitals:
+                s["record"] = self.vitals[q.name]  # the form shows the chart's value and the server uses it when left blank
                 s["required"] = False
                 s["help"] = (s["help"] + " " if s["help"] else "") + "Leave blank to use the patient's latest charted value."
             out.append(s)
