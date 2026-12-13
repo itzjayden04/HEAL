@@ -36,7 +36,7 @@ export function PatientDetail() {
         </dl>
       </Card>
 
-      <div className="grid gap-5 xl:grid-cols-[1fr_400px]">
+      <div className="grid gap-5 @4xl/page:grid-golden">
         <div className="min-w-0 space-y-5">
           {enc && (
             <Card title="Vitals" icon="monitor_heart" subtitle={Object.keys(enc.vitals).length ? "Latest set" : "Not recorded yet"}>

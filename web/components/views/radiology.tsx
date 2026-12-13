@@ -103,7 +103,7 @@ export function RadiologyReport() {
   return (
     <>
       <button onClick={() => go("worklist")} className="mb-4 flex items-center gap-1 text-[12px] font-medium text-muted hover:text-ink"><Icon name="arrow_back" size={15} /> Worklist</button>
-      <div className="grid gap-5 xl:grid-cols-[1fr_440px]">
+      <div className="grid gap-5 @4xl/page:grid-golden">
         <div className="overflow-hidden rounded-xl bg-[#0b0f14] text-slate-300 shadow-card">
           <div className="flex items-center justify-between border-b border-white/10 px-4 py-2.5 text-[12px]">
             <span className="font-mono">{p.full_name.toUpperCase()} · {p.mrn}</span>

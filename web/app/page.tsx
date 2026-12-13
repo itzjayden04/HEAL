@@ -70,7 +70,7 @@ function Shell() {
         <div className="relative flex min-w-0 flex-1 flex-col">
           <ViewingAs />
           <main id="main" className="min-h-0 min-w-0 flex-1 overflow-y-auto scrollbar-thin">
-            <div key={view} className="page-enter mx-auto max-w-[1440px] px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-6 md:pt-6 md:pb-24 xl:px-8 xl:pt-7">
+            <div key={view} className="page-enter @container/page mx-auto max-w-[1440px] px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-6 md:pt-6 md:pb-24 xl:px-8 xl:pt-7">
               {status === "loading" ? <Loading /> : status === "error" ? <Offline /> : <Views />}
             </div>
           </main>
