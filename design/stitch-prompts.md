@@ -8,6 +8,8 @@ How to use this in Stitch:
 
 All names, MRNs and medical data in the designs must be fictional.
 
+> These prompts made the first Stitch exports (day 2). The app has moved on since: the coordinator is now **Chat** (with the Olive mascot), the task board is the **Task List** (a focus-style to-do list, not a kanban), and two-column screens use golden-ratio splits. The README describes the app as it is now.
+
 ---
 
 ## Prompt 0: Design system and app shell (paste first)
@@ -33,7 +35,7 @@ App shell used by every screen:
 - Top bar (64px): HEAL wordmark with a small heart-pulse logo; global search "Search patients, MRN, beds..."; a ROLE SWITCHER dropdown showing the current role with a coloured chip (Reception, ED Nurse, ED Physician, Radiologist, Pharmacist, Ward Nurse, Lab Tech, Bed Manager, Discharge Coordinator, Admin); an "Approvals" bell with an amber count badge; a notifications icon; user avatar with name and shift time.
 - Left sidebar (240px, collapsible): navigation items that change by role, then a section "Your agents" listing the AI agents active for this role, each row with agent name, a status dot (idle grey, working pulsing teal, waiting amber), and a tier badge.
 - Main content area with a page title, breadcrumb, and page actions at top right.
-- Right drawer (380px, collapsible, open by default): "Liaison", the AI coordinator chat. Shows messages between the user and Liaison, cross-department updates ("Radiology: CT head for Aiman R. done"), and suggested next actions as small cards with buttons.
+- Right drawer (380px, collapsible, open by default): "Chat", the AI coordinator. Shows messages between the user and Chat, cross-department updates ("Radiology: CT head for Aiman R. done"), and suggested next actions as small cards with buttons.
 
 AI suggestion card component (reused on many screens): amber left border, header "Suggested by <Agent name>" with T2 badge, the proposed action in bold, a "How this was calculated" collapsible section showing the deterministic rule used, a short AI-written rationale in grey italic, and three buttons: Approve (teal), Edit (outline), Reject (ghost red). After approval it turns green with "Approved by Dr. X at 14:02".
 
@@ -59,14 +61,14 @@ Using the same HEAL design system and app shell, design the Approvals screen. Ta
 Using the same HEAL design system and app shell, design the Patient screen. Header band: patient name, age, sex, MRN, weight, eGFR, allergy chips in red ("Penicillin", "NSAIDs"), current location and bed, encounter status pill, attending clinician. Below, tabs: Timeline, Vitals, Orders, Medications, Imaging, Labs, Notes, Documents. The Timeline tab shows a vertical timeline across departments (Arrived at reception, Triage level 2, Seen by ED physician, CT ordered, Ceftriaxone approved, Admitted to Ward 3B, Discharge started), each event with time, department colour dot, actor (human or agent name), and tier badge. Pending AI suggestions for this patient are pinned at the top as amber cards. A small vitals sparkline card sits on the right.
 ```
 
-### 4. Task inbox
+### 4. Task List
 ```
-Using the same HEAL design system and app shell, design the Task Inbox: a kanban board with columns Blocked, To do, In progress, Done. Each task card shows title, patient, department colour tag, assigned role or agent, due time, and tier badge. Blocked cards show a "Waiting on" line listing the tasks they depend on with links ("Waiting on: CT report, Pharmacy verification"). A toggle switches to a list view. A side panel shows a small dependency graph for the selected task (boxes and arrows from prerequisite tasks to this one).
+Using the same HEAL design system and app shell, design the Task List: a kanban board with columns Blocked, To do, In progress, Done. Each task card shows title, patient, department colour tag, assigned role or agent, due time, and tier badge. Blocked cards show a "Waiting on" line listing the tasks they depend on with links ("Waiting on: CT report, Pharmacy verification"). A toggle switches to a list view. A side panel shows a small dependency graph for the selected task (boxes and arrows from prerequisite tasks to this one).
 ```
 
-### 5. Liaison console (full page)
+### 5. Chat console (full page)
 ```
-Using the same HEAL design system and app shell, design the Liaison screen, the AI coordinator that orchestrates work between departments. Left: a "Patient journeys in flight" list, each with patient, current step and a progress bar. Centre: a flow diagram for the selected patient showing departments as nodes (Reception, ED, Radiology, Pharmacy, Ward, Discharge) with arrows, each node coloured by status (done green, in progress teal, waiting amber, not started grey). Right: the Liaison conversation and an event feed of hand-offs ("ED Physician Agent asked Radiology Agent for CT head", "Bed Manager Agent reserved Ward 3B Bed 12"). A top banner reads "Liaison coordinates and drafts. Clinical decisions always need a human."
+Using the same HEAL design system and app shell, design the Chat screen, the AI coordinator that orchestrates work between departments. Left: a "Patient journeys in flight" list, each with patient, current step and a progress bar. Centre: a flow diagram for the selected patient showing departments as nodes (Reception, ED, Radiology, Pharmacy, Ward, Discharge) with arrows, each node coloured by status (done green, in progress teal, waiting amber, not started grey). Right: the Chat conversation and an event feed of hand-offs ("ED Physician Agent asked Radiology Agent for CT head", "Bed Manager Agent reserved Ward 3B Bed 12"). A top banner reads "Chat coordinates and drafts. Clinical decisions always need a human."
 ```
 
 ### 6. Bed board
@@ -90,12 +92,12 @@ Using the same HEAL design system and app shell, design a notifications dropdown
 
 ### 9. Reception: front desk
 ```
-Using the same HEAL design system and app shell with role set to Reception, design the Reception dashboard. Left: a "Register patient" form (full name, IC/passport number, date of birth, sex, phone, address, emergency contact, chief complaint, arrival mode) with an "Existing patient found" match suggestion at the top. Right: "Today's arrivals" table (time, name, MRN, complaint, status: Registered / Waiting triage / In ED) and a small bed availability summary. A blue T1 card shows "Registration Agent drafted the patient record from the referral letter. Review and save." Sidebar nav: Front desk, Arrivals, Appointments, Bed board, Task inbox.
+Using the same HEAL design system and app shell with role set to Reception, design the Reception dashboard. Left: a "Register patient" form (full name, IC/passport number, date of birth, sex, phone, address, emergency contact, chief complaint, arrival mode) with an "Existing patient found" match suggestion at the top. Right: "Today's arrivals" table (time, name, MRN, complaint, status: Registered / Waiting triage / In ED) and a small bed availability summary. A blue T1 card shows "Registration Agent drafted the patient record from the referral letter. Review and save." Sidebar nav: Front desk, Arrivals, Appointments, Bed board, Task List.
 ```
 
 ### 10. ED Nurse: triage
 ```
-Using the same HEAL design system and app shell with role set to ED Nurse, design the Triage screen. Left: waiting queue with time since arrival, sorted by wait time, with red flags for long waits. Centre: triage form for the selected patient: vitals inputs (HR, BP, RR, SpO2, temperature, pain score, GCS), chief complaint, quick symptom checkboxes, weight. Right: an amber AI suggestion card "Suggested triage level 2 (Emergent): SpO2 91%, HR 118" with the scoring rule shown and Accept / Change buttons; below it, a blue T1 card "Triage note drafted" with the generated note text. Sidebar nav: Triage queue, ED board, Vitals, Bed board, Task inbox.
+Using the same HEAL design system and app shell with role set to ED Nurse, design the Triage screen. Left: waiting queue with time since arrival, sorted by wait time, with red flags for long waits. Centre: triage form for the selected patient: vitals inputs (HR, BP, RR, SpO2, temperature, pain score, GCS), chief complaint, quick symptom checkboxes, weight. Right: an amber AI suggestion card "Suggested triage level 2 (Emergent): SpO2 91%, HR 118" with the scoring rule shown and Accept / Change buttons; below it, a blue T1 card "Triage note drafted" with the generated note text. Sidebar nav: Triage queue, ED board, Vitals, Bed board, Task List.
 ```
 
 ### 11. ED Nurse / ED Physician: ED board
@@ -130,7 +132,7 @@ Using the same HEAL design system and app shell with role set to Pharmacist, des
 
 ### 17. Ward Nurse: ward overview
 ```
-Using the same HEAL design system and app shell with role set to Ward Nurse, design the Ward screen for Ward 3B. Top: the ward's beds as tiles (same style as the bed board). Below: a "Due now" list of medication rounds and observations with tick boxes, and a "Handover" card with an AI-drafted SBAR handover note per patient marked T1 Draft with "Review and save". Alerts for overdue observations in amber. Sidebar nav: My ward, Med rounds, Observations, Handover, Discharges, Task inbox. Also design a tablet-width (1024px) version of this screen.
+Using the same HEAL design system and app shell with role set to Ward Nurse, design the Ward screen for Ward 3B. Top: the ward's beds as tiles (same style as the bed board). Below: a "Due now" list of medication rounds and observations with tick boxes, and a "Handover" card with an AI-drafted SBAR handover note per patient marked T1 Draft with "Review and save". Alerts for overdue observations in amber. Sidebar nav: My ward, Med rounds, Observations, Handover, Discharges, Task List. Also design a tablet-width (1024px) version of this screen.
 ```
 
 ### 18. Ward Nurse / Discharge Coordinator: discharge workflow

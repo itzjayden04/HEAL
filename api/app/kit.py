@@ -3,7 +3,7 @@
 Four generic kinds cover most daily paperwork, so each new tool is a line of configuration:
     note     drafts a patient document from the record plus the user's own words
     doc      drafts team paperwork that may have no patient
-    request  sends a job to another team's inbox
+    request  sends a job to another team's Task list
     suggest  drafts a clinical suggestion a named human must approve (T2)
 
 The bespoke read-only tools below (worklists, census, watch lists) read real hospital state.

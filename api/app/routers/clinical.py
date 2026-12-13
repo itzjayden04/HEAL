@@ -824,7 +824,7 @@ REPORT_RESULTS = ["Normal", "Abnormal, routine", "Abnormal, urgent", "Critical, 
 
 @router.get("/audit", response_model=list[AuditOut], dependencies=[Depends(require_admin)])
 def list_audit(limit: int = Query(100, le=500), db: Session = Depends(get_db)):
-    """The full, append-only audit log. Administrators only; everyone else has their activity log."""
+    """The full, append-only audit log. Administrators only; everyone else has their Log."""
     return db.scalars(select(AuditLog).order_by(AuditLog.ts.desc(), AuditLog.id.desc()).limit(limit)).all()
 
 

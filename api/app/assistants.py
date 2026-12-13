@@ -6,7 +6,7 @@ Each role has the same anatomy:
         watch     keeps an eye on things (live lists and boards, read only)
         write     drafts the paperwork; a person reads and signs it (T1)
         decide    scores, checks and clinical suggestions; clinical ones need a named person's signature (T2)
-        handoff   sends a job to another team's inbox (T1)
+        handoff   sends a job to another team's Task list (T1)
 
 A feature line names its tool. New paperwork tools are declared inline with `note`, `doc`, `ask` and `send`, and become real
 Kit tools (app/kit.py builds them). Calculators live in app/calc.py, live watch lists in app/watch.py. Image features

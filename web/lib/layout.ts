@@ -39,7 +39,7 @@ export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.ma
 
 /*
  * Golden-ratio panel sizes. φ ≈ 1.618: a golden split gives the major part 61.8% (1/φ) and the minor part
- * 38.2% (1/φ²). A docked side panel (Liaison, jobs) takes the minor share of the width beside the navigation, so
+ * 38.2% (1/φ²). A docked side panel (Chat, jobs) takes the minor share of the width beside the navigation, so
  * page : panel = φ : 1. The bottom panel takes the minor share of the height under the header. Clamps keep chat
  * lines readable (about 45 to 75 characters) on very small and very wide screens.
  */
@@ -136,7 +136,7 @@ export function useLayout(username: string) {
     const wide = window.innerWidth >= 1600;
     const base: Layout = wide ? { ...DEFAULT_LAYOUT, slots: { ...DEFAULT_LAYOUT.slots, right: "liaison" } } : DEFAULT_LAYOUT;
     const l: Layout = goldenFill({ ...base, ...migrate(saved) }, saved);
-    // On phones and tablets Liaison and the jobs panel slide over the page, so they start closed whatever the
+    // On phones and tablets Chat and the jobs panel slide over the page, so they start closed whatever the
     // saved desktop layout says. Nothing is written back: the desktop layout stays as it was.
     if (readDevice() !== "desktop") {
       const slots = { ...l.slots };

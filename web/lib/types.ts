@@ -176,13 +176,13 @@ export interface Leaf {
   task_id?: number | null; note?: string | null; frame?: ChatFrame;
 }
 
-/** A field in a Liaison form in the chat. */
+/** A field in a Chat form in the chat. */
 export interface FrameField {
   name: string; label: string; type: "text" | "number" | "choice" | "choice_text" | "select"; required?: boolean;
   options?: string[]; unit?: string;
 }
 
-/** A small form Liaison puts in the chat when it needs a pick, a few fields or a yes. */
+/** A small form Chat puts in the chat when it needs a pick, a few fields or a yes. */
 export type ChatFrame =
   | { type: "confirm"; title: string; facts: [string, string][]; submit: string; tier?: Tier }
   | { type: "choose"; field: string; title: string; options: { value: number | string; label: string; hint?: string }[] }

@@ -1,5 +1,5 @@
 "use client";
-// On phones and tablets the side panels (Liaison, the jobs panel) slide over the page instead of squeezing it.
+// On phones and tablets the side panels (Chat, the jobs panel) slide over the page instead of squeezing it.
 // Tablet: a column from the side the person docked it on, under the top bar, with the page dimmed behind it.
 // Phone: the chat fills the screen; the jobs panel is a bottom sheet. Escape or a tap on the dimmed page closes it.
 import { useEffect } from "react";

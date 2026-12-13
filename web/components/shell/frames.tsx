@@ -1,5 +1,5 @@
 "use client";
-// Frames: the small forms Liaison puts in the chat when it needs you to pick, fill in or confirm something.
+// Frames: the small forms Chat puts in the chat when it needs you to pick, fill in or confirm something.
 // Answering is a tap, never retyping. Only the newest open frame takes answers; older ones show what was chosen.
 import { useState } from "react";
 import { useHeal } from "@/lib/store";

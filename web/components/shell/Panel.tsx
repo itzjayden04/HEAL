@@ -1,6 +1,6 @@
 "use client";
 // The bottom panel, like VS Code's: your team's jobs, documents waiting for your signature, agent activity,
-// and Liaison when it is docked at the bottom. Resizable; Ctrl/Cmd+J shows or hides it.
+// and Chat when it is docked at the bottom. Resizable; Ctrl/Cmd+J shows or hides it.
 import { useState } from "react";
 import { patch } from "@/lib/api";
 import { duration, minutesSince } from "@/lib/format";
