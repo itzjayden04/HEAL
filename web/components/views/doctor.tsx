@@ -9,7 +9,7 @@ import type { Drug, GeneResult, Note, Patient, StepField } from "@/lib/types";
 import { NoteSheet } from "../notes";
 import { Sheet } from "../overlay";
 import { encounterOptions, Picker, type PickOption } from "../picker";
-import { Button, cx, ErrorNote, Icon, inputCls, Pill } from "../ui";
+import { Button, Chip, ChipField, cx, ErrorNote, Icon, inputCls, Pill } from "../ui";
 import { AddOther, Control } from "./steps";
 
 interface Pres { key: string; label: string; symptoms: string[]; signs: string[]; results: string[]; diagnoses: string[] }
@@ -99,6 +99,7 @@ export function DiagnosisSheet({ agent, onClose, onPrescribe }: { agent: string;
   const [dx, setDx] = useState<string | undefined>();
   const [other, setOther] = useState("");
   const [diffs, setDiffs] = useState<string[]>([]);
+  const [aside, setAside] = useState<string[]>([]);
   const [res, setRes] = useState<DxResult | null>(null);
   const [note, setNote] = useState<Note | null>(null);
   const [busy, setBusy] = useState(false);
@@ -126,7 +127,7 @@ export function DiagnosisSheet({ agent, onClose, onPrescribe }: { agent: string;
     try {
       const r = await post<{ result: DxResult }>(`/api/agents/${agent}/tools/doctor.diagnosis_compare`, { args: {
         encounter_id: Number(enc), presentations: pres, findings: findings.filter((x) => known.has(x)), other_findings: findings.filter((x) => !known.has(x)),
-        onset, my_diagnosis: mine, my_differentials: diffs, file_note: file } });
+        onset, my_diagnosis: mine, my_differentials: diffs, set_aside: aside, file_note: file } });
       setRes(r.result); setAt(7);
       if (file && r.result.note_id) {
         setNote({ id: r.result.note_id, title: r.result.title ?? "", body: r.result.body ?? "", encounter_id: Number(enc), kind: "diagnosis_compare",
@@ -146,7 +147,7 @@ export function DiagnosisSheet({ agent, onClose, onPrescribe }: { agent: string;
         <section className="animate-rise space-y-3">
           <h3 className="text-[20px] font-bold tracking-[-0.02em]">Which patient?</h3>
           <Picker value={enc} onChange={(v) => { setEnc(v); if (v) setAt(1); }} options={options} placeholder="Choose a patient in hospital…" />
-          <p className="text-[12.5px] text-muted">The patient’s charted vitals are added as findings automatically, for example a heart rate over 100.</p>
+          <p className="text-[12.5px] text-muted">Abnormal charted vitals start ticked as findings, for example a heart rate over 100. You can untick them.</p>
           <Nav onNext={() => setAt(1)} disabled={!enc} />
         </section>
       ) : at === 1 ? (
@@ -172,7 +173,12 @@ export function DiagnosisSheet({ agent, onClose, onPrescribe }: { agent: string;
             <Control f={field("onset", "Onset", "choice", ONSET)} value={onset} onChange={(v) => setOnset(v as string | undefined)} onPicked={() => {}} bare />
           </div>
           <Grouped groups={picked.map((x) => ({ label: x.label, options: x.symptoms }))} value={sym} onChange={setSym} otherLabel="Another symptom" />
-          {fromChart.length > 0 && <p className="flex items-center gap-1.5 text-[12px] text-muted"><Icon name="monitor_heart" size={15} />Added from the chart: {fromChart.join(", ")}</p>}
+          {fromChart.length > 0 && (
+            <ChipField label="From the chart" hint="Counted as findings. Untick any you don't think belong, for example a fast pulse from pain.">
+              {fromChart.map((f) => <Chip key={f} on={!aside.includes(f)} onClick={() => { setAside(aside.includes(f) ? aside.filter((x) => x !== f) : [...aside, f]); setRes(null); }}>
+                <span className="inline-flex items-center gap-1.5"><Icon name="monitor_heart" size={15} />{f}</span></Chip>)}
+            </ChipField>
+          )}
           <Nav onBack={() => setAt(1)} onNext={() => setAt(3)} />
         </section>
       ) : p && at === 3 ? (

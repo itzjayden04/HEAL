@@ -7,6 +7,7 @@ import { age, ago } from "@/lib/format";
 import { ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import type { Approval, Patient, Vitals } from "@/lib/types";
+import { BedPicker } from "./stay";
 import { AllergyChip, Avatar, Button, cx, ErrorNote, Icon, Pill, TierBadge, TRIAGE_NAME, TriagePill } from "./ui";
 
 export function PatientLine({ p, sub, size = "md" }: { p?: Patient; sub?: React.ReactNode; size?: "sm" | "md" }) {
@@ -87,11 +88,18 @@ export function ApprovalCard({ a, compact = false, onDone }: { a: Approval; comp
   const mine = a.required_role === role;
   const agent = agents.find((x) => x.name === a.requested_by_agent)?.display_name ?? a.requested_by_agent;
 
+  // The suggestion is a starting point: the person can pick another triage level or bed, or say why they reject it.
+  const [level, setLevel] = useState<number | null>(a.action === "triage_level" ? Number(p.level) : null);
+  const [bedId, setBedId] = useState<number | null>(a.action === "bed_assignment" ? Number(p.bed_id) : null);
+  const [why, setWhy] = useState<string | null>(null);
   async function decide(decision: "approve" | "reject") {
     setBusy(true);
     setErr(null);
+    const changes = decision !== "approve" ? null
+      : a.action === "triage_level" && level !== Number(p.level) ? { level }
+      : a.action === "bed_assignment" && bedId && bedId !== Number(p.bed_id) ? { bed_id: bedId } : null;
     try {
-      await post(`/api/approvals/${a.id}/${decision}`, { decided_by: persona.name, role });
+      await post(`/api/approvals/${a.id}/${decision}`, { decided_by: persona.name, role, changes, note: decision === "reject" ? why : null });
       await reload();
       onDone?.();
     } catch (e) {
@@ -158,12 +166,37 @@ export function ApprovalCard({ a, compact = false, onDone }: { a: Approval; comp
         )}
         {err && <ErrorNote error={err} />}
 
+        {!decided && mine && a.action === "triage_level" && (
+          <div>
+            <p className="mb-1.5 text-[12px] font-medium text-ink-2">Level to confirm <span className="font-normal text-faint">(suggested {p.level})</span></p>
+            <div className="grid grid-cols-5 gap-1.5">
+              {[1, 2, 3, 4, 5].map((l) => (
+                <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(l)} title={TRIAGE_NAME[l]}
+                  className={cx("fx-toggle rounded-[10px] border px-1 py-1.5 text-center", level === l ? "border-primary bg-primary-soft" : "border-line hover:border-line-strong")}>
+                  <span className="block text-[15px] font-bold tnum">{l}</span><span className="block truncate text-[10px] text-muted">{TRIAGE_NAME[l]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {!decided && mine && a.action === "bed_assignment" && (
+          <BedPicker value={bedId} onChange={setBedId} patientId={a.patient_id} label="Bed to confirm" />
+        )}
+        {!decided && mine && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11.5px] text-faint">If you reject, why:</span>
+            {["Not indicated", "Wrong patient", "Already done", "Will do it differently"].map((r) => (
+              <button key={r} type="button" aria-pressed={why === r} onClick={() => setWhy(why === r ? null : r)}
+                className={cx("rounded-full border px-2 py-0.5 text-[11.5px]", why === r ? "border-critical-line bg-critical-bg text-critical" : "border-line text-muted hover:text-ink")}>{r}</button>
+            ))}
+          </div>
+        )}
         {!decided && (
           <div className="flex flex-wrap items-center gap-2 pt-1">
             {mine ? (
               <>
                 <Button variant="primary" icon="check" disabled={busy || blocked} onClick={() => decide("approve")} title={blocked ? "A contraindicated suggestion cannot be approved" : undefined}>
-                  Approve
+                  {a.action === "triage_level" && level !== Number(p.level) ? `Approve as level ${level}` : a.action === "bed_assignment" && bedId !== Number(p.bed_id) ? "Approve with this bed" : "Approve"}
                 </Button>
                 <Button variant="ghost" disabled={busy} onClick={() => decide("reject")}>Reject</Button>
                 {blocked && <span className="text-[12px] text-muted">Blocked by the allergy check. Reject and choose another drug.</span>}

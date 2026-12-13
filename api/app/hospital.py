@@ -314,11 +314,29 @@ SHARED_NAV = [("approvals", "Approvals", "check-circle"), ("tasks", "Task list",
               ("beds", "Bed board", "bed"), ("activity", "Log", "history")]
 
 
-def with_activity(items: list[dict]) -> list[dict]:
-    """Every role gets Activity (what they asked Chat to do, live) just above Log (what happened)."""
-    act = nav(ACTIVITY_NAV)[0]
-    at = next((i for i, n in enumerate(items) if n["id"] == "activity"), len(items))
-    return [*items[:at], act, *items[at:]]
+PATIENTS_NAV = ("patients", "Patient profile", "id-card")  # one place for everything about a patient
+AGENT_NAV = ("agent", "My agent", "smart_toy")
+# Work types that never handle patients: no Patient profile in their navigation (and no patient details).
+NO_PATIENTS = {"housekeeping", "cssd", "biomedical", "stores", "quality"}
+_COMMON = {"approvals", "tasks", "beds", "activity", "requests", "knowledge", "patients", "agent"}
+
+
+def role_nav(r: "Role") -> list[dict]:
+    """The navigation every work type gets, in the order the user set (2026-12-13). Overview and Notifications
+    come first in the web app; then the role's own screens, then the shared pages in a fixed order:
+    Approvals, Task list, Bed board, Patient profile, My agent, Activity, Knowledge, Log."""
+    by_id = {i: (i, label, icon) for i, label, icon in SHARED_NAV}
+    by_id.update({"patients": PATIENTS_NAV, "agent": AGENT_NAV, "requests": ACTIVITY_NAV, "knowledge": KNOWLEDGE_NAV})
+    own = [n for n in (r.nav or []) if n["id"] not in _COMMON]
+    if r.role == "admin":
+        mine = {n["id"]: (n["id"], n["label"], n["icon"]) for n in own}
+        order = [mine["front-desk"], by_id["approvals"], by_id["tasks"], by_id["beds"], by_id["patients"], mine["staff"],
+                 by_id["agent"], by_id["requests"], by_id["knowledge"], mine["governance"], by_id["activity"], mine["audit"]]
+        return nav(*order)
+    shared = ["approvals", "tasks", "beds", "patients", "agent", "requests", "knowledge", "activity"]
+    if r.role in NO_PATIENTS:
+        shared.remove("patients")
+    return [*own, *nav(*(by_id[i] for i in shared))]
 
 
 def nav(*items):
@@ -569,6 +587,7 @@ def agent_rows() -> list[tuple]:
         if r.role == "admin":
             continue
         name, display, desc = r.agent
+        display = f"Olive · {r.label}"  # every agent is Olive (the Sprout mascot); the role says whose it is
         tools = list(dict.fromkeys([*SHARED, *r.tools]))
         max_tier = max((_tier_of(t, rows) for t in tools), key=lambda t: TIER_ORDER[t])
         out[name] = (name, display, r.dept, desc, max_tier, tools)
@@ -596,7 +615,7 @@ def manifest_rows() -> list[tuple]:
         out.append((r.role, r.label, r.dept, r.color, {
             "group": r.group, "icon": r.icon, "summary": r.summary,
             "department_label": DEPARTMENTS[r.dept][0],
-            "nav": with_activity([*(r.nav or nav(*SHARED_NAV)), *nav(KNOWLEDGE_NAV)]),
+            "nav": role_nav(r),
             "home_panels": r.home_panels or ["team"],
             "agents": [*team, "liaison"],
             "tools": tools,

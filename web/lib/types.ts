@@ -61,6 +61,19 @@ export interface Patient {
   id: number; mrn: string; full_name: string; date_of_birth: string; sex: string;
   weight_kg: number | null; egfr: number | null; allergies: string[];
   pgx?: GeneResult[] | null;
+  phone?: string | null;
+  /** Front-desk details staff keep up to date (api/app/stay.py PROFILE_SPEC). */
+  profile?: Record<string, string | string[]> | null;
+}
+
+/** The forms for a stay and for front-desk details, and what this work type may change (GET /api/stay/forms). */
+export interface StayForms {
+  stay: StepField[]; profile: StepField[]; visit_types: string[];
+  can_edit_stay: boolean; can_edit_profile: boolean; can_see_patients: boolean;
+}
+export interface FulfilForm {
+  fields: StepField[]; answers: Record<string, string | string[]>; stay_fields: StepField[];
+  stay: Record<string, unknown>; bed: boolean; bed_for_later: boolean; kind?: string | null; fulfilled_by?: string | null; fulfilled_at?: string | null;
 }
 
 /** A gene result read from a lab report (api/app/pgx.py). HLA alleles are "positive"/"negative"; others a phenotype. */
@@ -69,6 +82,8 @@ export interface GeneResult { gene: string; result: string; diplotype?: string; 
 export interface Encounter {
   id: number; patient_id: number; encounter_type: string; department: string; status: string;
   chief_complaint: string | null; triage_level: number | null; vitals: Vitals; bed_id: number | null; arrived_at: string;
+  /** Room class, diet, meals, special care, extras and a bed held for later (api/app/stay.py). */
+  stay?: Record<string, unknown> | null;
 }
 
 export interface Bed { id: number; ward: string; label: string; bed_type: string; status: string; patient_id: number | null }
@@ -84,6 +99,10 @@ export interface Task {
     note?: string; steps?: TaskStep[]; due_at?: string;
     /** Per person: who starred it, and whose My Day it is in (username to local date). */
     starred_by?: string[]; my_day?: Record<string, string>;
+    /** What the receiving team arranged (POST /api/tasks/{id}/fulfil), and why HEAL raised a task by itself. */
+    fulfil?: Record<string, string | string[]>; fulfilled_by?: string; fulfilled_at?: string;
+    because?: string; requested_by_user?: string | null; answers?: Record<string, unknown>;
+    approval_id?: number; verified?: boolean; supply_from?: string;
   };
   created_at?: string;
   /** When the status last changed: for a job in progress, when it was started. */

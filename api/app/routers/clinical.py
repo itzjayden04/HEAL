@@ -1,6 +1,7 @@
 import base64
 import binascii
 from datetime import datetime, timezone
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
@@ -8,7 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app import audit, messages, pgx, precision, timeline
+from app import audit, messages, pgx, precision, stay, timeline
 from app.liaison import attachments as files
 from app.auth import actor, me, require_admin
 from app.db import get_db
@@ -27,6 +28,7 @@ from app.schemas import (
     TaskIn,
     TaskPatch,
     VitalsIn,
+    VerifyIn,
     TaskOut,
 )
 
@@ -39,6 +41,7 @@ def list_patients(db: Session = Depends(get_db)):
 
 
 REGISTERS = {"reception", "ed_nurse", "ed_physician", "ems_dispatcher", "admin"}
+VISIT_TYPES = ["ED", "Outpatient", "Inpatient", "Day case", "Maternity"]
 
 
 @router.post("/patients", response_model=EncounterOut, status_code=201)
@@ -50,13 +53,20 @@ def register_patient(body: RegisterIn, db: Session = Depends(get_db)):
     user = _current.get()
     if actor()[1] not in REGISTERS and not (user and user.role == "admin"):
         raise HTTPException(403, "Registration is done at the front desk")
+    from app.hospital import DEPARTMENTS
+
+    if body.visit_type not in VISIT_TYPES:
+        raise HTTPException(422, f"Visit type must be one of {', '.join(VISIT_TYPES)}")
+    if body.department not in DEPARTMENTS:
+        raise HTTPException(422, "Pick a department")
     next_no = (db.scalar(select(func.count()).select_from(Patient)) or 0) + 1001
     p = Patient(mrn=f"HEAL-{next_no}", full_name=body.full_name.strip(), date_of_birth=body.date_of_birth,
                 sex=body.sex, weight_kg=body.weight_kg, allergies=[a.strip().lower() for a in body.allergies if a.strip()],
-                phone=body.phone)
+                phone=body.phone, profile={k: v for k, v in (body.profile or {}).items() if v not in (None, "", [])})
     db.add(p)
     db.flush()
-    enc = Encounter(patient_id=p.id, encounter_type="ED", department="ed", status="waiting",
+    enc = Encounter(patient_id=p.id, encounter_type=body.visit_type, department=body.department,
+                    status="admitted" if body.visit_type == "Inpatient" else "waiting",
                     chief_complaint=body.chief_complaint.strip())
     db.add(enc)
     db.flush()
@@ -172,12 +182,89 @@ def record_vitals(encounter_id: int, body: VitalsIn, db: Session = Depends(get_d
     return enc
 
 
+class TriageIn(BaseModel):
+    level: int = Field(ge=1, le=5)
+    reason: str | None = Field(None, max_length=300)
+
+
+TRIAGERS = {"ed_nurse", "ed_physician", "ems_dispatcher"}
+
+
+@router.post("/encounters/{encounter_id}/triage", response_model=EncounterOut)
+def set_triage(encounter_id: int, body: TriageIn, db: Session = Depends(get_db)):
+    """The triage nurse (or ED doctor) sets the level themselves. The agent's score is advice, never the only choice."""
+    enc = db.get(Encounter, encounter_id)
+    if enc is None:
+        raise HTTPException(404, "Encounter not found")
+    who, role = actor()
+    if role not in TRIAGERS:
+        raise HTTPException(403, "Triage is set by the ED nurse or doctor")
+    before = enc.triage_level
+    enc.triage_level = body.level
+    for a in db.scalars(select(Approval).where(Approval.encounter_id == enc.id, Approval.action == "triage_level",
+                                               Approval.status == "pending")):
+        a.status, a.decided_by, a.decided_at = "rejected", who, datetime.now(timezone.utc)
+        a.decision_note = f"Level {body.level} set by hand" + (f": {body.reason}" if body.reason else "")
+    audit.record(db, actor=who, actor_type="human", role=role, action="triage.set", entity="encounter", entity_id=enc.id,
+                 tier=Tier.T1.value, details={"level": body.level, "from": before, "reason": body.reason})
+    db.commit()
+    return enc
+
+
 @router.get("/beds", response_model=list[BedOut])
 def list_beds(ward: str | None = None, db: Session = Depends(get_db)):
     stmt = select(Bed).order_by(Bed.ward, Bed.label)
     if ward:
         stmt = stmt.where(Bed.ward == ward)
     return db.scalars(stmt).all()
+
+
+class BedPatch(BaseModel):
+    status: str
+    reason: str | None = Field(None, max_length=200)
+
+
+BED_STATUSES = {"free", "cleaning", "blocked"}
+
+
+@router.patch("/beds/{bed_id}", response_model=BedOut)
+def update_bed(bed_id: int, body: BedPatch, db: Session = Depends(get_db)):
+    """Change a bed from the bed board: mark it clean, send it for cleaning, take it out of service or bring it back.
+    Housekeeping marks beds clean; the ward, bed management, reception and admin can do all of it."""
+    b = db.get(Bed, bed_id)
+    if b is None:
+        raise HTTPException(404, "Bed not found")
+    who, role = actor()
+    if body.status not in BED_STATUSES:
+        raise HTTPException(422, f"Status must be one of {sorted(BED_STATUSES)}")
+    if b.status == "occupied" or (b.patient_id and b.status != "reserved"):
+        raise HTTPException(409, "Move the patient out of this bed first")
+    if role == "housekeeping":
+        if not (b.status == "cleaning" and body.status == "free"):
+            raise HTTPException(403, "Housekeeping marks beds clean")
+    elif not stay.can_edit_stay(role):
+        raise HTTPException(403, "Your work type can't change beds")
+    if b.status == "reserved" and b.patient_id:
+        for enc in db.scalars(select(Encounter).where(Encounter.patient_id == b.patient_id)):
+            if (enc.stay or {}).get("reserved_bed_id") == b.id:
+                s = dict(enc.stay)
+                s.pop("reserved_bed_id")
+                enc.stay = s
+    before = b.status
+    b.status, b.patient_id = body.status, None
+    audit.record(db, actor=who, actor_type="human", role=role, action="bed.status", entity="bed", entity_id=b.id,
+                 tier=Tier.T1.value, details={"bed": b.label, "from": before, "to": body.status, "reason": body.reason})
+    if body.status == "free" and before == "cleaning":
+        # The bed is clean: close the cleaning jobs for it, so nobody turns up to clean a clean bed.
+        for job in db.scalars(select(Task).where(Task.assigned_role == "housekeeping", Task.status != "done",
+                                                 Task.title.contains(f"{b.ward} {b.label}"))):
+            _move(db, job, "done", who, role)
+    if body.status == "cleaning" and before != "cleaning":
+        stay.new_task(db, title=f"Clean {b.ward} {b.label}", role="housekeeping", encounter_id=None,
+                      details=body.reason or "Sent for cleaning from the bed board.", requested_by=who,
+                      requested_by_user=me().username, because="bed sent for cleaning")
+    db.commit()
+    return b
 
 
 @router.get("/tasks", response_model=list[TaskOut])
@@ -223,7 +310,7 @@ def create_task(body: TaskIn, db: Session = Depends(get_db)):
     if body.encounter_id is not None and db.get(Encounter, body.encounter_id) is None:
         raise HTTPException(404, "Visit not found")
     r = ROLE_BY_NAME.get(target)
-    pl: dict = {"priority": body.priority, "requested_by": who, "from_tool": "task_list"}
+    pl: dict = {"priority": body.priority, "requested_by": who, "requested_by_user": me().username, "from_tool": "task_list"}
     if body.note:
         pl["note"] = body.note.strip()
     if body.due_at:
@@ -275,21 +362,234 @@ def update_task(task_id: int, body: TaskPatch, db: Session = Depends(get_db)):
     t.payload = pl  # a new dict, so the JSONB column is written
 
     if body.status is not None:
-        if body.status not in TASK_STATUSES:
-            raise HTTPException(422, f"Status must be one of {sorted(TASK_STATUSES)}")
-        if t.status == "blocked":
-            raise HTTPException(409, "This task is still waiting on another task")
-        t.status = body.status
-        audit.record(db, actor=who, actor_type="human", role=role, action=f"task.{body.status}",
-                     entity="task", entity_id=t.id, tier=Tier.T1.value, details={"title": t.title})
-        if body.status == "done":
-            db.flush()
-            for waiting in db.scalars(select(Task).where(Task.status == "blocked", Task.depends_on.any(t.id))).all():
-                deps = db.scalars(select(Task).where(Task.id.in_(waiting.depends_on))).all()
-                if all(d.status == "done" for d in deps):
-                    waiting.status = "pending"
+        _move(db, t, body.status, who, role)
     db.commit()
     return t
+
+
+def _move(db: Session, t: Task, status: str, who: str, role: str) -> list[str]:
+    """Move a task and do what follows: tell whoever asked, unlock the tasks waiting on it and tell their teams."""
+    if status not in TASK_STATUSES:
+        raise HTTPException(422, f"Status must be one of {sorted(TASK_STATUSES)}")
+    if t.status == "blocked":
+        raise HTTPException(409, "This task is still waiting on another task")
+    if t.status == status:
+        return []
+    t.status = status
+    audit.record(db, actor=who, actor_type="human", role=role, action=f"task.{status}",
+                 entity="task", entity_id=t.id, tier=Tier.T1.value, details={"title": t.title})
+    done = stay.task_moved(db, t, status, who=who)
+    if status == "done":
+        db.flush()
+        for waiting in db.scalars(select(Task).where(Task.status == "blocked", Task.depends_on.any(t.id))).all():
+            deps = db.scalars(select(Task).where(Task.id.in_(waiting.depends_on))).all()
+            if all(d.status == "done" for d in deps):
+                waiting.status = "pending"
+                _, p = stay.patient_of(db, waiting.encounter_id)
+                stay.notify_team(db, dept=waiting.department, subject=f"Ready to start: {waiting.title}"[:200],
+                                 body=f"{t.title} is done, so this task is unlocked.", patient_id=p.id if p else None)
+                done.append(f"Unlocked {waiting.title}")
+    return done
+
+
+# ---------------------------------------------------------------- doing a request: the receiving team's choices
+class FulfilIn(BaseModel):
+    answers: dict[str, Any] = {}
+    stay: dict[str, Any] | None = None
+    bed_id: int | None = None
+    reserve_bed_id: int | None = None
+    release_reserved: bool = False
+    done: bool = False
+
+
+@router.get("/tasks/{task_id}/fulfil")
+def fulfil_form(task_id: int, db: Session = Depends(get_db)):
+    """What the team doing this task decides: the request's own fields, then (with a patient) room, bed and services."""
+    t = db.get(Task, task_id)
+    if t is None:
+        raise HTTPException(404, "Task not found")
+    _, role = actor()
+    tool = stay.task_tool(t)
+    enc, _ = stay.patient_of(db, t.encounter_id)
+    services = bool(enc) and stay.can_edit_stay(role) and tool != stay.MED_TASK  # a dose record is only about the dose
+    fields = stay.fulfil_fields(tool)
+    pl = t.payload or {}
+    # What the asker already said (a 90-minute case, say) starts filled in; the receiving team can change any of it.
+    asked = {f["name"]: pl["answers"][f["name"]] for f in fields if f["name"] in (pl.get("answers") or {})}
+    return {"fields": fields, "answers": pl.get("fulfil") or asked, "kind": tool,
+            "stay_fields": stay.fields(stay.STAY_SPEC) if services else [],
+            "stay": enc.stay if enc else {}, "bed": services,
+            "bed_for_later": tool in stay.BED_REQUESTS and tool != "beds.transfer_request",
+            "fulfilled_by": (t.payload or {}).get("fulfilled_by"), "fulfilled_at": (t.payload or {}).get("fulfilled_at")}
+
+
+@router.post("/tasks/{task_id}/fulfil")
+def fulfil(task_id: int, body: FulfilIn, db: Session = Depends(get_db)):
+    """Save what the receiving team chose, apply it to the patient's stay and beds, and set off what follows."""
+    t = db.get(Task, task_id)
+    if t is None:
+        raise HTTPException(404, "Task not found")
+    who, role = actor()
+    username = me().username
+    if not _can_edit(t, role, who):
+        raise HTTPException(403, "Only the team doing this task can fill it in")
+    if t.status == "blocked":
+        raise HTTPException(409, "This task is still waiting on another task")
+    tool = stay.task_tool(t)
+    names = {f["name"] for f in stay.fulfil_fields(tool)}
+    answers = {k: v for k, v in body.answers.items() if k in names and v not in (None, "", [])}
+    enc, p = stay.patient_of(db, t.encounter_id)
+    did: list[str] = []
+    try:
+        if enc and (body.stay is not None or body.bed_id or body.reserve_bed_id or body.release_reserved):
+            if not stay.can_edit_stay(role):
+                raise HTTPException(403, "Your work type can't change a patient's stay")
+            if body.stay is not None:
+                did += stay.apply_stay(db, enc, body.stay, who=who, username=username, role=role)
+            if body.bed_id:
+                did += stay.move_bed(db, enc, body.bed_id, who=who, username=username, role=role)
+            if body.reserve_bed_id or body.release_reserved:
+                did += stay.reserve_bed(db, enc, body.reserve_bed_id, who=who, role=role)
+    except ValueError as e:
+        raise HTTPException(409, str(e)) from e
+    name = p.full_name if p else None
+    if answers.get("send_a_porter_to_collect_the_patient") == "Yes" or answers.get("send_a_porter") == "Yes":
+        dest = answers.get("theatre") or answers.get("ward") or "the new bed"
+        at = answers.get("collect_at") or answers.get("start_time")
+        stay.new_task(db, title=f"Take {name or 'the patient'} to {dest}" + (f" at {at}" if at else ""), role="porter",
+                      encounter_id=t.encounter_id, priority=(t.payload or {}).get("priority", "routine"),
+                      details=f"For: {t.title}.", requested_by=who, requested_by_user=username, because="booking")
+        did.append("Porter booked")
+    if tool == stay.MED_TASK and answers.get("outcome"):
+        did += _record_dose(db, t, answers, who=who, role=role, username=username)
+    pl = dict(t.payload or {})
+    pl.update({"fulfil": answers, "fulfilled_by": who, "fulfilled_at": datetime.now(timezone.utc).isoformat()})
+    t.payload = pl
+    audit.record(db, actor=who, actor_type="human", role=role, action="task.fulfilled", entity="task", entity_id=t.id,
+                 tier=Tier.T1.value, details={"title": t.title, "then": did})
+    summary = "; ".join(f"{k.replace('_', ' ').capitalize()}: {', '.join(v) if isinstance(v, list) else v}"
+                        for k, v in answers.items() if not k.startswith("_"))
+    if pl.get("requested_by") and pl.get("requested_by") != who:
+        if stay.notify_person(db, username=pl.get("requested_by_user"), display=pl.get("requested_by"),
+                              subject=f"Booked: {t.title}"[:200] if tool in stay.BED_REQUESTS else f"Update: {t.title}"[:200],
+                              body=(summary or "Details saved.") + (f"\n{'; '.join(did)}." if did else ""),
+                              patient_id=p.id if p else None):
+            did.append(f"{pl['requested_by']} told")
+    if body.done:
+        did += _move(db, t, "done", who, role)
+    elif t.status == "pending":
+        did += _move(db, t, "in_progress", who, role)
+    db.commit()
+    db.refresh(t)
+    return {"task": TaskOut.model_validate(t).model_dump(mode="json"), "did": did}
+
+
+def _record_dose(db: Session, t: Task, answers: dict, *, who: str, role: str, username: str) -> list[str]:
+    """A dose given or not given goes on the record; a missed dose goes back to the prescriber."""
+    a = db.get(Approval, (t.payload or {}).get("approval_id"))
+    drug = (a.payload.get("drug") if a else None) or t.title
+    given = answers["outcome"] != "Not given"
+    audit.record(db, actor=who, actor_type="human", role=role, action="medication.given" if given else "medication.not_given",
+                 entity="task", entity_id=t.id, tier=Tier.T1.value,
+                 details={"drug": drug, "outcome": answers["outcome"], "reason": answers.get("reason_not_given"),
+                          "time": answers.get("time_given"), "patient_id": a.patient_id if a else None})
+    if given or a is None:
+        return ["Dose recorded"]
+    stay.notify_person(db, username=None, display=a.decided_by, subject=f"Dose not given: {drug}",
+                       body=f"Reason: {answers.get('reason_not_given', 'not stated')}. Recorded by {who}.",
+                       patient_id=a.patient_id, priority="urgent")
+    return ["Missed dose recorded", f"{a.decided_by} told"]
+
+
+# ---------------------------------------------------------------- stay, services and front-desk details
+class StayIn(BaseModel):
+    answers: dict[str, Any] = {}
+    bed_id: int | None = None
+    reserve_bed_id: int | None = None
+    release_reserved: bool = False
+
+
+@router.get("/stay/forms")
+def stay_forms():
+    """The forms for a patient's stay and services and their front-desk details (app/stay.py)."""
+    _, role = actor()
+    return {"stay": stay.fields(stay.STAY_SPEC), "profile": stay.fields(stay.PROFILE_SPEC), "visit_types": VISIT_TYPES,
+            "can_edit_stay": stay.can_edit_stay(role), "can_edit_profile": stay.can_edit_profile(role),
+            "can_see_patients": stay.can_see_patients(role)}
+
+
+@router.patch("/encounters/{encounter_id}/stay", response_model=EncounterOut)
+def update_stay(encounter_id: int, body: StayIn, db: Session = Depends(get_db)):
+    enc = db.get(Encounter, encounter_id)
+    if enc is None:
+        raise HTTPException(404, "Visit not found")
+    who, role = actor()
+    if not stay.can_edit_stay(role):
+        raise HTTPException(403, "Your work type can't change a patient's stay")
+    try:
+        if body.answers:
+            stay.apply_stay(db, enc, body.answers, who=who, username=me().username, role=role)
+        if body.bed_id:
+            stay.move_bed(db, enc, body.bed_id, who=who, username=me().username, role=role)
+        if body.reserve_bed_id or body.release_reserved:
+            stay.reserve_bed(db, enc, body.reserve_bed_id, who=who, role=role)
+    except ValueError as e:
+        raise HTTPException(409, str(e)) from e
+    db.commit()
+    return enc
+
+
+class DischargeIn(BaseModel):
+    answers: dict[str, Any] = {}
+
+
+@router.get("/discharge/form")
+def discharge_form():
+    return {"fields": stay.fields(stay.DISCHARGE_SPEC)}
+
+
+@router.post("/encounters/{encounter_id}/discharge-plan")
+def discharge_plan(encounter_id: int, body: DischargeIn, db: Session = Depends(get_db)):
+    """Start or update a patient's discharge: steps, destination, transport, follow-up, equipment and teaching."""
+    enc = db.get(Encounter, encounter_id)
+    if enc is None:
+        raise HTTPException(404, "Visit not found")
+    who, role = actor()
+    if not stay.can_edit_stay(role):
+        raise HTTPException(403, "Discharges are planned by the ward and the doctors")
+    did = stay.plan_discharge(db, enc, body.answers, who=who, username=me().username, role=role)
+    db.commit()
+    return {"encounter": EncounterOut.model_validate(enc).model_dump(mode="json"), "did": did}
+
+
+class ProfileIn(BaseModel):
+    answers: dict[str, Any] = {}
+
+
+@router.patch("/patients/{patient_id}/profile", response_model=PatientOut)
+def update_profile(patient_id: int, body: ProfileIn, db: Session = Depends(get_db)):
+    p = db.get(Patient, patient_id)
+    if p is None:
+        raise HTTPException(404, "Patient not found")
+    who, role = actor()
+    if not stay.can_edit_profile(role):
+        raise HTTPException(403, "Front-desk details are kept by reception, nursing and records")
+    names = {f["name"] for f in stay.fields(stay.PROFILE_SPEC)}
+    prof = dict(p.profile or {})
+    for k, v in body.answers.items():
+        if k not in names:
+            continue
+        if v in (None, "", []):
+            prof.pop(k, None)
+        else:
+            prof[k] = v
+    p.profile = prof
+    if "phone" in body.answers:
+        p.phone = body.answers.get("phone") or None
+    audit.record(db, actor=who, actor_type="human", role=role, action="patient.profile_updated", entity="patient",
+                 entity_id=p.id, tier=Tier.T1.value, details={"fields": sorted(k for k in body.answers if k in names)})
+    db.commit()
+    return p
 
 
 @router.get("/doctor/presentations")
@@ -340,12 +640,27 @@ def _decide(approval_id: int, body: DecisionIn, decision: str, db: Session) -> A
     if decision == "approved" and a.payload.get("contraindicated"):
         raise HTTPException(409, "Cannot approve a contraindicated suggestion")
 
+    ch = body.changes or {}
+    if decision == "approved" and ch:
+        if a.action == "triage_level" and "level" in ch:
+            lvl = int(ch["level"])
+            if lvl not in range(1, 6):
+                raise HTTPException(422, "Triage level is 1 to 5")
+            if lvl != a.payload.get("level"):
+                a.payload = {**a.payload, "suggested_level": a.payload.get("level"), "level": lvl}
+        elif a.action == "bed_assignment" and "bed_id" in ch:
+            b = db.get(Bed, int(ch["bed_id"]))
+            if b is None or b.status not in ("free", "cleaning"):
+                raise HTTPException(409, "Pick a free bed, or one being cleaned")
+            if b.id != a.payload.get("bed_id"):
+                a.payload = {**a.payload, "suggested_bed_id": a.payload.get("bed_id"), "suggested_bed": a.payload.get("bed"),
+                             "bed_id": b.id, "bed": b.label, "ward": b.ward}
     a.status = decision
     a.decided_by = body.decided_by
     a.decided_at = datetime.now(timezone.utc)
     a.decision_note = body.note
     audit.record(db, actor=body.decided_by, actor_type="human", role=body.role, action=f"approval.{decision}",
-                 entity="approval", entity_id=a.id, tier=Tier.T2.value, details={"note": body.note})
+                 entity="approval", entity_id=a.id, tier=Tier.T2.value, details={"note": body.note, "changes": ch or None})
 
     if decision == "approved" and a.action == "triage_level" and a.encounter_id:
         enc = db.get(Encounter, a.encounter_id)
@@ -366,15 +681,12 @@ def _decide(approval_id: int, body: DecisionIn, decision: str, db: Session) -> A
                          "signed_by": body.decided_by, "signed_at": datetime.now(timezone.utc).isoformat(), "draft_id": a.id}}
     if decision == "approved" and a.action == "bed_assignment" and a.encounter_id:
         bed = db.get(Bed, a.payload["bed_id"])
-        if bed is None or bed.status != "free":
-            raise HTTPException(409, "That bed is no longer free. Ask the Ward Agent for another.")
+        if bed is None or bed.status not in ("free", "cleaning"):
+            raise HTTPException(409, "That bed is no longer free. Pick another bed before approving.")
         enc = db.get(Encounter, a.encounter_id)
-        if enc.bed_id:
-            old = db.get(Bed, enc.bed_id)
-            if old:
-                old.status, old.patient_id = "cleaning", None
-        bed.status, bed.patient_id = "occupied", enc.patient_id
-        enc.bed_id, enc.department, enc.encounter_type, enc.status = bed.id, "ward", "inpatient", "admitted"
+        # Same knock-on work as any bed move: the old bed is booked for cleaning, a still-dirty new bed gets an urgent clean.
+        stay.move_bed(db, enc, bed.id, who=body.decided_by, username=me().username, role=body.role)
+        enc.department, enc.encounter_type, enc.status = "ward", "inpatient", "admitted"
     if decision == "approved" and a.action == "medication_order":
         # The human's approval is what creates the follow-up work, not the agent.
         p = a.payload
@@ -394,20 +706,81 @@ def reject(approval_id: int, body: DecisionIn, db: Session = Depends(get_db)):
     return _decide(approval_id, body, "rejected", db)
 
 
+SUPPLY_FROM = ["Ward stock", "Main pharmacy", "ED satellite pharmacy", "Outpatient pharmacy", "Patient's own medicine"]
+QUERY_REASONS = ["Dose", "Frequency", "Route", "Allergy or interaction", "Kidney or liver function", "Formulary, suggest another drug",
+                 "Duplicate order"]
+
+
+def _give_tasks(db: Session, a: Approval) -> list[Task]:
+    return [t for t in db.scalars(select(Task).where(Task.encounter_id == a.encounter_id, Task.status != "done"))
+            if (t.payload or {}).get("approval_id") == a.id]
+
+
 @router.post("/approvals/{approval_id}/verify", response_model=ApprovalOut)
-def verify_order(approval_id: int, body: DecisionIn, db: Session = Depends(get_db)):
-    """Pharmacist verification of a medication order a physician already approved."""
+def verify_order(approval_id: int, body: VerifyIn, db: Session = Depends(get_db)):
+    """Pharmacist verification of a medication order a physician already approved. The pharmacist chooses where it is
+    supplied from, for how long, and records any intervention. The ward's "give" task learns it is ready."""
     a = db.get(Approval, approval_id)
     if a is None or a.action != "medication_order" or a.status != "approved":
         raise HTTPException(409, "Only approved medication orders can be verified")
     body.decided_by, body.role = actor(body.role)
     if body.role != "pharmacist":
         raise HTTPException(403, "Only a pharmacist can verify an order")
-    a.payload = {**a.payload, "verified_by": body.decided_by, "verified_at": datetime.now(timezone.utc).isoformat()}
+    if body.supply_from not in SUPPLY_FROM:
+        raise HTTPException(422, f"Supply from must be one of {SUPPLY_FROM}")
+    pl = {k: v for k, v in a.payload.items() if k != "query"}
+    a.payload = {**pl, "verified_by": body.decided_by, "verified_at": datetime.now(timezone.utc).isoformat(),
+                 "supply_from": body.supply_from, "days": body.days, "interventions": body.interventions[:8], "verify_note": body.note}
+    for t in _give_tasks(db, a):
+        t.payload = {**(t.payload or {}), "verified": True, "supply_from": body.supply_from}
+        if t.status == "blocked":
+            t.status = "pending"
+    stay.notify_team(db, dept="ward", subject=f"Verified: {a.payload.get('drug')}", patient_id=a.patient_id,
+                     body=f"Supply from {body.supply_from}." + (f" Intervention: {', '.join(body.interventions)}." if body.interventions else ""))
     audit.record(db, actor=body.decided_by, actor_type="human", role=body.role, action="order.verified",
-                 entity="approval", entity_id=a.id, tier=Tier.T1.value)
+                 entity="approval", entity_id=a.id, tier=Tier.T1.value,
+                 details={"supply_from": body.supply_from, "days": body.days, "interventions": body.interventions})
     db.commit()
     return a
+
+
+class QueryIn(BaseModel):
+    reasons: list[str] = Field(min_length=1)
+    note: str | None = Field(None, max_length=500)
+
+
+@router.post("/approvals/{approval_id}/query", response_model=ApprovalOut)
+def query_order(approval_id: int, body: QueryIn, db: Session = Depends(get_db)):
+    """The pharmacist sends the order back to the prescriber with a reason. The give task waits until it is sorted."""
+    a = db.get(Approval, approval_id)
+    if a is None or a.action != "medication_order" or a.status != "approved":
+        raise HTTPException(409, "Only approved medication orders can be queried")
+    who, role = actor()
+    if role != "pharmacist":
+        raise HTTPException(403, "Only a pharmacist can query an order")
+    bad = [r for r in body.reasons if r not in QUERY_REASONS]
+    if bad:
+        raise HTTPException(422, f"Unknown reason: {bad[0]}")
+    a.payload = {**a.payload, "query": {"reasons": body.reasons, "note": body.note, "by": who,
+                                         "at": datetime.now(timezone.utc).isoformat()}}
+    for t in _give_tasks(db, a):
+        t.status = "blocked"
+        t.payload = {**(t.payload or {}), "because": "pharmacy query"}
+    drug = a.payload.get("drug")
+    text = f"{', '.join(body.reasons)}." + (f" {body.note}" if body.note else "")
+    stay.notify_person(db, username=None, display=a.decided_by, subject=f"Pharmacy query: {drug}", body=text,
+                       patient_id=a.patient_id, priority="urgent")
+    stay.new_task(db, title=f"Answer pharmacy query: {drug}", role=a.required_role, encounter_id=a.encounter_id,
+                  priority="urgent", details=text, requested_by=who, requested_by_user=me().username, because="pharmacy query")
+    audit.record(db, actor=who, actor_type="human", role=role, action="order.queried", entity="approval", entity_id=a.id,
+                 tier=Tier.T1.value, details={"reasons": body.reasons, "note": body.note})
+    db.commit()
+    return a
+
+
+@router.get("/pharmacy/choices")
+def pharmacy_choices():
+    return {"supply_from": SUPPLY_FROM, "query_reasons": QUERY_REASONS}
 
 
 @router.post("/approvals/{approval_id}/report", response_model=ApprovalOut)
@@ -419,12 +792,34 @@ def sign_report(approval_id: int, body: ReportIn, db: Session = Depends(get_db))
     body.signed_by, body.role = actor(body.role)
     if body.role != "radiologist":
         raise HTTPException(403, "Only a radiologist can sign a report")
+    if body.result not in REPORT_RESULTS:
+        raise HTTPException(422, f"Result must be one of {REPORT_RESULTS}")
+    critical = body.result == REPORT_RESULTS[-1]
+    if critical and not (body.told or "").strip():
+        raise HTTPException(422, "A critical result must be phoned through. Say who you told.")
     a.payload = {**a.payload, "report": {"findings": body.findings, "impression": body.impression,
-                 "signed_by": body.signed_by, "signed_at": datetime.now(timezone.utc).isoformat()}}
+                 "signed_by": body.signed_by, "signed_at": datetime.now(timezone.utc).isoformat(),
+                 "template": body.template, "comparison": body.comparison, "contrast": body.contrast,
+                 "result": body.result, "told": body.told}}
+    # The report reaches whoever ordered it. Urgent and critical results also go to their team and become a task.
+    study, pid = a.payload.get("study") or "Imaging", a.patient_id
+    urgent = body.result in REPORT_RESULTS[2:]
+    stay.notify_person(db, username=None, display=a.decided_by, subject=f"Report ready: {study} ({body.result.lower()})",
+                       body=f"Impression: {body.impression}", patient_id=pid, priority="urgent" if urgent else "normal")
+    if urgent:
+        stay.notify_team(db, dept=stay._role_dept(a.required_role), subject=f"{body.result}: {study}",
+                         body=f"Impression: {body.impression}" + (f" Told: {body.told}." if body.told else ""),
+                         patient_id=pid, priority="urgent")
+        stay.new_task(db, title=f"Act on {body.result.split(',')[0].lower()} result: {study}", role=a.required_role,
+                      encounter_id=a.encounter_id, priority="urgent", details=f"Impression: {body.impression}",
+                      requested_by=body.signed_by, requested_by_user=me().username, because="imaging result")
     audit.record(db, actor=body.signed_by, actor_type="human", role=body.role, action="report.signed",
-                 entity="approval", entity_id=a.id, tier=Tier.T3.value)
+                 entity="approval", entity_id=a.id, tier=Tier.T3.value, details={"result": body.result, "told": body.told})
     db.commit()
     return a
+
+
+REPORT_RESULTS = ["Normal", "Abnormal, routine", "Abnormal, urgent", "Critical, phoned through"]
 
 
 @router.get("/audit", response_model=list[AuditOut], dependencies=[Depends(require_admin)])
@@ -455,6 +850,52 @@ def list_activity(limit: int = Query(100, le=500), db: Session = Depends(get_db)
             and_(AuditLog.entity == "task", AuditLog.entity_id.in_(team_tasks)),
         ))
     return db.scalars(stmt).all()
+
+
+# ---------------------------------------------------------------- shift handover
+@router.get("/handover/form")
+def handover_form():
+    return {"fields": stay.fields(stay.HANDOVER_SPEC)}
+
+
+class HandoverIn(BaseModel):
+    sbar: dict[str, str] = Field(default_factory=dict)  # S, B, A, R as the nurse edited them
+    answers: dict[str, Any] = Field(default_factory=dict)
+    handed_to: str | None = Field(None, max_length=64)  # the username of the nurse taking over
+
+
+@router.post("/encounters/{encounter_id}/handover")
+def give_handover(encounter_id: int, body: HandoverIn, db: Session = Depends(get_db)):
+    """The nurse's handover, as they edited it and with their own picks, signed into the case folder and sent to the
+    nurse taking over."""
+    from app.models import ClinicalNote, User
+
+    enc, p = stay.patient_of(db, encounter_id)
+    if enc is None:
+        raise HTTPException(404, "Encounter not found")
+    who, role = actor()
+    labels = {f["name"]: f["label"] for f in stay.fields(stay.HANDOVER_SPEC)}
+    lines = [f"{k}: {body.sbar[k].strip()}" for k in ("Situation", "Background", "Assessment", "Recommendation") if body.sbar.get(k, "").strip()]
+    for k, v in body.answers.items():
+        if k in labels and v not in (None, "", []):
+            lines.append(f"{labels[k]}: {', '.join(v) if isinstance(v, list) else v}")
+    if not lines:
+        raise HTTPException(422, "The handover is empty")
+    target = db.scalar(select(User).where(User.username == body.handed_to)) if body.handed_to else None
+    if body.handed_to and target is None:
+        raise HTTPException(404, "No such staff member")
+    title = f"Handover: {p.full_name}" + (f" to {target.display_name}" if target else "")
+    n = ClinicalNote(encounter_id=enc.id, department="ward", kind="handover", title=title, body="\n".join(lines),
+                     drafted_by_agent=None, requested_by=who, status="signed", signed_by=who, signed_at=datetime.now(timezone.utc))
+    db.add(n)
+    db.flush()
+    if target:
+        stay.notify_person(db, username=target.username, display=None, subject=f"Handover from {who}: {p.full_name}",
+                           body="\n".join(lines), patient_id=p.id)
+    audit.record(db, actor=who, actor_type="human", role=role, action="handover.given", entity="encounter", entity_id=enc.id,
+                 tier=Tier.T1.value, details={"to": target.display_name if target else None})
+    db.commit()
+    return _note_out(n)
 
 
 # ---------------------------------------------------------------- notes (drafted by agents, signed by people)

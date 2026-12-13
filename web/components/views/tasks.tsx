@@ -11,8 +11,13 @@ import { patch, post } from "@/lib/api";
 import { ago, clock, minutesSince, duration, titleCase } from "@/lib/format";
 import { DEPARTMENT_LABEL, ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
-import type { Task, TaskStep } from "@/lib/types";
+import { toast } from "@/lib/toast";
+import { useApi } from "@/lib/useApi";
+import type { FulfilForm, Task, TaskStep } from "@/lib/types";
+import { Sheet } from "../overlay";
+import { answerLines, BedPicker, ChoiceForm } from "../stay";
 import { Button, cx, ErrorNote, Icon, IconTile, Info, Ring, TierBadge } from "../ui";
+import type { Answers } from "./steps";
 
 type Prio = "routine" | "urgent" | "stat";
 const PRIO_RANK: Record<Prio, number> = { stat: 0, urgent: 1, routine: 2 };
@@ -440,6 +445,7 @@ function Detail({ t, act, close, wide }: { t: Task; act: Act; close: () => void;
   const [title, setTitle] = useState(t.title);
   const [note, setNote] = useState(t.payload?.note ?? "");
   const [step, setStep] = useState("");
+  const [fulfil, setFulfil] = useState(false);
   const steps = t.payload?.steps ?? [];
   const setSteps = (next: TaskStep[]) => act.edit(t, { steps: next }, { payload: { ...t.payload, steps: next } });
   const pr = prio(t);
@@ -523,16 +529,32 @@ function Detail({ t, act, close, wide }: { t: Task; act: Act; close: () => void;
       <div className="rounded-card bg-surface px-3.5 py-3 shadow-card">
         <dl className="grid grid-cols-[76px_1fr] gap-x-3 gap-y-1.5 text-[12.5px]">
           <dt className="text-muted">Status</dt><dd>{STATUS[t.status] ?? t.status}</dd>
-          <dt className="text-muted">For</dt><dd>{t.assigned_role ? ROLE_LABEL[t.assigned_role] ?? t.assigned_role : titleCase(t.assigned_agent ?? "–")}</dd>
+          <dt className="text-muted">For</dt><dd>{t.assigned_role ? ROLE_LABEL[t.assigned_role] ?? t.assigned_role : (t.assigned_agent ? "Olive" : "–")}</dd>
           <dt className="text-muted">Patient</dt><dd className="min-w-0">{p ? <button onClick={() => go("patient", p.id)} className="truncate font-medium text-primary hover:underline">{p.full_name} ({p.mrn})</button> : "–"}</dd>
           <dt className="text-muted">Where</dt><dd>{b ? `${b.ward} ${b.label}` : enc ? DEPARTMENT_LABEL[enc.department] ?? enc.department : "–"}</dd>
         </dl>
+        {t.payload?.because && <p className="mt-2 flex items-start gap-1.5 text-[12px] text-muted"><Icon name="bolt" size={14} className="mt-px" />Raised by HEAL because of a {t.payload.because}.</p>}
+        {t.payload?.approval_id && (
+          <p className={cx("mt-2 flex items-start gap-1.5 text-[12px]", t.payload.verified ? "text-ok" : "text-muted")}>
+            <Icon name={t.payload.verified ? "verified" : "hourglass_top"} size={14} className="mt-px" />
+            {t.payload.verified ? `Pharmacy verified. Supply from ${t.payload.supply_from ?? "pharmacy"}.` : "Waiting for pharmacy to verify."}
+          </p>
+        )}
+        {editable && t.status !== "done" && t.status !== "blocked" && (
+          <Button size="sm" icon="edit_calendar" className="mt-3 w-full" onClick={() => setFulfil(true)}>
+            {t.payload?.approval_id ? (t.payload?.fulfil ? "Change the dose record" : "Record the dose: given, late or not given")
+              : t.payload?.fulfil ? "Change what was arranged" : "Arrange it: pick time, place, bed and services"}
+          </Button>
+        )}
         {t.depends_on.length > 0 && (
           <p className="mt-2.5 flex items-start gap-1.5 rounded-[10px] bg-well px-2.5 py-2 text-[12px] text-ink-2"><Icon name="link" size={14} className="mt-px" />
             {t.status === "blocked" ? "Unlocks when these are done" : "Was waiting on"}: {t.depends_on.length} earlier {t.depends_on.length === 1 ? "task" : "tasks"}</p>
         )}
         {mine && t.status === "pending" && <Button size="sm" variant="primary" icon="play_arrow" className="mt-3 w-full" onClick={() => act.edit(t, { status: "in_progress", role }, { status: "in_progress", updated_at: new Date().toISOString() })}>Start now</Button>}
       </div>
+
+      {t.payload?.fulfil && Object.keys(t.payload.fulfil).length > 0 && <Arranged t={t} />}
+      {fulfil && <FulfilSheet t={t} onClose={() => setFulfil(false)} />}
 
       {/* note */}
       <div className="rounded-card bg-surface shadow-card">
@@ -549,9 +571,99 @@ function Detail({ t, act, close, wide }: { t: Task; act: Act; close: () => void;
 
       <p className="flex items-center justify-center gap-2 px-2 pt-1 text-center text-[11.5px] text-faint">
         <TierBadge tier={t.tier} short />
-        {t.payload?.requested_by ? `Asked by ${t.payload.requested_by}` : t.assigned_agent ? `From ${titleCase(t.assigned_agent)}` : "Added"}
+        {t.payload?.requested_by ? `Asked by ${t.payload.requested_by}` : t.assigned_agent ? "From Olive" : "Added"}
         {t.created_at && ` · ${clock(t.created_at)}, ${ago(t.created_at)}`}
       </p>
     </div>
   );
+}
+
+/** What the receiving team arranged, in a few lines. */
+function Arranged({ t }: { t: Task }) {
+  const { data } = useApi<FulfilForm>(`/api/tasks/${t.id}/fulfil?v=${t.payload?.fulfilled_at ?? ""}`);
+  const lines = data ? answerLines(data.fields, t.payload?.fulfil) : [];
+  if (!lines.length) return null;
+  return (
+    <div className="rounded-card bg-surface px-3.5 py-3 shadow-card">
+      <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint"><Icon name="event_available" size={15} />Arranged</p>
+      <dl className="grid grid-cols-[110px_1fr] gap-x-3 gap-y-1 text-[12.5px]">
+        {lines.map(([k, v]) => <Fragment key={k}><dt className="text-muted">{k}</dt><dd className="min-w-0 break-words">{v}</dd></Fragment>)}
+      </dl>
+      {t.payload?.fulfilled_by && <p className="mt-2 text-[11.5px] text-faint">By {t.payload.fulfilled_by}{t.payload.fulfilled_at ? `, ${ago(t.payload.fulfilled_at)}` : ""}</p>}
+    </div>
+  );
+}
+
+/** The receiving team's choices: when, where, who, which bed, and the patient's room, meals and care. Everything
+ *  the asker or the system filled in is only a starting point; every option is open. */
+function FulfilSheet({ t, onClose }: { t: Task; onClose: () => void }) {
+  const { reload, encounters } = useHeal();
+  const { data, error } = useApi<FulfilForm>(`/api/tasks/${t.id}/fulfil`);
+  const enc = encounters.find((e) => e.id === t.encounter_id);
+  const [answers, setAnswers] = useState<Answers | null>(null);
+  const [stay, setStay] = useState<Answers | null>(null);
+  const [bed, setBed] = useState<number | null>(null);
+  const [showStay, setShowStay] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  useEffect(() => {
+    if (!data || answers) return;
+    setAnswers({ ...(data.answers ?? {}) } as Answers);
+    setStay({ ...(data.stay ?? {}) } as Answers);
+    setBed(data.bed_for_later ? ((data.stay?.reserved_bed_id as number | undefined) ?? null) : null);
+  }, [data, answers]);
+  const transfer = t.payload?.from_tool === "beds.transfer_request";
+
+  async function save(done: boolean) {
+    if (!data) return;
+    setBusy(true); setErr(null);
+    const body: Record<string, unknown> = { answers, done };
+    if (showStay && stay) body.stay = stay;
+    if (bed && data.bed) body[data.bed_for_later ? "reserve_bed_id" : "bed_id"] = bed;
+    try {
+      const r = await post<{ task: Task; did: string[] }>(`/api/tasks/${t.id}/fulfil`, body);
+      await reload();
+      toastDid(r.did);
+      onClose();
+    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  }
+  return (
+    <Sheet open onClose={onClose} width={620} title={t.title}
+      subtitle={t.payload?.approval_id ? "Record what happened. A dose not given goes back to the prescriber." : "Pick what you are arranging. Nothing is fixed: change any of it."}>
+      {error && <ErrorNote error={error} />}
+      {!data || !answers ? <p className="py-8 text-center text-muted">Loading…</p> : (
+        <div className="space-y-6">
+          <ChoiceForm fields={data.fields} answers={answers} onChange={setAnswers} />
+          {data.bed && enc && (
+            <div className="rounded-[14px] border border-line p-3">
+              <BedPicker value={bed} onChange={setBed} patientId={enc.patient_id}
+                label={data.bed_for_later ? "Bed to hold for afterwards" : transfer ? "Move the patient to" : "Move the patient to (optional)"} />
+            </div>
+          )}
+          {data.stay_fields.length > 0 && stay && (
+            <div className="rounded-[14px] border border-line">
+              <button type="button" onClick={() => setShowStay(!showStay)} aria-expanded={showStay}
+                className="flex w-full items-center gap-2 px-3.5 py-3 text-left text-[13.5px] font-semibold">
+                <Icon name="room_service" size={18} className="text-primary" />
+                <span className="flex-1">Room class, meals, special care and extras</span>
+                <Icon name={showStay ? "expand_less" : "expand_more"} size={20} className="text-faint" />
+              </button>
+              {showStay && <div className="border-t border-line p-3.5"><ChoiceForm fields={data.stay_fields} answers={stay} onChange={setStay} /></div>}
+            </div>
+          )}
+          {err && <ErrorNote error={err} />}
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button variant="ghost" onClick={onClose}>Cancel</Button>
+            <Button disabled={busy} icon="save" onClick={() => save(false)}>Save</Button>
+            <Button variant="primary" disabled={busy} icon="task_alt" onClick={() => save(true)}>Save and mark done</Button>
+          </div>
+          {!t.payload?.approval_id && <p className="text-center text-[11.5px] text-faint">Whoever asked is told. A bed move books the clean, a diet change reaches the kitchen.</p>}
+        </div>
+      )}
+    </Sheet>
+  );
+}
+
+function toastDid(did: string[]) {
+  toast(did.length ? `Saved. ${did.join(" · ")}` : "Saved", "ok", { icon: "bolt" });
 }

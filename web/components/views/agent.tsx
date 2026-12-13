@@ -10,7 +10,7 @@ import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { AgentTool, MyAgent, Note, StaffStats, Tool, ToolParam } from "@/lib/types";
 import { toast } from "@/lib/toast";
-import { BUDDIES, Buddy, Mascot } from "../buddy";
+import { Mascot } from "../buddy";
 import { NoteSheet } from "../notes";
 import { encounterOptions, patientOptions, Picker, type PickOption } from "../picker";
 import { Sheet } from "../overlay";
@@ -31,56 +31,8 @@ function toolIcon(t: AgentTool) {
   return "edit_document";
 }
 
-/** Name your agent and pick its character. Saved on your account, so it follows you to any computer. */
-export function Personalise({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { agentLook, setAgentLook } = useHeal();
-  const [name, setName] = useState(agentLook.custom ? agentLook.name : "");
-  const [avatar, setAvatar] = useState(agentLook.avatar);
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  useEffect(() => { if (open) { setName(agentLook.name === agentLook.defaultName ? "" : agentLook.name); setAvatar(agentLook.avatar); setErr(null); } }, [open, agentLook]);
-  async function save(reset = false) {
-    setBusy(true); setErr(null);
-    try { await setAgentLook(reset ? { agent_name: null, agent_avatar: null } : { agent_name: name.trim() || null, agent_avatar: avatar === "robot" ? null : avatar }); onClose(); }
-    catch (e) { setErr((e as Error).message); }
-    finally { setBusy(false); }
-  }
-  return (
-    <Sheet open={open} onClose={onClose} title="Make it yours" subtitle="Give your agent a name and a face. Only you see it.">
-      <div className="flex flex-col items-center py-4">
-        <Buddy key={avatar} kind={avatar} size={104} ring className="morph-in" />
-        <p className="mt-3 text-heading font-bold tracking-[-0.02em]">{name.trim() || agentLook.defaultName}</p>
-        <p className="text-[12px] text-muted">{name.trim() ? `Your ${agentLook.defaultName.toLowerCase()}` : "Default name"}</p>
-      </div>
-      <Field label="Name" hint={`${name.length}/40`}>
-        <input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder={agentLook.defaultName} className={inputCls} />
-      </Field>
-      <p className="mt-5 mb-2 text-[12px] font-medium text-ink-2">Character</p>
-      <div role="radiogroup" aria-label="Character" className="stagger grid grid-cols-5 gap-2">
-        {BUDDIES.map((b) => (
-          <button key={b.id} role="radio" aria-checked={avatar === b.id} onClick={() => setAvatar(b.id)} title={b.label}
-            className={cx("fx-toggle flex flex-col items-center gap-1 rounded-2xl border p-2 text-[11px] font-medium",
-              avatar === b.id ? "border-primary bg-primary-soft text-primary" : "border-line bg-surface text-muted hover:border-line-strong hover:text-ink")}>
-            <Buddy kind={b.id} size={40} still={avatar !== b.id} />
-            {b.label}
-          </button>
-        ))}
-      </div>
-      {err && <div className="mt-4"><ErrorNote error={err} /></div>}
-      <div className="mt-6 flex items-center justify-between gap-2">
-        <Button variant="danger" icon="restart_alt" disabled={busy || !agentLook.custom} onClick={() => save(true)}>Use default</Button>
-        <div className="flex gap-2">
-          <Button variant="ghost" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" icon="check" disabled={busy} onClick={() => save()}>{busy ? "Saving…" : "Save"}</Button>
-        </div>
-      </div>
-    </Sheet>
-  );
-}
-
 export function MyAgentView() {
   const { approvals, tasks, role, manifest, param, agentLook } = useHeal();
-  const [personalise, setPersonalise] = useState(false);
   const { data, error, reload } = useApi<MyAgent>(`/api/me/agent?t=${approvals.length}-${tasks.length}`);
   const [q, setQ] = useState("");
   const [run, setRun] = useState<{ agent: string; tool: AgentTool } | null>(null);
@@ -104,20 +56,13 @@ export function MyAgentView() {
   return (
     <>
       <div className="mb-6 flex flex-wrap items-center gap-4 animate-rise">
-        <button onClick={() => setPersonalise(true)} title="Change name and character" className="group relative">
-          <Buddy kind={agentLook.avatar} size={76} ring />
-          <span className="absolute -right-1 -bottom-1 grid h-7 w-7 place-items-center rounded-full bg-surface text-primary shadow-card transition-transform group-hover:scale-110 group-hover:rotate-12">
-            <Icon name="edit" size={15} />
-          </span>
-        </button>
+        <Mascot size={76} ring />
         <div className="min-w-0 flex-1">
           <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">{data.work_type_label} · {DEPARTMENT_LABEL[manifest?.department ?? ""]}</p>
           <h1 className="text-[28px] leading-[34px] font-bold tracking-[-0.03em]">{agentLook.name}</h1>
           <p className="mt-1 text-muted">{data.summary} It works only for you, and every step it takes is logged in your name.</p>
         </div>
-        <Button icon="palette" onClick={() => setPersonalise(true)}>Personalise</Button>
       </div>
-      <Personalise open={personalise} onClose={() => setPersonalise(false)} />
       <StatGrid>
         <Stat weight="hero" info="Sign-off" label="Waiting for your signature" value={waiting} icon="front_hand" tone={waiting ? "warn" : "ok"} hint={waiting ? "Drafts your agent wrote for you" : "Nothing to sign"} />
         <Stat label="Runs for you" value={uses} icon="history" />
@@ -405,7 +350,7 @@ export function Greeting({ primary }: { primary?: React.ReactNode }) {
       <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
         {primary ?? (
           <Button variant="primary" className="h-11 pr-6 pl-1.5 text-[15px]" onClick={() => go("agent")}>
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-on-primary/90"><Buddy kind={agentLook.avatar} size={28} /></span>
+            <span className="grid h-8 w-8 place-items-center rounded-full bg-on-primary/90"><Mascot size={28} /></span>
             Open {agentLook.name}
           </Button>
         )}

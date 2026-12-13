@@ -395,6 +395,29 @@ export function Field({ label, hint, children, className = "", info }: { label: 
   );
 }
 
+/** A pick-one or tick-any chip, the same look as the step forms. Tone colours the chosen state for urgent choices. */
+export function Chip({ on, onClick, disabled, tone, children }: { on: boolean; onClick: () => void; disabled?: boolean; tone?: "warn" | "critical"; children: React.ReactNode }) {
+  const onCls = tone === "critical" ? "border-critical bg-critical-bg text-critical" : tone === "warn" ? "border-t2-line bg-t2-bg text-t2" : "border-primary bg-primary/12 text-ink";
+  return (
+    <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick}
+      className={cx("fx-toggle min-h-9 rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors disabled:cursor-default",
+        on ? onCls : "border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink disabled:hover:border-line")}>
+      {children}
+    </button>
+  );
+}
+
+/** A labelled group of chips (not a <label>, so a click on the heading doesn't press the first chip). */
+export function ChipField({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div role="group" aria-label={label}>
+      <p className="mb-1 text-[12px] font-medium text-ink-2">{label}</p>
+      <div className="flex flex-wrap gap-1.5">{children}</div>
+      {hint && <p className="mt-1 text-[11.5px] text-faint">{hint}</p>}
+    </div>
+  );
+}
+
 export const inputCls =
   "h-10 w-full rounded-[10px] border border-line bg-surface px-3 text-body text-ink outline-none transition-colors placeholder:text-faint focus:border-primary focus:ring-2 focus:ring-primary/10";
 

@@ -43,6 +43,7 @@ export const GLOSSARY: Record<string, string> = {
   "Front desk": "Where patients are registered on arrival. Registration gives them an MRN and opens their visit.",
   Arrivals: "Everyone who has come in today and is still waiting, newest at the bottom.",
   "ED board": "Every patient in the emergency department, with triage level, time waiting and where they are.",
+  "Patient profile": "Everything about one patient in one place: where they are, their room, meals and care, their tasks, and (for clinical staff) vitals, sign-offs and documents. Each work type sees only what it needs.",
   "Task list": "Your team's to-dos, sent by people or agents (a porter run, a scan to perform) or added by you. Plan today in My Day, star what matters, break a task into steps and tick them off.",
   "Bed board": "Every bed and its state: free, occupied, being cleaned or blocked.",
   Worklist: "Imaging studies ordered and ready, oldest and most urgent first.",

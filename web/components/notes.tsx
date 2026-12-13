@@ -34,7 +34,7 @@ export function NoteSheet({ note, onClose, onSigned }: { note: Note | null; onCl
       <div className="space-y-4">
         <div className="flex flex-wrap items-center gap-2">
           {signed ? <Pill tone="ok" icon="verified">Signed by {note.signed_by}</Pill> : <Pill tone="warn" icon="edit_note">Draft: needs your signature</Pill>}
-          {note.drafted_by_agent && <Pill icon="smart_toy">Drafted by {note.drafted_by_agent.replace(/_/g, " ")}</Pill>}
+          {note.drafted_by_agent && <Pill icon="smart_toy">Drafted by Olive</Pill>}
         </div>
         {editing && !signed ? (
           <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={18}

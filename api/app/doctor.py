@@ -226,7 +226,7 @@ def _context(ctx, encounter_id: int) -> tuple[Encounter, Patient]:
 @tool("doctor.diagnosis_compare", Tier.T1)
 def diagnosis_compare(ctx, encounter_id: int, my_diagnosis: str, presentation: str = "", presentations: list | None = None,
                       findings: list | None = None, my_differentials: list | None = None, other_findings: list | None = None,
-                      onset: str = "", file_note: bool = False) -> dict:
+                      onset: str = "", file_note: bool = False, set_aside: list | None = None) -> dict:
     """Compare your diagnosis with HEAL's ranked differential from the same findings. Changes nothing unless you file it.
 
     `presentations` takes several at once; `presentation` (one key) still works. `other_findings` are findings you typed
@@ -235,7 +235,9 @@ def diagnosis_compare(ctx, encounter_id: int, my_diagnosis: str, presentation: s
     if not str(my_diagnosis or "").strip():
         raise ValueError("Write your working diagnosis first, so there is something to compare.")
     enc, patient = _context(ctx, encounter_id)
-    auto = _vital_findings(enc)
+    # Charted vitals start as findings; the doctor can set any aside (a fast pulse from pain, say).
+    aside = {str(x) for x in (set_aside or [])}
+    auto = [f for f in _vital_findings(enc) if f not in aside]
     found = {str(f) for f in (findings or [])} | set(auto)
     extra = [str(x).strip() for x in (other_findings or []) if str(x).strip()]
     ranked = rank(p, found)

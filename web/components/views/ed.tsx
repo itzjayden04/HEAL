@@ -7,7 +7,7 @@ import type { Encounter, Vitals } from "@/lib/types";
 import { ApprovalCard, PatientBanner, PatientLine, VitalsGrid } from "../clinical";
 import {
   Button, Card, cx, Empty, ErrorNote, Field, Icon, inputCls, KeyValue, PageHeader, Pill, SearchInput, Segmented,
-  Skeleton, Stat, StatGrid, StatusPill, TierBadge, TriagePill, tableCls } from "../ui";
+  Skeleton, Stat, StatGrid, StatusPill, TierBadge, TRIAGE_NAME, TriagePill, tableCls } from "../ui";
 
 const byWait = (a: Encounter, b: Encounter) => +new Date(a.arrived_at) - +new Date(b.arrived_at);
 const waitTone = (m: number) => (m > 240 ? "text-critical" : m > 120 ? "text-t2" : "text-muted");
@@ -83,7 +83,7 @@ const FIELDS: { key: keyof Vitals; label: string; unit: string; step?: string; i
 ];
 
 function TriageDetail({ e }: { e: Encounter }) {
-  const { patient, approvals, reload, persona, bed } = useHeal();
+  const { patient, approvals, reload, persona, bed, role, go } = useHeal();
   const p = patient(e.patient_id)!;
   const [form, setForm] = useState<Record<string, string>>({});
   const [editing, setEditing] = useState(Object.keys(e.vitals).length === 0);
@@ -163,6 +163,20 @@ function TriageDetail({ e }: { e: Encounter }) {
           </Card>
           {err && <ErrorNote error={err} />}
           {suggestion && <ApprovalCard a={suggestion} />}
+          {(role === "ed_nurse" || role === "ed_physician") && (
+            <Card title="Set the level yourself" icon="emergency" subtitle="Your judgement. A pending suggestion is closed with your level.">
+              <div className="grid grid-cols-5 gap-1.5">
+                {[1, 2, 3, 4, 5].map((l) => (
+                  <button key={l} type="button" disabled={busy !== null} onClick={() => run("set", () => post(`/api/encounters/${e.id}/triage`, { level: l }))}
+                    aria-pressed={e.triage_level === l} title={TRIAGE_NAME[l]}
+                    className={cx("fx-toggle rounded-[10px] border px-1 py-1.5 text-center", e.triage_level === l ? "border-primary bg-primary-soft" : "border-line hover:border-line-strong")}>
+                    <span className="block text-[15px] font-bold tnum">{l}</span><span className="block truncate text-[10px] text-muted">{TRIAGE_NAME[l]}</span>
+                  </button>
+                ))}
+              </div>
+              <Button size="sm" variant="ghost" icon="bed" className="mt-3" onClick={() => go("patients", p.id)}>Choose a bed or room</Button>
+            </Card>
+          )}
         </div>
       </div>
     </div>

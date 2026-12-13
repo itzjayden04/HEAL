@@ -18,6 +18,8 @@ class PatientOut(ORM):
     egfr: float | None
     allergies: list[str]
     pgx: list[dict] | None = None
+    phone: str | None = None
+    profile: dict[str, Any] | None = None
 
 
 class BedOut(ORM):
@@ -40,6 +42,7 @@ class EncounterOut(ORM):
     vitals: dict[str, Any] = {}
     bed_id: int | None
     arrived_at: datetime
+    stay: dict[str, Any] | None = None
 
 
 class TaskOut(ORM):
@@ -78,6 +81,16 @@ class DecisionIn(BaseModel):
     decided_by: str | None = None
     role: str | None = None
     note: str | None = None
+    # What the person changed before approving: the suggestion is a starting point, not the only option.
+    # triage_level: {"level": 1-5}; bed_assignment: {"bed_id": any free or being-cleaned bed}.
+    changes: dict[str, Any] | None = None
+
+
+class VerifyIn(DecisionIn):
+    """What the pharmacist chose on verifying: where it is supplied from, for how long, and any intervention."""
+    supply_from: str = "Main pharmacy"
+    days: int | None = Field(None, ge=1, le=90)
+    interventions: list[str] = []
 
 
 class AuditOut(ORM):
@@ -148,6 +161,10 @@ class RegisterIn(BaseModel):
     phone: str | None = None
     chief_complaint: str
     registered_by: str | None = None
+    # Staff choose the kind of visit and where the patient goes; the old default (ED, waiting) is only the default.
+    visit_type: str = "ED"
+    department: str = "ed"
+    profile: dict[str, Any] | None = None
 
 
 class VitalsIn(BaseModel):
@@ -195,6 +212,12 @@ class ReportIn(BaseModel):
     impression: str
     signed_by: str | None = None
     role: str | None = None
+    # The radiologist's own choices, as on any reporting system: what was compared, contrast, and how urgent the result is.
+    template: str | None = Field(None, max_length=80)
+    comparison: str | None = Field(None, max_length=120)
+    contrast: str | None = Field(None, max_length=40)
+    result: str = "Normal"
+    told: str | None = Field(None, max_length=120)
 
 
 class AgentPatch(BaseModel):
