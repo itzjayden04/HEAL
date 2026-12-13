@@ -114,7 +114,7 @@ def _live(db: Session, r: LiaisonRequest) -> tuple[str, str | None, dict | None]
     if res.get("task_id"):
         t = db.get(Task, res["task_id"])
         if t is not None:
-            return t.status, (t.assigned_role or t.assigned_agent or "").replace("_", " ") or None, \
+            return ("todo" if t.status == "pending" else t.status), (t.assigned_role or t.assigned_agent or "").replace("_", " ") or None, \
                 {"view": "tasks", "label": "Open in tasks"}
     if res.get("note_id"):
         n = db.get(ClinicalNote, res["note_id"])
@@ -129,7 +129,7 @@ def _live(db: Session, r: LiaisonRequest) -> tuple[str, str | None, dict | None]
 
 @router.get("/liaison/activity")
 def my_activity(limit: int = 60, db: Session = Depends(get_db)):
-    """What this person asked Liaison to do, newest first, with each item's status as it stands now."""
+    """What this person asked Chat (Liaison in the code) to do, newest first, with each item's status as it stands now."""
     uid, name, _role = _me()
     q = (select(LiaisonRequest, LiaisonThread.role).join(LiaisonThread, LiaisonThread.id == LiaisonRequest.thread_id)
          .where((LiaisonThread.user_id == uid) | ((LiaisonThread.user_id.is_(None)) & (LiaisonThread.user_name == name)))
@@ -145,7 +145,7 @@ def my_activity(limit: int = 60, db: Session = Depends(get_db)):
         pname, mrn = names.get(r.patient_id, (None, None))
         out.append({"id": r.id, "intent": r.intent, "label": liaison.INTENTS[r.intent].label if r.intent in liaison.INTENTS else r.intent,
                     "text": r.text, "summary": r.summary, "tier": r.tier, "status": status, "asked_status": r.status,
-                    "by": by, "patient": pname, "mrn": mrn, "encounter_id": r.encounter_id, "role": role,
+                    "by": by, "patient": pname, "mrn": mrn, "patient_id": r.patient_id, "encounter_id": r.encounter_id, "role": role,
                     "link": link, "created_at": r.created_at, "updated_at": r.updated_at})
     return {"items": out}
 
@@ -174,7 +174,7 @@ BRANCHES = [
     ("orders", "Tests and blood", "science"),
     ("notes", "Notes and documents", "description"),
     ("tasks", "Tasks and hand-offs", "checklist"),
-    ("liaison", "Liaison requests", "hub"),
+    ("liaison", "Chat requests", "forum"),
 ]
 
 

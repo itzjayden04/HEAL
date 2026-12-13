@@ -118,7 +118,7 @@ def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
 
 
 # The avatars the web app can draw (web/components/buddy.tsx). Anything else falls back to the default.
-AGENT_AVATARS = {"robot", "cat", "bear", "bunny", "fox", "panda", "owl", "penguin", "frog", "chick"}
+AGENT_AVATARS = {"sprout", "robot", "cat", "bear", "bunny", "fox", "panda", "owl", "penguin", "frog", "chick"}
 
 
 class AgentLookIn(BaseModel):

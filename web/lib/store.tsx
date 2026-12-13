@@ -146,7 +146,7 @@ export function HealProvider({ user, role, children }: { user: Me; role: string;
       agentLook: (() => {
         const def = manifest?.manifest.agents?.find((a) => a !== "liaison") ?? manifest?.manifest.agents?.[0];
         const defaultName = snap.agents.find((a) => a.name === def)?.display_name ?? "Your agent";
-        return { name: look.agent_name || defaultName, avatar: look.agent_avatar || "robot", custom: !!(look.agent_name || look.agent_avatar), defaultName };
+        return { name: look.agent_name || defaultName, avatar: look.agent_avatar || "sprout", custom: !!(look.agent_name || look.agent_avatar), defaultName };
       })(),
       setAgentLook,
     };
