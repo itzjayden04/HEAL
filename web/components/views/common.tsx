@@ -99,7 +99,7 @@ export function TaskInbox() {
           { id: "all", label: "Everyone", count: tasks.filter((t) => t.status !== "done").length },
         ]} />} />
       {err && <div className="mb-4"><ErrorNote error={err} /></div>}
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid items-start gap-4 @4xl/page:grid-golden">
         <div className="space-y-4">
           <SearchInput value={q} onChange={setQ} placeholder="Find a job, patient or team" className="max-w-sm" />
           {STAGES.map((st) => {

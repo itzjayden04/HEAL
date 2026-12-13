@@ -6,7 +6,7 @@ import { api, post } from "@/lib/api";
 import { ago, titleCase } from "@/lib/format";
 import { DEPARTMENT_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
-import { clamp, type Slot, startDrag } from "@/lib/layout";
+import { clamp, golden, type Slot, snapGolden, startDrag } from "@/lib/layout";
 import { useApi } from "@/lib/useApi";
 import type { AuditEntry, ChatMessage, ChatThread, KnowledgeSource, Leaf, LiaisonActivityItem } from "@/lib/types";
 import { cx, Dot, Icon, SearchInput, Segmented, TierBadge } from "../ui";
@@ -517,11 +517,13 @@ export function LiaisonDrawer({ side = "right", floating = false }: { side?: Slo
         floating ? "" : side === "right" ? "border-l slide-from-right" : side === "left" ? "border-r slide-from-left" : "")}>
       {floating ? null : bottom ? (
         <div role="separator" aria-orientation="horizontal" aria-label="Resize Liaison"
-          onPointerDown={(e) => startDrag(e, "y", layout.panelHeight, true, (h) => setLayout({ panelHeight: clamp(h, 180, Math.round(window.innerHeight * 0.75)) }))}
+          onPointerDown={(e) => startDrag(e, "y", layout.panelHeight, true, (h) => setLayout({ panelHeight: snapGolden("height", clamp(h, 180, Math.round(window.innerHeight * 0.75))) }))}
+          onDoubleClick={() => setLayout({ panelHeight: golden("height") })} title="Drag to resize. Double-click for the golden size."
           className="absolute inset-x-0 -top-[3px] z-10 h-1.5 cursor-row-resize transition-colors hover:bg-primary/30" />
       ) : (
         <div role="separator" aria-orientation="vertical" aria-label="Resize Liaison"
-          onPointerDown={(e) => startDrag(e, "x", width, side === "right", (w) => setLayout({ liaisonWidth: clamp(w, 300, 640) }))}
+          onPointerDown={(e) => startDrag(e, "x", width, side === "right", (w) => setLayout({ liaisonWidth: snapGolden("liaison", clamp(w, 300, 640)) }))}
+          onDoubleClick={() => setLayout({ liaisonWidth: golden("liaison") })} title="Drag to resize. Double-click for the golden size."
           className={cx("absolute inset-y-0 z-10 w-1.5 cursor-col-resize transition-colors hover:bg-primary/30", side === "right" ? "-left-[3px]" : "-right-[3px]")} />
       )}
       <div className={cx("flex shrink-0 items-center justify-between gap-2 border-b border-line/70 px-3", bottom ? "h-11" : "h-14")}>

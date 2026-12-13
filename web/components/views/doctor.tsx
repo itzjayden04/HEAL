@@ -136,7 +136,7 @@ export function DiagnosisSheet({ agent, onClose, onPrescribe }: { agent: string;
             <p className="flex items-start gap-2 font-semibold"><Icon name={res.tone === "ok" ? "handshake" : res.tone === "warn" ? "compare_arrows" : "info"} size={19} />{res.verdict}</p>
             {res.commentary && <p className="mt-1.5 text-[13px] text-ink-2"><Icon name="auto_awesome" size={14} className="mr-1 align-[-2px]" />{res.commentary}</p>}
           </div>
-          <div className="grid gap-3 md:grid-cols-[1fr_1.4fr]">
+          <div className="grid gap-3 md:grid-cols-[1fr_1.618fr]">
             <div className="rounded-card bg-surface p-3.5 shadow-card">
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">Your thinking</p>
               <p className="font-semibold">{res.mine[0]}</p>

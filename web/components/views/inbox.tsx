@@ -120,9 +120,9 @@ export function Inbox() {
         </div>
         <Button variant="primary" icon="edit_square" onClick={() => setCompose({})}>New message</Button>
       </div>
-      <div className="grid h-[calc(100dvh-11.5rem)] min-h-[520px] overflow-hidden rounded-card bg-surface shadow-card lg:grid-cols-[220px_minmax(320px,420px)_1fr]">
+      <div className="grid h-[calc(100dvh-11.5rem)] min-h-[520px] overflow-hidden rounded-card bg-surface shadow-card @5xl/page:grid-cols-[13.75rem_minmax(18rem,1fr)_minmax(0,1.618fr)]">
         {/* channels */}
-        <nav className="hidden flex-col gap-0.5 overflow-y-auto border-r border-line/70 p-2.5 scrollbar-thin lg:flex">
+        <nav className="hidden flex-col gap-0.5 overflow-y-auto border-r border-line/70 p-2.5 scrollbar-thin @5xl/page:flex">
           {rail("inbox", "inbox", "Inbox", (summary?.unread ?? 0) + alertCount, summary?.critical ? "bg-sys-red text-white" : "bg-primary text-on-primary")}
           {rail("alerts", "notifications_active", "HEAL alerts", alertCount)}
           {rail("starred", "star", "Starred", summary?.starred)}
@@ -140,7 +140,7 @@ export function Inbox() {
         </nav>
 
         {/* list */}
-        <section className={cx("flex min-h-0 flex-col border-r border-line/70", open && "hidden lg:flex")}>
+        <section className={cx("flex min-h-0 flex-col border-r border-line/70", open && "hidden @5xl/page:flex")}>
           <div className="space-y-2 border-b border-line/70 p-2.5">
             <label className="flex h-9 items-center gap-2 rounded-[10px] bg-well px-2.5">
               <Icon name="search" size={17} className="text-faint" />
@@ -158,7 +158,7 @@ export function Inbox() {
               <span className="flex-1" />
               <button onClick={markAll} title="Mark all as read" className="fx-icon grid h-8 w-8 place-items-center rounded-[8px] text-muted hover:bg-well hover:text-ink"><Icon name="done_all" size={18} /></button>
             </div>
-            <div className="flex gap-1 overflow-x-auto lg:hidden">
+            <div className="flex gap-1 overflow-x-auto @5xl/page:hidden">
               {["inbox", "alerts", "general", "department", "personnel", ...groups.map((g) => `group:${g.id}`)].map((b) => (
                 <button key={b} onClick={() => setBox(b)} className={cx("whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold", box === b ? "bg-primary text-on-primary" : "bg-well text-muted")}>
                   {b === "alerts" ? "Alerts" : b.startsWith("group:") ? groups.find((g) => `group:${g.id}` === b)?.name : CHANNEL[b as Channel]?.label ?? "Inbox"}
@@ -209,7 +209,7 @@ export function Inbox() {
         </section>
 
         {/* reading pane */}
-        <section className={cx("min-h-0 flex-col", open ? "flex" : "hidden lg:flex")}>
+        <section className={cx("min-h-0 flex-col", open ? "flex" : "hidden @5xl/page:flex")}>
           {open?.startsWith("m") ? <Reader key={open} id={Number(open.slice(1))} onBack={() => setOpen(null)} onChange={refresh} />
             : open?.startsWith("a") ? <AlertReader note={notes.find((n) => `a${n.id}` === open)} onBack={() => setOpen(null)} />
             : <div className="grid flex-1 place-items-center p-8 text-center"><div><Icon name="drafts" size={40} className="text-faint" /><p className="mt-2 font-medium">Pick a message to read it</p><p className="text-[12.5px] text-muted">Critical and urgent ones are marked on the left edge.</p></div></div>}
@@ -249,7 +249,7 @@ function Reader({ id, onBack, onChange }: { id: number; onBack: () => void; onCh
   return (
     <>
       <header className="flex items-center gap-1 border-b border-line/70 px-3 py-2">
-        <button onClick={onBack} aria-label="Back to the list" className="fx-icon grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-well lg:hidden"><Icon name="arrow_back" size={18} /></button>
+        <button onClick={onBack} aria-label="Back to the list" className="fx-icon grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-well @5xl/page:hidden"><Icon name="arrow_back" size={18} /></button>
         <span className="flex-1" />
         {icon("star", t.starred ? "Unstar" : "Star", () => state({ starred: !t.starred }), t.starred)}
         {icon("mark_email_unread", "Mark as unread", () => state({ read: false }))}
@@ -291,7 +291,7 @@ function AlertReader({ note, onBack }: { note?: Note; onBack: () => void }) {
   if (!note) return <div className="p-6 text-muted">This alert has cleared.</div>;
   return (
     <div className="flex-1 overflow-y-auto px-5 py-4 animate-rise">
-      <button onClick={onBack} className="mb-2 flex items-center gap-1 text-[12.5px] text-muted lg:hidden"><Icon name="arrow_back" size={16} />Back</button>
+      <button onClick={onBack} className="mb-2 flex items-center gap-1 text-[12.5px] text-muted @5xl/page:hidden"><Icon name="arrow_back" size={16} />Back</button>
       <span className={cx("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold", note.kind === "critical" ? "bg-critical-bg text-critical" : note.kind === "approval" ? "bg-t2-bg text-t2" : "bg-well text-muted")}>
         <Icon name={note.icon} size={13} />{note.kind === "critical" ? "Safety block" : note.kind === "approval" ? "Needs your sign-off" : "Update"}
       </span>

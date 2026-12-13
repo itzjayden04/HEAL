@@ -183,7 +183,7 @@ export function Stat({ label, value, hint, icon, tone, ring, info, weight = "maj
   if (weight === "hero") {
     return (
       <Tag onClick={onClick} style={{ ["--tint" as string]: color }}
-        className={cx("lift relative col-span-2 flex items-center gap-5 overflow-hidden rounded-card px-5 py-4 text-left shadow-card", onClick && "cursor-pointer")}>
+        className={cx("lift relative col-span-2 @xl/page:col-span-3 @4xl/page:col-span-2 flex items-center gap-5 overflow-hidden rounded-card px-5 py-4 text-left shadow-card", onClick && "cursor-pointer")}>
         <span aria-hidden className="absolute inset-0 bg-surface" />
         <span aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(120deg, color-mix(in srgb, ${color} 13%, transparent), transparent 65%)` }} />
         {icon && <span aria-hidden className="absolute -right-3 -bottom-6 opacity-[0.07]" style={{ color }}><Icon name={icon} size={120} fill /></span>}
@@ -221,9 +221,10 @@ export function Stat({ label, value, hint, icon, tone, ring, info, weight = "maj
   );
 }
 
-/** Row of weight cards. Five tracks on wide screens: a hero takes two, the rest take one each. */
+/** Row of weight cards. Five tracks on a wide page: the hero takes two (40%, close to the golden 38.2%), the rest one
+ *  each. On a mid-width page the hero gets its own row over three equal cards; on a phone, two columns. */
 export function StatGrid({ children, className = "mb-6" }: { children: React.ReactNode; className?: string }) {
-  return <div className={cx("stagger grid grid-cols-2 gap-3 lg:grid-cols-5", className)}>{children}</div>;
+  return <div className={cx("stagger grid grid-cols-2 gap-3 @xl/page:grid-cols-3 @4xl/page:grid-cols-5", className)}>{children}</div>;
 }
 
 /** Labelled facts in a tidy grid instead of a sentence joined with dots. */

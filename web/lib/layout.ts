@@ -37,6 +37,39 @@ export const DEFAULT_LAYOUT: Layout = {
 
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 
+/*
+ * Golden-ratio panel sizes. φ ≈ 1.618: a golden split gives the major part 61.8% (1/φ) and the minor part
+ * 38.2% (1/φ²). A docked side panel (Liaison, jobs) takes the minor share of the width beside the navigation, so
+ * page : panel = φ : 1. The bottom panel takes the minor share of the height under the header. Clamps keep chat
+ * lines readable (about 45 to 75 characters) on very small and very wide screens.
+ */
+export const PHI = (1 + Math.sqrt(5)) / 2;
+export const MINOR = 1 / (PHI * PHI);
+const NAV_W = 240; // lg:w-60 in Sidebar.tsx
+const HEADER_H = 56; // h-14 in Header.tsx
+export const LIMITS = { liaison: [340, 480], work: [300, 440], height: [200, 380] } as const;
+export type Size = keyof typeof LIMITS;
+
+export function golden(kind: Size): number {
+  const w = typeof window === "undefined" ? 1440 : window.innerWidth;
+  const h = typeof window === "undefined" ? 900 : window.innerHeight;
+  const raw = kind === "height" ? (h - HEADER_H) * MINOR : (w - NAV_W) * MINOR;
+  return Math.round(clamp(raw, LIMITS[kind][0], LIMITS[kind][1]));
+}
+
+/** While dragging, a size within 14px of the golden size clicks onto it, so the golden split is easy to find again. */
+export function snapGolden(kind: Size, v: number): number {
+  const g = golden(kind);
+  return Math.abs(v - g) <= 14 ? g : v;
+}
+
+/** The sizes HEAL shipped with before golden sizing. A saved layout still holding one was never resized by hand. */
+const OLD = { liaisonWidth: 380, workWidth: 340, panelHeight: 280 };
+function goldenFill(l: Layout, saved: Record<string, unknown>): Layout {
+  const pick = (k: keyof typeof OLD, kind: Size) => (typeof saved[k] === "number" && saved[k] !== OLD[k] ? (saved[k] as number) : golden(kind));
+  return { ...l, liaisonWidth: pick("liaisonWidth", "liaison"), workWidth: pick("workWidth", "work"), panelHeight: pick("panelHeight", "height") };
+}
+
 export const slotOf = (l: Layout, p: PanelId): Slot | null => SLOTS.find((s) => l.slots[s] === p) ?? null;
 export const shown = (l: Layout, p: PanelId) => slotOf(l, p) !== null;
 
@@ -102,7 +135,7 @@ export function useLayout(username: string) {
     try { saved = JSON.parse(localStorage.getItem(key) || "{}"); } catch {}
     const wide = window.innerWidth >= 1600;
     const base: Layout = wide ? { ...DEFAULT_LAYOUT, slots: { ...DEFAULT_LAYOUT.slots, right: "liaison" } } : DEFAULT_LAYOUT;
-    const l: Layout = { ...base, ...migrate(saved) };
+    const l: Layout = goldenFill({ ...base, ...migrate(saved) }, saved);
     // On phones and tablets Liaison and the jobs panel slide over the page, so they start closed whatever the
     // saved desktop layout says. Nothing is written back: the desktop layout stays as it was.
     if (readDevice() !== "desktop") {
@@ -139,8 +172,8 @@ export function useLayout(username: string) {
 
   const reset = useCallback(() => {
     try { localStorage.removeItem(key); } catch {}
-    setState(DEFAULT_LAYOUT);
-    toast("Layout reset", "info");
+    setState(goldenFill(DEFAULT_LAYOUT, {}));
+    toast("Layout reset", "info", { detail: "Panels are back to golden-ratio sizes" });
   }, [key]);
 
   // Keyboard shortcuts: Ctrl/Cmd+B navigation, Ctrl/Cmd+J jobs panel, Ctrl/Cmd+Alt+B the agent chat.

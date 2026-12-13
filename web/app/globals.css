@@ -251,6 +251,19 @@
 
 @utility tnum { font-variant-numeric: tabular-nums; }
 
+/*
+ * Golden-ratio splits (φ ≈ 1.618): the major column gets 61.8% of the row, the minor 38.2%.
+ * Pair them with the page's container query, not the window, so a split only opens when the page itself is wide
+ * enough (the window minus the navigation and any docked panel), e.g. `@4xl/page:grid-golden`.
+ *   grid-golden       work area | context rail   (chart + orders, form + queue, image + report)
+ *   grid-golden-list  list | detail              (patient list + record, worklist + order)
+ * The minor column never drops under about 18rem (16rem for lists), so a rail is never squeezed into a sliver.
+ */
+@utility grid-golden { grid-template-columns: minmax(0, 1.618fr) minmax(min(100%, 18rem), 1fr); }
+@utility grid-golden-list { grid-template-columns: minmax(min(100%, 16rem), 1fr) minmax(0, 1.618fr); }
+/* Card grids that fill whatever width they get: as many columns as fit at the given minimum width. */
+@utility grid-fill-52 { grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr)); }
+
 @utility scrollbar-thin {
   scrollbar-width: thin;
   scrollbar-color: var(--color-line-strong) transparent;

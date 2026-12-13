@@ -37,7 +37,7 @@ export function Triage() {
         subtitle="Record vitals, ask the Triage Agent for a level, then confirm it. The level only changes when you approve."
         actions={<><Pill tone={untriaged ? "warn" : "ok"} icon={untriaged ? "schedule" : "check"}>{untriaged} waiting for triage</Pill></>}
       />
-      <div className="grid gap-5 xl:grid-cols-[340px_1fr]">
+      <div className="grid gap-5 @4xl/page:grid-golden-list">
         <Card bodyClass="p-2" className="self-start">
           <div className="p-2 pb-3"><SearchInput value={q} onChange={setQ} placeholder="Filter by name, MRN, complaint" /></div>
           <ul className="max-h-[calc(100dvh-280px)] space-y-1 overflow-y-auto scrollbar-thin">
@@ -122,7 +122,7 @@ function TriageDetail({ e }: { e: Encounter }) {
         </dl>
       </Card>
 
-      <div className="grid gap-5 min-[1800px]:grid-cols-[1fr_400px]">
+      <div className="grid gap-5 @6xl/page:grid-golden">
         <Card
           title="Vitals"
           icon="monitor_heart"
@@ -254,7 +254,7 @@ export function PhysicianOverview() {
         <Stat info="Triage level" label="High acuity (L1–2)" value={ed.filter((e) => (e.triage_level ?? 9) <= 2).length} icon="emergency" tone="critical" />
         <Stat weight="minor" label="Signed by you" value={decidedToday} icon="task_alt" hint="This session" />
       </StatGrid>
-      <div className="grid gap-5 xl:grid-cols-[1fr_420px]">
+      <div className="grid gap-5 @4xl/page:grid-golden">
         <section className="min-w-0">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-title font-semibold">Needs your sign-off</h2>
