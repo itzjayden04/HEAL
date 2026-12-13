@@ -174,10 +174,10 @@ export interface ChatMessage {
   data: { classifier?: string; status?: string; leaves?: Leaf[]; frame?: ChatFrame; sources?: KnowledgeSource[] };
 }
 
-/** One thing this person asked Liaison to do, with its status as it stands now. */
+/** One thing this person asked Chat (Liaison in the code) to do, with its status as it stands now. */
 export interface LiaisonActivityItem {
   id: string; intent: string; label: string; text: string; summary: string; tier: Tier; status: string; asked_status: string;
-  by: string | null; patient: string | null; mrn: string | null; encounter_id: number | null; role: string;
+  by: string | null; patient: string | null; mrn: string | null; patient_id?: number | null; encounter_id: number | null; role: string;
   link: { view: string; param?: string; label: string } | null; created_at: string; updated_at: string;
 }
 

@@ -432,7 +432,7 @@ export function Info({ term, text, children, label, className = "", align = "cen
         <Icon name="info" size={15} />
       </button>
       {open && (
-        <span role="tooltip" className={cx("absolute bottom-full z-[60] mb-1.5 w-64 rounded-xl bg-island px-3 py-2 text-left text-[12px] leading-[17px] font-normal normal-case tracking-normal text-white shadow-float animate-rise",
+        <span role="tooltip" className={cx("absolute bottom-full z-[60] mb-1.5 w-64 rounded-xl glass-dark px-3 py-2 text-left text-[12px] leading-[17px] font-normal normal-case tracking-normal text-white animate-rise",
           align === "end" ? "right-0" : "left-1/2 -translate-x-1/2")}>
           {term && <span className="mb-0.5 block font-semibold">{term}</span>}
           {body}

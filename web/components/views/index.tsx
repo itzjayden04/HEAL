@@ -6,6 +6,7 @@ import { Governance } from "./admin";
 import { AdminHome, TeamHome } from "./agent";
 import { RoleAssistant } from "./assistant";
 import { ActivityLog } from "./activity";
+import { ChatActivity } from "./requests";
 import { Approvals, AuditLog } from "./common";
 import { TaskList } from "./tasks";
 import { Inbox } from "./inbox";
@@ -27,19 +28,19 @@ const VIEWS: Record<string, React.ComponentType> = {
   "front-desk": FrontDesk, arrivals: Arrivals, triage: Triage, "ed-board": () => <EdBoard />, "my-patients": () => <EdBoard mine />,
   worklist: RadiologyWorklist, reports: RadiologyReport, verify: PharmacyVerify, formulary: Formulary,
   ward: Ward, handover: Handover, discharges: Discharges, approvals: Approvals, tasks: TaskList, beds: BedBoard,
-  audit: AuditLog, activity: ActivityLog, notifications: Inbox, patient: PatientDetail, governance: Governance, staff: Staff, agent: RoleAssistant,
+  audit: AuditLog, activity: ActivityLog, requests: ChatActivity, notifications: Inbox, patient: PatientDetail, governance: Governance, staff: Staff, agent: RoleAssistant,
   knowledge: Knowledge,
 };
 
 // Pages every role has. Everything else must be on the workspace's own navigation, for administrators too: an
 // administrator sees another role's pages only after opening that role's workspace from the admin home.
-const EVERYONE = new Set(["home", "agent", "notifications", "patient", "activity", "knowledge"]);
+const EVERYONE = new Set(["home", "agent", "notifications", "patient", "activity", "requests", "knowledge"]);
 
 export function Views() {
   const { view, role, manifest, go, user } = useHeal();
   if (!manifest) return null;
   const Home = HOME[role] ?? TeamHome;
-  // The audit log is for administrators only; everyone else has the activity log.
+  // The audit log is for administrators only; everyone else has the Log.
   const allowed = view === "audit" ? user.role === "admin" && role === "admin" : EVERYONE.has(view) || manifest.manifest.nav.some((n) => n.id === view);
   const View = view === "home" ? Home : allowed ? VIEWS[view] : undefined;
   if (!View) return <Empty icon="explore_off" title="Nothing here" action={<button className="text-primary" onClick={() => go("home")}>Back to overview</button>}>This page is not part of your workspace.</Empty>;

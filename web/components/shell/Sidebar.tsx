@@ -1,4 +1,5 @@
 "use client";
+import { Mascot } from "../buddy";
 import { useState } from "react";
 import { navIcon } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
@@ -24,6 +25,8 @@ function useCounts() {
 function NavItem({ icon, label, active, count, onClick, urgent, wide = false }: {
   icon: string; label: string; active: boolean; count?: number; onClick: () => void; urgent?: boolean; wide?: boolean;
 }) {
+  // Agent pages wear the mascot instead of a glyph.
+  const glyph = icon === "smart_toy" ? <Mascot size={28} still /> : <IconTile icon={icon} size={28} />;
   return (
     <button
       onClick={onClick}
@@ -34,7 +37,7 @@ function NavItem({ icon, label, active, count, onClick, urgent, wide = false }: 
         active ? "bg-primary/12 font-semibold text-ink" : "text-ink-2 hover:bg-ink/[0.05] hover:text-ink",
       )}
     >
-      <span className="fx-glyph"><IconTile icon={icon} size={28} /></span>
+      <span className="fx-glyph">{glyph}</span>
       <span className={cx("flex-1 truncate", !wide && "hidden lg:block")}>{label}</span>
       {!!count && (
         <span className={cx("h-5 min-w-5 place-items-center rounded-full px-1.5 text-[11px] font-bold tnum", wide ? "grid" : "hidden lg:grid",
@@ -82,14 +85,14 @@ export function MobileNav() {
   const tab = (id: string, label: string, icon: string, active: boolean, dot: boolean, onClick: () => void) => (
     <button key={id} onClick={onClick} aria-current={active ? "page" : undefined}
       className={cx("fx-toggle relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-[10.5px]", active ? "text-primary" : "text-muted")}>
-      <Icon name={icon} size={22} fill={active} />
+      {icon === "smart_toy" ? <Mascot size={24} still /> : <Icon name={icon} size={22} fill={active} />}
       <span className="max-w-[72px] truncate">{label}</span>
       {dot && <span className="absolute top-1.5 right-[calc(50%-16px)] h-2 w-2 rounded-full bg-sys-orange ring-2 ring-canvas" />}
     </button>
   );
   return (
     <>
-      <nav aria-label="Workspace" className="material fixed inset-x-0 bottom-0 z-30 flex border-t border-line/70 pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label="Workspace" className="glass-bar fixed inset-x-0 bottom-0 z-30 flex border-t border-line/70 pb-[env(safe-area-inset-bottom)] md:hidden">
         {items.map((n) => tab(n.id, n.label, n.icon, view === n.id, !!counts[n.id], () => go(n.id)))}
         {tab("more", "More", "menu", inMore || more, rest.some((n) => counts[n.id]), () => setMore(true))}
       </nav>

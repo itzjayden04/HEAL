@@ -267,48 +267,68 @@
   backdrop-filter: saturate(180%) blur(28px);
   -webkit-backdrop-filter: saturate(180%) blur(28px);
 }
-/* Status island: clear glass with a chrome rim. A white, see-through body over a blurred page, a thick bright
- * silver edge with a fine dark line just outside it (so it shows on light pages), and a sharp diagonal reflection
- * across the top. Text uses the ink colours. glass-chrome-thick frosts more, for the open panel over busy content.
- * Dark mode swaps the --gc-* values for a dim clear glass. */
+/* ===================================================================== glass
+ * iOS-style frosted glass. A tinted, see-through surface over a heavily blurred and slightly saturated page, a
+ * hairline edge, a soft top highlight and a float shadow. Defined as @utility (not plain CSS) so position, size and
+ * colour utilities on the same element still win. Three kinds:
+ *   glass       floating panels: menus, popovers, search results, the open status island, help, pickers.
+ *   glass-pill  the status island itself: a little denser so its one line of text always reads.
+ *   glass-bar   bars that hold popovers (header, phone tab bar). Their blur sits on a ::before layer, because an
+ *               element with backdrop-filter becomes a "backdrop root": a popover inside it could then only blur
+ *               the bar, not the page under it, and would look washed-out. The bar must be positioned (relative or
+ *               fixed) with a z-index.
+ *   glass-dark  dark glass for toasts and tooltips, the same in both themes.
+ * Readers who ask for less transparency, and browsers without backdrop-filter, get near-solid surfaces. */
 :root {
-  --gc-top: rgb(255 255 255 / 0.12); --gc-bottom: rgb(255 255 255 / 0.02);
-  --gc-thick-top: rgb(255 255 255 / 0.50); --gc-thick-bottom: rgb(250 250 252 / 0.36);
-  --gc-inner: rgb(0 0 0 / 0.06); --gc-outer: rgb(0 0 0 / 0.16); --gc-drop: rgb(0 0 0 / 0.20); --gc-shine: rgb(255 255 255 / 0.70);
+  --glass-tint: rgb(253 252 250 / 0.66);
+  --glass-tint-pill: rgb(253 252 250 / 0.72);
+  --glass-tint-bar: rgb(251 251 249 / 0.70);
+  --glass-edge: rgb(0 0 0 / 0.08);
+  --glass-hi: rgb(255 255 255 / 0.85);
+  --glass-blur: blur(28px) saturate(185%);
 }
 :root[data-theme="dark"] {
-  --gc-top: rgb(255 255 255 / 0.07); --gc-bottom: rgb(255 255 255 / 0.01);
-  --gc-thick-top: rgb(52 54 60 / 0.55); --gc-thick-bottom: rgb(30 31 35 / 0.60);
-  --gc-inner: rgb(0 0 0 / 0.35); --gc-outer: rgb(0 0 0 / 0.50); --gc-drop: rgb(0 0 0 / 0.55); --gc-shine: rgb(255 255 255 / 0.22);
+  --glass-tint: rgb(40 41 46 / 0.62);
+  --glass-tint-pill: rgb(40 41 46 / 0.70);
+  --glass-tint-bar: rgb(28 28 31 / 0.68);
+  --glass-edge: rgb(255 255 255 / 0.10);
+  --glass-hi: rgb(255 255 255 / 0.10);
+  --glass-blur: blur(28px) saturate(160%);
 }
-.glass-chrome {
-  position: relative; isolation: isolate;
-  background: linear-gradient(180deg, var(--gc-top), var(--gc-bottom));
-  backdrop-filter: blur(4px) saturate(160%) brightness(1.04);
-  -webkit-backdrop-filter: blur(4px) saturate(160%) brightness(1.04);
-  box-shadow:
-    inset 0 0 0 2px var(--gc-inner),               /* fine line inside the rim */
-    inset 0 2px 3px -1px rgb(255 255 255 / 0.60),  /* light catching the inner top edge */
-    0 0 0 1px var(--gc-outer),                     /* fine dark line outside, so the rim shows on light pages */
-    0 2px 6px -2px var(--gc-drop), 0 12px 28px -10px var(--gc-drop);
+@utility glass {
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 0.5px var(--glass-edge),
+    0 24px 60px -18px rgb(0 0 0 / 0.28), 0 6px 16px -8px rgb(0 0 0 / 0.12);
 }
-.glass-chrome-thick {
-  background: linear-gradient(180deg, var(--gc-thick-top), var(--gc-thick-bottom));
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
+@utility glass-pill {
+  background: var(--glass-tint-pill);
+  -webkit-backdrop-filter: blur(20px) saturate(185%);
+  backdrop-filter: blur(20px) saturate(185%);
+  box-shadow: inset 0 1px 0 var(--glass-hi), 0 0 0 1px color-mix(in srgb, var(--c-primary) 55%, transparent),
+    0 6px 18px -8px rgb(0 0 0 / 0.25);
 }
-/* The chrome rim: a 1.5px ring, brightest along the top and bottom like polished metal. */
-.glass-chrome::before {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1.5px; pointer-events: none; z-index: 1;
-  background: linear-gradient(180deg, rgb(255 255 255 / 1), rgb(200 203 210 / 0.75) 30%, rgb(170 173 180 / 0.55) 55%,
-    rgb(220 222 228 / 0.85) 82%, rgb(255 255 255 / 1));
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor; mask-composite: exclude;
+@utility glass-bar {
+  background: transparent;
+  &::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: var(--glass-tint-bar);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
 }
-/* The reflection: a hard-edged diagonal band of light over the upper part, behind the content. */
-.glass-chrome::after {
-  content: ""; position: absolute; inset: 2px; border-radius: inherit; pointer-events: none; z-index: -1;
-  background: linear-gradient(162deg, var(--gc-shine) 0%, color-mix(in srgb, var(--gc-shine) 35%, transparent) 42%, transparent 42.5%);
+@utility glass-dark {
+  background: rgb(30 30 33 / 0.78);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 0 0 0.5px rgb(255 255 255 / 0.10), 0 14px 40px -12px rgb(0 0 0 / 0.5);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root, :root[data-theme="dark"] { --glass-tint: var(--c-elevated); --glass-tint-pill: var(--c-elevated); --glass-tint-bar: var(--c-surface); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :root, :root[data-theme="dark"] { --glass-tint: var(--c-elevated); --glass-tint-pill: var(--c-elevated); --glass-tint-bar: var(--c-surface); }
 }
 .liquid-bubble {
   transition: transform 0.45s var(--ease-spring), box-shadow 0.3s var(--ease-out), max-width 0.5s var(--ease-out);
@@ -448,6 +468,8 @@
 @keyframes buddy-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-2.5%) rotate(-2deg); } }
 .buddy-blink { animation: buddy-blink 4.6s infinite; transform-origin: center; transform-box: fill-box; }
 @keyframes buddy-blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+.sprout-sway { animation: sprout-sway 3.8s ease-in-out infinite; transform-origin: 50% 100%; transform-box: fill-box; }
+@keyframes sprout-sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
 .buddy-wave { animation: fx-pop 0.5s var(--ease-spring); }
 
 /* ---------------------------------------------------------------- reduced motion */

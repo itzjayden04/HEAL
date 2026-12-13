@@ -1,6 +1,7 @@
 "use client";
-// Liaison's side panel. Chat: say what you need in plain words; Liaison splits it into requests, routes each
-// one to the right department agent, and asks when it is unsure. Activity: hand-offs and agent events.
+// The Chat side panel (called Liaison in the code and API). Chat: say what you need in plain words; it splits it
+// into requests, routes each one to the right department agent, and asks when it is unsure. Activity: what you
+// asked it to do, live (the full page is the "requests" view, components/views/requests.tsx).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, post } from "@/lib/api";
 import { ago, titleCase } from "@/lib/format";
@@ -8,6 +9,7 @@ import { DEPARTMENT_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { clamp, type Slot, startDrag } from "@/lib/layout";
 import { useApi } from "@/lib/useApi";
+import { Mascot } from "../buddy";
 import type { AuditEntry, ChatMessage, ChatThread, KnowledgeSource, Leaf, LiaisonActivityItem } from "@/lib/types";
 import { cx, Dot, Icon, SearchInput, Segmented, TierBadge } from "../ui";
 import { Frame, type FrameAnswer } from "./frames";
@@ -33,7 +35,7 @@ const EXAMPLES: Record<string, string[]> = {
 };
 
 // ---------------------------------------------------------------- files and voice
-/** The knowledge base sections Liaison read before answering, so staff can see where an answer came from. */
+/** The knowledge base sections Chat read before answering, so staff can see where an answer came from. */
 function Sources({ list }: { list: KnowledgeSource[] }) {
   const { go } = useHeal();
   return (
@@ -151,7 +153,7 @@ function useLiaisonThread() {
 }
 
 type Answer = (a: FrameAnswer) => void;
-/** Frames take answers only in the newest Liaison reply, and only while that reply is still waiting on one. */
+/** Frames take answers only in the newest Chat reply, and only while that reply is still waiting on one. */
 type FrameCtx = { live: boolean; busy: boolean; onAnswer: Answer };
 
 function LeafCard({ l, ctx }: { l: Leaf; ctx: FrameCtx }) {
@@ -204,7 +206,7 @@ function Bubble({ m, ctx }: { m: Msg; ctx: FrameCtx }) {
   if (m.data.answer) {
     return (
       <div className="flex gap-2 animate-rise">
-        <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary-soft text-primary"><Icon name="hub" size={16} /></span>
+        <Mascot size={28} still className="mt-0.5" />
         <div className="min-w-0 flex-1 rounded-[18px] rounded-tl-md bg-surface px-3 py-2 shadow-card">
           {m.data.read && m.data.read.length > 0 && (
             <p className="mb-1 flex items-center gap-1 truncate text-[11px] font-medium text-muted"><Icon name="plagiarism" size={14} /> Read {m.data.read.join(", ")}</p>
@@ -219,7 +221,7 @@ function Bubble({ m, ctx }: { m: Msg; ctx: FrameCtx }) {
   }
   return (
     <div className="flex gap-2 animate-rise">
-      <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-primary-soft text-primary"><Icon name="hub" size={16} /></span>
+      <Mascot size={28} still className="mt-0.5" />
       <div className="min-w-0 flex-1 rounded-[18px] rounded-tl-md bg-surface px-3 py-2 shadow-card">
         {leaves.length <= 1 && <p className={cx("text-[13px] leading-[19px]", leaves.length === 1 && "sr-only")}>{m.text}</p>}
         {leaves.length > 1 && <p className="text-[12px] font-semibold text-muted">Split into {leaves.length} requests</p>}
@@ -231,10 +233,23 @@ function Bubble({ m, ctx }: { m: Msg; ctx: FrameCtx }) {
   );
 }
 
+// Other screens (the Activity page) can hand Chat a message to check and send. It lands in the box, never sent unseen.
+let draftWaiting: string | null = null;
+export function draftInChat(text: string) {
+  draftWaiting = text;
+  window.dispatchEvent(new CustomEvent("heal:chat-draft"));
+}
+
 export function Chat() {
   const { role, reload } = useHeal();
   const { thread, setThread, error, setError, start } = useLiaisonThread();
   const [text, setText] = useState("");
+  useEffect(() => {
+    const take = () => { if (draftWaiting) { const t = draftWaiting; draftWaiting = null; setText(t); } };
+    take();
+    window.addEventListener("heal:chat-draft", take);
+    return () => window.removeEventListener("heal:chat-draft", take);
+  }, []);
   const [busy, setBusy] = useState(false);
   const [files, setFiles] = useState<Att[]>([]);
   const [dragging, setDragging] = useState(false);
@@ -301,9 +316,9 @@ export function Chat() {
       <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto px-3 py-4 scrollbar-thin">
         {empty && (
           <div className="px-2 pt-4 text-center">
-            <span className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-primary-soft text-primary"><Icon name="forum" size={26} fill /></span>
-            <p className="mt-3 text-title font-semibold">Tell Liaison what you need</p>
-            <p className="mt-1 text-[12.5px] text-muted">Several things in one message are fine. Liaison opens case folders, routes each request to the right team, and asks when it isn’t sure. Attach a PDF or photo of a letter, or speak instead of typing. Clinical steps still need a human to sign.</p>
+            <Mascot size={64} ring className="mx-auto" />
+            <p className="mt-3 text-title font-semibold">What do you need?</p>
+            <p className="mt-1 text-[12.5px] text-muted">Several things in one message are fine. Chat opens case folders, routes each request to the right team, and asks when it isn’t sure. Attach a PDF or photo of a letter, or speak instead of typing. Clinical steps still need a human to sign.</p>
             <div className="mt-4 space-y-2">
               {(EXAMPLES[role] ?? EXAMPLES.ed_physician).map((x) => (
                 <button key={x} onClick={() => send(x)} className="fx-soft block w-full rounded-2xl bg-surface px-3 py-2.5 text-left text-[12.5px] shadow-card hover:text-primary">“{x}”</button>
@@ -347,7 +362,7 @@ export function Chat() {
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={1} disabled={!thread}
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
             onPaste={(e) => { const fs = Array.from(e.clipboardData.files); if (fs.length) { e.preventDefault(); addFiles(fs); } }}
-            placeholder={voice.listening ? "Listening…" : thread?.pending ? "Type your answer" : files.length ? "Ask about the file, or just send" : "Message Liaison"}
+            placeholder={voice.listening ? "Listening…" : thread?.pending ? "Type your answer" : files.length ? "Ask about the file, or just send" : "Message Chat"}
             className="max-h-32 min-h-7 flex-1 resize-none bg-transparent px-1 py-1 text-[13px] leading-5 text-ink outline-none placeholder:text-faint [field-sizing:content]" />
           {voice.supported && (
             <button type="button" aria-label={voice.listening ? "Stop voice input" : "Speak instead of typing"} aria-pressed={voice.listening}
@@ -362,7 +377,7 @@ export function Chat() {
           </button>
         </form>
         <div className="mt-2 flex items-center justify-between px-1 text-[10.5px] text-faint">
-          <span>Liaison routes and drafts. Clinical decisions need a human.</span>
+          <span>Chat routes and drafts. Clinical decisions need a human.</span>
           {thread && thread.messages.length > 0 && <button onClick={start} className="font-semibold hover:text-ink">New chat</button>}
         </div>
       </div>
@@ -437,9 +452,9 @@ const LIVE: Record<string, { label: string; color: string; icon: string }> = {
   signed: { label: "Signed", color: "var(--c-green)", icon: "verified" },
   sent: { label: "Sent", color: "var(--c-green)", icon: "send" },
 };
-const liveStatus = (s: string) => LIVE[s] ?? STATUS[s] ?? { label: titleCase(s.replace(/_/g, " ")), color: "var(--c-gray)", icon: "circle" };
+export const liveStatus = (s: string) => LIVE[s] ?? STATUS[s] ?? { label: titleCase(s.replace(/_/g, " ")), color: "var(--c-gray)", icon: "circle" };
 
-/** What you asked Liaison to do, newest first. Each status is read from what the request made (the approval, task,
+/** What you asked Chat to do, newest first. Each status is read from what the request made (the approval, task,
  *  note or message), so it moves when someone signs, finishes or replies elsewhere in HEAL. */
 export function MyActivity() {
   const { approvals, tasks, go } = useHeal();
@@ -456,7 +471,12 @@ export function MyActivity() {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="space-y-2 border-b border-line/70 p-3">
-        <SearchInput value={q} onChange={setQ} placeholder="Search your requests" />
+        <div className="flex items-center gap-2">
+          <SearchInput value={q} onChange={setQ} placeholder="Search your requests" className="flex-1" />
+          <button onClick={() => go("requests")} title="Open the full Activity page" className="flex shrink-0 items-center gap-0.5 text-[12px] font-semibold text-primary hover:underline">
+            Full page <Icon name="open_in_full" size={14} />
+          </button>
+        </div>
         <Segmented value={filter} onChange={setFilter} options={[{ id: "all", label: `All ${items.length}` },
           { id: "open", label: `Open ${items.filter(isOpen).length}` }, { id: "done", label: "Finished" }]} />
       </div>
@@ -464,7 +484,7 @@ export function MyActivity() {
         {error && <li className="p-3 text-[12px] text-critical">{error}</li>}
         {!data && !error && <li className="p-3 text-[12px] text-muted">Loading…</li>}
         {data && shown.length === 0 && (
-          <li className="px-3 py-8 text-center text-[12.5px] text-muted">{items.length ? "Nothing matches." : "Things you ask Liaison to do show up here, with where they stand now."}</li>
+          <li className="px-3 py-8 text-center text-[12.5px] text-muted">{items.length ? "Nothing matches." : "Things you ask Chat to do show up here, with where they stand now."}</li>
         )}
         {shown.map((i) => {
           const s = liveStatus(i.status);
@@ -516,25 +536,25 @@ export function LiaisonDrawer({ side = "right", floating = false }: { side?: Slo
       className={cx("relative shrink-0 flex-col border-line/70 bg-canvas", floating ? "flex min-h-0 flex-1" : bottom ? "hidden border-t md:flex slide-from-bottom" : "hidden md:flex",
         floating ? "" : side === "right" ? "border-l slide-from-right" : side === "left" ? "border-r slide-from-left" : "")}>
       {floating ? null : bottom ? (
-        <div role="separator" aria-orientation="horizontal" aria-label="Resize Liaison"
+        <div role="separator" aria-orientation="horizontal" aria-label="Resize chat"
           onPointerDown={(e) => startDrag(e, "y", layout.panelHeight, true, (h) => setLayout({ panelHeight: clamp(h, 180, Math.round(window.innerHeight * 0.75)) }))}
           className="absolute inset-x-0 -top-[3px] z-10 h-1.5 cursor-row-resize transition-colors hover:bg-primary/30" />
       ) : (
-        <div role="separator" aria-orientation="vertical" aria-label="Resize Liaison"
+        <div role="separator" aria-orientation="vertical" aria-label="Resize chat"
           onPointerDown={(e) => startDrag(e, "x", width, side === "right", (w) => setLayout({ liaisonWidth: clamp(w, 300, 640) }))}
           className={cx("absolute inset-y-0 z-10 w-1.5 cursor-col-resize transition-colors hover:bg-primary/30", side === "right" ? "-left-[3px]" : "-right-[3px]")} />
       )}
       <div className={cx("flex shrink-0 items-center justify-between gap-2 border-b border-line/70 px-3", bottom ? "h-11" : "h-14")}>
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-primary/12 text-primary"><Icon name="hub" size={18} fill /></span>
+          <Mascot size={34} />
           <div className="min-w-0 leading-tight">
-            <p className="font-semibold">Liaison</p>
+            <p className="font-semibold">Chat</p>
             <p className="flex items-center gap-1 whitespace-nowrap text-[11px] text-muted"><Dot className="bg-sys-green" /> <span className="truncate">Routing across departments</span></p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <Segmented value={tab} onChange={setTab} options={[{ id: "chat", label: "Chat" }, { id: "activity", label: "Activity" }]} />
-          <button aria-label="Hide Liaison" title="Hide Liaison (Ctrl+Alt+B)" onClick={() => togglePanel("liaison")} className="fx-icon grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-well hover:text-ink">
+          <button aria-label="Hide chat" title="Hide chat (Ctrl+Alt+B)" onClick={() => togglePanel("liaison")} className="fx-icon grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-well hover:text-ink">
             <Icon name={floating ? "close" : bottom ? "bottom_panel_close" : side === "right" ? "right_panel_close" : "left_panel_close"} size={18} />
           </button>
         </div>

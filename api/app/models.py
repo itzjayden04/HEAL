@@ -268,7 +268,7 @@ class User(TimestampMixin, Base):
     password_enc: Mapped[str | None] = mapped_column(Text)
     active: Mapped[bool] = mapped_column(default=True)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # The person's own name and look for their agent. Empty means the default ("<Role> Agent", the robot).
+    # The person's own name and look for their agent. Empty means the default ("<Role> Agent", Sprout the mascot).
     agent_name: Mapped[str | None] = mapped_column(String(40))
     agent_avatar: Mapped[str | None] = mapped_column(String(32))
 

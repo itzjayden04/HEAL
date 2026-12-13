@@ -2,10 +2,13 @@
 // Agent characters. Each person can give their agent a name and one of these faces (saved on their account through
 // PUT /api/auth/me/agent). Drawn as inline SVG so they stay crisp at any size and work in light and dark mode.
 // They breathe and blink gently; both stop under prefers-reduced-motion.
+import { useId } from "react";
 import { cx } from "./ui";
 
+// Sprout is HEAL's mascot: every chat and agent icon uses it unless someone picks another face for their own agent.
+export const MASCOT = "sprout";
 export const BUDDIES = [
-  { id: "robot", label: "Robot" }, { id: "cat", label: "Cat" }, { id: "bear", label: "Bear" }, { id: "bunny", label: "Bunny" },
+  { id: "sprout", label: "Sprout" }, { id: "robot", label: "Robot" }, { id: "cat", label: "Cat" }, { id: "bear", label: "Bear" }, { id: "bunny", label: "Bunny" },
   { id: "fox", label: "Fox" }, { id: "panda", label: "Panda" }, { id: "owl", label: "Owl" }, { id: "penguin", label: "Penguin" },
   { id: "frog", label: "Frog" }, { id: "chick", label: "Chick" },
 ] as const;
@@ -31,8 +34,27 @@ const Smile = ({ y = 42, w = 3, color = INK }: { y?: number; w?: number; color?:
   <path d={`M${32 - w} ${y} q${w} ${w * 0.9} ${w * 2} 0`} stroke={color} strokeWidth={1.7} fill="none" strokeLinecap="round" />
 );
 
-function Face({ id }: { id: BuddyId }) {
+function Face({ id, uid }: { id: BuddyId; uid: string }) {
   switch (id) {
+    case "sprout":
+      return (<>
+        <defs><linearGradient id={`sprout-${uid}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#6ee7a8" /><stop offset="1" stopColor="#16a874" /></linearGradient></defs>
+        <ellipse cx="32" cy="59" rx="15" ry="2.4" fill="#000" opacity=".1" />
+        <ellipse cx="11" cy="43" rx="3.2" ry="4.6" fill="#16a874" /><ellipse cx="53" cy="43" rx="3.2" ry="4.6" fill="#16a874" />
+        <path d="M32 17 C47 17 54 28 54 40 C54 52 44 57.5 32 57.5 C20 57.5 10 52 10 40 C10 28 17 17 32 17 Z" fill={`url(#sprout-${uid})`} />
+        <ellipse cx="22" cy="27" rx="6.5" ry="3.4" fill="#fff" opacity=".35" transform="rotate(-28 22 27)" />
+        <g className="sprout-sway">
+          <path d="M32 18 V11" stroke="#0f8f62" strokeWidth="2.2" strokeLinecap="round" />
+          <path d="M32 12 C26 4 18 6 19 11 C23 14.5 29 14 32 12 Z" fill="#86efac" />
+          <path d="M32 11 C37 2 46 4 45.5 9.5 C41 13.5 35 13.5 32 11 Z" fill="#34d399" />
+        </g>
+        <g className="buddy-blink">
+          <ellipse cx="25" cy="37" rx="3" ry="3.6" fill="#12302a" /><ellipse cx="39" cy="37" rx="3" ry="3.6" fill="#12302a" />
+          <circle cx="26" cy="35.7" r="1.1" fill="#fff" /><circle cx="40" cy="35.7" r="1.1" fill="#fff" />
+        </g>
+        <g opacity=".75"><ellipse cx="19.5" cy="43" rx="3.4" ry="2" fill={BLUSH} /><ellipse cx="44.5" cy="43" rx="3.4" ry="2" fill={BLUSH} /></g>
+        <path d="M29 43 q3 3.2 6 0" stroke="#12302a" strokeWidth="1.7" fill="none" strokeLinecap="round" />
+      </>);
     case "robot":
       return (<>
         <line x1="32" y1="17" x2="32" y2="9" stroke="#6b8fd6" strokeWidth="2.4" strokeLinecap="round" />
@@ -137,13 +159,19 @@ function Face({ id }: { id: BuddyId }) {
 export function Buddy({ kind, size = 40, still = false, className = "", ring }: {
   kind: string; size?: number; still?: boolean; className?: string; ring?: boolean;
 }) {
-  const id = (BUDDIES.some((b) => b.id === kind) ? kind : "robot") as BuddyId;
+  const id = (BUDDIES.some((b) => b.id === kind) ? kind : MASCOT) as BuddyId;
+  const uid = useId().replace(/:/g, "");
   return (
     <span className={cx("relative inline-grid shrink-0 place-items-center rounded-full", ring && "bg-primary-soft ring-2 ring-primary/30", className)}
       style={{ width: size, height: size }}>
       <svg viewBox="0 0 64 64" width={ring ? size * 0.86 : size} height={ring ? size * 0.86 : size} aria-hidden className={still ? undefined : "buddy-bob"}>
-        <Face id={id} />
+        <Face id={id} uid={uid} />
       </svg>
     </span>
   );
+}
+
+/** HEAL's mascot on its own: the face of Chat and the default face of every agent. */
+export function Mascot({ size = 32, still = false, className = "", ring }: { size?: number; still?: boolean; className?: string; ring?: boolean }) {
+  return <Buddy kind={MASCOT} size={size} still={still} className={className} ring={ring} />;
 }

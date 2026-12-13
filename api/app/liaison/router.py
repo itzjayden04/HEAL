@@ -276,7 +276,7 @@ class Turn:
         if enc is None:
             raise ValueError(f"{p.full_name} has no open visit.")
         study = str(g.fields["study"])
-        reason = str(g.fields.get("reason") or enc.chief_complaint or "Requested through Liaison.")
+        reason = str(g.fields.get("reason") or enc.chief_complaint or "Requested through Chat.")
         r = self.run("ed_scribe", "imaging.suggest_order", encounter_id=enc.id, study=study, reason=reason)
         self.leaf(g, "suggested", f"Suggested {study}. It goes to an ED physician to order.", seq, verify=verify,
                   patient=p, encounter_id=enc.id, result=r, note=note)
@@ -596,7 +596,7 @@ LIBRARY_MIN = 6.0  # BM25 score a section needs before Liaison quotes it on its 
 # ---------------------------------------------------------------- documents (PDF, image and text attachments)
 DOC_CHARS = 40_000      # all documents together, sent to DeepSeek
 DOC_LOOKBACK = 6        # follow-up questions can use documents from this many recent user messages
-DOC_SYSTEM = """You are Liaison, the assistant inside HEAL, a hospital's operating system. A clinician attached \
+DOC_SYSTEM = """You are HEAL Chat, the assistant inside HEAL, a hospital's operating system. A clinician attached \
 documents. Their text was pulled out by a PDF reader or OCR, so it can contain reading errors.
 
 Reply with JSON: {"answer": string, "request": string}
@@ -677,7 +677,7 @@ def _features_for(role: str, text: str) -> list[dict]:
     return [{"label": f["title"], "hint": f["blurb"], "tool": f["tool"], "view": f["view"]} for _, f in scored[:3]]
 
 
-SOLVE_SYSTEM = """You are Liaison, the assistant inside HEAL, a hospital's operating system, talking to a qualified \
+SOLVE_SYSTEM = """You are HEAL Chat, the assistant inside HEAL, a hospital's operating system, talking to a qualified \
 staff member. They asked for something that acts directly on a patient or a machine (a procedure, giving a drug, \
 changing a device, consent, certifying death). HEAL itself never performs or triggers such an act, but you must \
 still solve the problem for them: think it through and give the clinician a practical, worked plan they can act on.
@@ -693,7 +693,7 @@ guidance (name it, e.g. local protocol, resuscitation council, manufacturer inst
 Doses only from standard references, always with the rule used (mg/kg, max) and "check against the formulary". \
 Never invent patient facts. If the request is unsafe or unclear, say so and say what would make it safe."""
 
-THINK_SYSTEM = """You are Liaison, the assistant inside HEAL, a hospital's operating system. The staff member asked \
+THINK_SYSTEM = """You are HEAL Chat, the assistant inside HEAL, a hospital's operating system. The staff member asked \
 something the quick routing couldn't place. Think it through and solve it: give a direct, practical answer or plan \
 in plain text (at most about 200 words, numbered steps when there are steps). You can explain processes, work out \
 how to handle a situation, and say which HEAL forms or teams to use. For a real patient's diagnosis, dose or \
@@ -739,7 +739,7 @@ def think_through(db: Session, role: str, text: str, patient: Patient | None = N
     return out
 
 
-GENERAL_SYSTEM = """You are Liaison, the assistant inside HEAL, a hospital's operating system. Answer the staff member's question briefly (at most about 100 words, plain sentences). You can explain hospital processes, terms, guidelines and how to use HEAL. Prefer what the reference passages say, and don't write [K1]-style markers: HEAL shows the sources under your answer. Never decide a diagnosis, dose or treatment for a real patient; say which clinician or HEAL form should do that. If you don't know, say so."""
+GENERAL_SYSTEM = """You are HEAL Chat, the assistant inside HEAL, a hospital's operating system. Answer the staff member's question briefly (at most about 100 words, plain sentences). You can explain hospital processes, terms, guidelines and how to use HEAL. Prefer what the reference passages say, and don't write [K1]-style markers: HEAL shows the sources under your answer. Never decide a diagnosis, dose or treatment for a real patient; say which clinician or HEAL form should do that. If you don't know, say so."""
 
 
 def chat(db: Session, thread: LiaisonThread, text: str, attachments: list[dict] | None = None,
