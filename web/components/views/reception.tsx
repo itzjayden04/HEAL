@@ -80,7 +80,7 @@ export function FrontDesk() {
               <Field label="Phone"><input value={f.phone} onChange={set("phone")} placeholder="+60" className={inputCls} /></Field>
               <div className="sm:col-span-2">
                 <p className="mb-1.5 text-[12px] font-medium text-ink-2">Known allergies</p>
-                <Control f={ALLERGY_FIELD} bare value={allergies} onChange={(v) => setAllergies(Array.isArray(v) ? v : [])} onPicked={() => {}} />
+                <Control f={ALLERGY_FIELD} bare focus={false} value={allergies} onChange={(v) => setAllergies(Array.isArray(v) ? v : [])} onPicked={() => {}} />
               </div>
               <div className="sm:col-span-2">
                 <p className="mb-1.5 text-[12px] font-medium text-ink-2">Kind of visit</p>

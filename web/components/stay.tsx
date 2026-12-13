@@ -92,7 +92,7 @@ export function ChoiceForm({ fields, answers, onChange, disabled = false }: {
           <p className="mb-1.5 flex items-baseline justify-between text-[12.5px] font-medium text-ink-2">
             {f.label}{!f.required && <span className="font-normal text-faint">optional</span>}
           </p>
-          <Control f={f} bare value={answers[f.name] as Val} onChange={(v) => onChange({ ...answers, [f.name]: v })} onPicked={() => {}} />
+          <Control f={f} bare focus={false} value={answers[f.name] as Val} onChange={(v) => onChange({ ...answers, [f.name]: v })} onPicked={() => {}} />
         </div>
       ))}
     </div>

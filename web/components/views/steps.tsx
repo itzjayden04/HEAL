@@ -157,8 +157,10 @@ function NumberBox({ value, onChange, unit, lo, hi, step = 1, label, warn, autoF
 }
 
 // ---------------------------------------------------------------- one control
-export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions, bare = false }: {
+export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions, bare = false, focus = true }: {
   f: StepField; value: Val; onChange: (v: Val) => void; onPicked: () => void;
+  /** Take the cursor when shown (one question at a time). Off when many controls sit on one form. */
+  focus?: boolean;
   /** No number-key hints and no count/filter line: for controls placed inside another layout. */
   bare?: boolean;
   /** Checklist only: why each unticked item wasn't done. */
@@ -291,7 +293,7 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
     const out = value !== undefined && value !== "" && !Number.isNaN(n) && ((f.min != null && n < f.min) || (f.max != null && n > f.max));
     return (
       <div className="max-w-[260px]">
-        <NumberBox autoFocus value={(value as string) ?? ""} onChange={onChange} unit={f.unit} lo={f.min} hi={f.max} warn={out} />
+        <NumberBox autoFocus={focus} value={(value as string) ?? ""} onChange={onChange} unit={f.unit} lo={f.min} hi={f.max} warn={out} />
         {f.min != null && f.max != null && <p className={cx("mt-1.5 text-[12px]", out ? "font-medium text-t2" : "text-faint")}>{out ? "Outside the expected range. Check it." : `Usually ${f.min}–${f.max}${f.unit ? ` ${f.unit}` : ""}`}</p>}
       </div>
     );
@@ -301,7 +303,7 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
     return (
       <div className={cx("grid gap-3", f.options.length >= 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
         {f.options.map((o, i) => (
-          <NumberBox key={o} label={o} autoFocus={i === 0} unit={f.unit} value={vals[i]} onChange={(v) => onChange(vals.map((x, j) => (j === i ? v : x)))} />
+          <NumberBox key={o} label={o} autoFocus={focus && i === 0} unit={f.unit} value={vals[i]} onChange={(v) => onChange(vals.map((x, j) => (j === i ? v : x)))} />
         ))}
       </div>
     );
@@ -314,7 +316,7 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
       <div className="space-y-2">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {VITALS.map((x, i) => (
-            <NumberBox key={x.key} label={x.label} autoFocus={i === 0 && !value} unit={x.unit} step={x.step} value={v[x.key]} onChange={(y) => set(x.key, y)}
+            <NumberBox key={x.key} label={x.label} autoFocus={focus && i === 0 && !value} unit={x.unit} step={x.step} value={v[x.key]} onChange={(y) => set(x.key, y)}
               warn={odd.includes(x)} />
           ))}
         </div>
@@ -342,7 +344,7 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
             ))}
           </ol>
         )}
-        <RowInput onAdd={add} suggestions={suggestions} first={!list.length} />
+        <RowInput onAdd={add} suggestions={suggestions} first={focus && !list.length} />
         {f.chips.filter((c) => !list.includes(c)).length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {f.chips.filter((c) => !list.includes(c)).map((c) => <button key={c} type="button" onClick={() => add(c)} className="fx-soft rounded-full bg-well px-2.5 py-1 text-[12px] font-medium text-ink-2 hover:text-primary">+ {c}</button>)}
@@ -368,11 +370,11 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
             {f.chips.map((c) => <button key={c} type="button" onClick={() => add(c)} className="fx-soft rounded-full bg-well px-2.5 py-1 text-[12px] font-medium text-ink-2 hover:text-primary">+ {c}</button>)}
           </div>
         )}
-        <textarea autoFocus rows={4} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} className={cx(inputCls, "h-auto py-2.5")} />
+        <textarea autoFocus={focus} rows={4} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} className={cx(inputCls, "h-auto py-2.5")} />
       </div>
     );
   }
-  return <input autoFocus value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} className={cx(inputCls, "h-11 text-[15px]")} />;
+  return <input autoFocus={focus} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} className={cx(inputCls, "h-11 text-[15px]")} />;
 }
 
 function RowInput({ onAdd, suggestions, first }: { onAdd: (v: string) => void; suggestions?: string[]; first: boolean }) {

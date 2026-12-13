@@ -412,7 +412,11 @@ def fulfil_form(task_id: int, db: Session = Depends(get_db)):
     tool = stay.task_tool(t)
     enc, _ = stay.patient_of(db, t.encounter_id)
     services = bool(enc) and stay.can_edit_stay(role) and tool != stay.MED_TASK  # a dose record is only about the dose
-    return {"fields": stay.fulfil_fields(tool), "answers": (t.payload or {}).get("fulfil", {}), "kind": tool,
+    fields = stay.fulfil_fields(tool)
+    pl = t.payload or {}
+    # What the asker already said (a 90-minute case, say) starts filled in; the receiving team can change any of it.
+    asked = {f["name"]: pl["answers"][f["name"]] for f in fields if f["name"] in (pl.get("answers") or {})}
+    return {"fields": fields, "answers": pl.get("fulfil") or asked, "kind": tool,
             "stay_fields": stay.fields(stay.STAY_SPEC) if services else [],
             "stay": enc.stay if enc else {}, "bed": services,
             "bed_for_later": tool in stay.BED_REQUESTS and tool != "beds.transfer_request",
