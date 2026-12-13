@@ -32,7 +32,7 @@ export function Menu({ trigger, children, align = "right", width = 280, label }:
       </button>
       {open && (
         <div role="menu" style={{ width }}
-          className={cx("material-thick absolute top-[calc(100%+8px)] z-50 max-w-[calc(100vw-1.5rem)] origin-top overflow-hidden rounded-2xl p-1.5 shadow-float animate-island",
+          className={cx("glass absolute top-[calc(100%+8px)] z-50 max-w-[calc(100vw-1.5rem)] origin-top overflow-hidden rounded-2xl p-1.5 animate-island",
             align === "right" ? "right-0 origin-top-right" : "left-0 origin-top-left")}>
           <MenuCtx.Provider value={() => setOpen(false)}>{children}</MenuCtx.Provider>
         </div>

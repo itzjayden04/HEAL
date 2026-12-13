@@ -97,7 +97,7 @@ export function HelpSheet() {
   return (
     <div className="fixed inset-0 z-[70] flex items-start justify-center px-3 pt-[10vh]">
       <button aria-label="Close help" onClick={() => setOpen(false)} className="absolute inset-0 bg-black/30 backdrop-blur-[2px]" />
-      <section role="dialog" aria-modal aria-label="Help and quick jump" className="material-thick relative flex max-h-[76vh] w-full max-w-[620px] flex-col overflow-hidden rounded-[22px] shadow-float animate-island">
+      <section role="dialog" aria-modal aria-label="Help and quick jump" className="glass relative flex max-h-[76vh] w-full max-w-[620px] flex-col overflow-hidden rounded-[22px] animate-island">
         <label className="flex h-14 shrink-0 items-center gap-3 border-b border-line/70 px-4">
           <Icon name="search" size={20} className="text-faint" />
           <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Jump to a page, patient or tool, or look up a term"
