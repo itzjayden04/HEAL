@@ -12,7 +12,7 @@ import { TaskList } from "./tasks";
 import { Inbox } from "./inbox";
 import { Knowledge } from "./knowledge";
 import { EdBoard, PhysicianOverview, Triage } from "./ed";
-import { PatientDetail } from "./patient";
+import { PatientProfile } from "./profile";
 import { Formulary, PharmacyVerify } from "./pharmacy";
 import { RadiologyReport, RadiologyWorklist } from "./radiology";
 import { Arrivals, FrontDesk } from "./reception";
@@ -28,7 +28,7 @@ const VIEWS: Record<string, React.ComponentType> = {
   "front-desk": FrontDesk, arrivals: Arrivals, triage: Triage, "ed-board": () => <EdBoard />, "my-patients": () => <EdBoard mine />,
   worklist: RadiologyWorklist, reports: RadiologyReport, verify: PharmacyVerify, formulary: Formulary,
   ward: Ward, handover: Handover, discharges: Discharges, approvals: Approvals, tasks: TaskList, beds: BedBoard,
-  audit: AuditLog, activity: ActivityLog, requests: ChatActivity, notifications: Inbox, patient: PatientDetail, governance: Governance, staff: Staff, agent: RoleAssistant,
+  audit: AuditLog, activity: ActivityLog, requests: ChatActivity, notifications: Inbox, patient: PatientProfile, patients: PatientProfile, governance: Governance, staff: Staff, agent: RoleAssistant,
   knowledge: Knowledge,
 };
 

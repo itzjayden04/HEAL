@@ -7,7 +7,7 @@ import { patientOptions, Picker } from "../picker";
 import { useApi } from "@/lib/useApi";
 import type { Approval, Drug } from "@/lib/types";
 import { describeApproval, PatientBanner } from "../clinical";
-import { Button, Card, cx, Empty, ErrorNote, Field, Icon, inputCls, KeyValue, PageHeader, Pill, SearchInput, Segmented, Skeleton, TierBadge, tableCls } from "../ui";
+import { Button, Card, Chip, ChipField, cx, Empty, ErrorNote, Field, Icon, inputCls, KeyValue, PageHeader, Pill, SearchInput, Segmented, Skeleton, TierBadge, tableCls } from "../ui";
 
 function orderState(a: Approval) {
   if (a.payload.contraindicated) return { label: "Blocked", tone: "critical" as const };
@@ -56,6 +56,9 @@ export function PharmacyVerify() {
   );
 }
 
+const INTERVENTIONS = ["Dose adjusted with prescriber", "Brand or generic swap", "Timing changed", "Counselled the patient",
+  "Allergy checked again", "Level monitoring set up"];
+
 function OrderDetail({ a }: { a: Approval }) {
   const { patient, persona, role, reload, go } = useHeal();
   const [busy, setBusy] = useState(false);
@@ -64,11 +67,29 @@ function OrderDetail({ a }: { a: Approval }) {
   const pl = a.payload;
   const s = orderState(a);
 
+  const choices = useApi<{ supply_from: string[]; query_reasons: string[] }>("/api/pharmacy/choices").data;
+  const [supply, setSupply] = useState("Main pharmacy");
+  const [days, setDays] = useState<string>("");
+  const [steps, setSteps] = useState<string[]>([]);
+  const [querying, setQuerying] = useState(false);
+  const [reasons, setReasons] = useState<string[]>([]);
+  const [note, setNote] = useState("");
+  const flip = (list: string[], v: string) => list.includes(v) ? list.filter((x) => x !== v) : [...list, v];
+
   async function verify() {
     setBusy(true); setErr(null);
-    try { await post(`/api/approvals/${a.id}/verify`, { decided_by: persona.name, role }); go("verify", a.id); await reload(); }
+    try {
+      await post(`/api/approvals/${a.id}/verify`, { decided_by: persona.name, role, supply_from: supply,
+        days: days ? Number(days) : null, interventions: steps, note: note.trim() || null });
+      go("verify", a.id); await reload();
+    } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
+  }
+  async function query() {
+    setBusy(true); setErr(null);
+    try { await post(`/api/approvals/${a.id}/query`, { reasons, note: note.trim() || null }); setQuerying(false); await reload(); }
     catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
   }
+  const canAct = !pl.verified_by && a.status === "approved" && role === "pharmacist" && !pl.contraindicated;
 
   return (
     <div className="min-w-0 space-y-5">
@@ -98,8 +119,37 @@ function OrderDetail({ a }: { a: Approval }) {
             ))}
           </ol>
         </div>
+        {pl.query && !pl.verified_by && (
+          <div className="mt-4 flex items-start gap-3 rounded-xl border border-t2-line bg-t2-bg p-3.5 text-t2">
+            <Icon name="help" size={20} />
+            <div><p className="font-medium">Queried by {pl.query.by} {ago(pl.query.at)}</p><p className="mt-0.5">{pl.query.reasons.join(", ")}{pl.query.note ? `. ${pl.query.note}` : ""}</p></div>
+          </div>
+        )}
+        {canAct && (
+          <div className="mt-5 space-y-4 rounded-xl border border-line p-4">
+            <ChipField label="Supply from">
+              {(choices?.supply_from ?? ["Main pharmacy"]).map((o) => <Chip key={o} on={supply === o} onClick={() => setSupply(o)}>{o}</Chip>)}
+            </ChipField>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Supply for" hint="days, blank for inpatient stay">
+                <input type="number" min={1} max={90} inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} placeholder="Whole stay" className={inputCls} />
+              </Field>
+              <Field label="Note for the ward"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" className={inputCls} /></Field>
+            </div>
+            <ChipField label="Intervention" hint="Tick anything you changed or did. Leave blank if none.">
+              {INTERVENTIONS.map((o) => <Chip key={o} on={steps.includes(o)} onClick={() => setSteps(flip(steps, o))}>{o}</Chip>)}
+            </ChipField>
+            {querying && (
+              <ChipField label="Why you are querying it">
+                {(choices?.query_reasons ?? []).map((o) => <Chip key={o} tone="warn" on={reasons.includes(o)} onClick={() => setReasons(flip(reasons, o))}>{o}</Chip>)}
+              </ChipField>
+            )}
+          </div>
+        )}
         <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
-          <KeyValue label="Suggested by">Pharmacy Agent</KeyValue>
+          {pl.supply_from && <KeyValue label="Supply from">{pl.supply_from}{pl.days ? `, ${pl.days} days` : ""}</KeyValue>}
+          {pl.interventions?.length > 0 && <KeyValue label="Intervention">{pl.interventions.join(", ")}</KeyValue>}
+          <KeyValue label="Suggested by">Olive · Pharmacy</KeyValue>
           <KeyValue label="Approved by">{a.decided_by ?? "Not yet"}</KeyValue>
           <KeyValue label="Verified by">{pl.verified_by ?? "Not yet"}</KeyValue>
         </dl>
@@ -108,7 +158,21 @@ function OrderDetail({ a }: { a: Approval }) {
           <p className="text-[12px] text-muted">
             {pl.verified_by ? `Verified ${ago(pl.verified_at)}. The ward can give it.` : pl.contraindicated ? "Blocked orders cannot be verified. The physician should reject it." : a.status === "pending" ? "A physician has to approve this order first." : "Check the calculation, then verify."}
           </p>
-          {!pl.verified_by && <Button variant="primary" icon="verified" disabled={busy || a.status !== "approved" || role !== "pharmacist"} onClick={verify}>{busy ? "Verifying…" : "Verify order"}</Button>}
+          {canAct && (
+            <div className="flex flex-wrap gap-2">
+              {querying ? (
+                <>
+                  <Button onClick={() => { setQuerying(false); setReasons([]); }}>Cancel</Button>
+                  <Button icon="send" disabled={busy || reasons.length === 0} onClick={query}>{busy ? "Sending…" : "Send query to prescriber"}</Button>
+                </>
+              ) : (
+                <>
+                  <Button icon="help" onClick={() => setQuerying(true)}>Query it</Button>
+                  <Button variant="primary" icon="verified" disabled={busy} onClick={verify}>{busy ? "Verifying…" : "Verify order"}</Button>
+                </>
+              )}
+            </div>
+          )}
         </div>
       </Card>
     </div>

@@ -8,7 +8,7 @@ import { ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { AuditEntry } from "@/lib/types";
-import { Buddy, Mascot } from "../buddy";
+import { Mascot } from "../buddy";
 import {
   Avatar, Card, cx, Empty, ErrorNote, Facts, Icon, PageHeader, SearchInput, Segmented, Skeleton, Stat, StatGrid, TierBadge, tableCls,
 } from "../ui";
@@ -54,6 +54,8 @@ export function ActivityLog() {
   const [open, setOpen] = useState<number | null>(null);
   const myAgents = new Set(h.manifest?.manifest.agents ?? []);
   const all = data ?? [];
+  // Every agent is Olive; another team's is named with its team ("Olive · Pharmacist").
+  const agentOf = (name: string) => h.agents.find((a) => a.name === name)?.display_name ?? "Olive";
   const isMe = (e: AuditEntry) => e.actor === h.user.display_name;
   const isAgent = (e: AuditEntry) => e.actor_type === "agent";
   const rows = all.filter((e) => (who === "all" || (who === "me" ? isMe(e) : who === "agents" ? isAgent(e) : !isMe(e) && !isAgent(e)))
@@ -98,7 +100,7 @@ export function ActivityLog() {
                     <li key={e.id} className="px-4 py-3">
                       <p className="flex items-center gap-2 font-medium"><Icon name={d.icon} size={16} className="text-primary" />{d.text}</p>
                       <Facts className="mt-2" cols={3} items={[["Time", clock(e.ts)],
-                        ["Who", isMe(e) ? "You" : isAgent(e) ? (myAgents.has(e.actor) ? h.agentLook.name : titleCase(e.actor)) : e.actor], ["About", about(e)]]} />
+                        ["Who", isMe(e) ? "You" : isAgent(e) ? (myAgents.has(e.actor) ? "Olive" : agentOf(e.actor)) : e.actor], ["About", about(e)]]} />
                     </li>
                   );
                 })}
@@ -122,11 +124,11 @@ export function ActivityLog() {
                           <td className="text-muted tnum">{clock(e.ts)}</td>
                           <td>
                             <span className="flex items-center gap-2">
-                              {mineAgent ? <Buddy kind={h.agentLook.avatar} size={24} still />
+                              {mineAgent ? <Mascot size={24} still />
                                 : isAgent(e) ? <Mascot size={24} still />
                                 : e.actor_type === "system" ? <span className="grid h-6 w-6 place-items-center rounded-full bg-well text-muted"><Icon name="settings" size={14} /></span>
                                 : <Avatar name={e.actor} size={24} />}
-                              <span className="font-medium">{mineAgent ? h.agentLook.name : isMe(e) ? "You" : isAgent(e) ? titleCase(e.actor) : e.actor}</span>
+                              <span className="font-medium">{mineAgent ? "Olive" : isMe(e) ? "You" : isAgent(e) ? agentOf(e.actor) : e.actor}</span>
                             </span>
                           </td>
                           <td><span className="flex items-center gap-2"><Icon name={d.icon} size={16} className="text-primary" />{d.text}</span></td>

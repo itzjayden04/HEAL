@@ -64,7 +64,6 @@ export function Sidebar({ side = "left" }: { side?: "left" | "right" }) {
           {nav.map((n) => (
             <NavItem key={n.id} icon={navIcon(n.icon)} label={n.label} active={view === n.id} count={counts[n.id]} urgent={n.id === "approvals"} onClick={() => go(n.id)} />
           ))}
-          <NavItem icon="smart_toy" label="My agent" active={view === "agent"} onClick={() => go("agent")} />
         </div>
       </nav>
     </aside>
@@ -79,7 +78,7 @@ export function MobileNav() {
   const counts: Record<string, number> = { ...useCounts(), notifications: useInboxCount() };
   const nav = (manifest?.manifest.nav ?? []).map((n) => ({ ...n, icon: navIcon(n.icon) }));
   const items = [{ id: "home", label: "Overview", icon: "home" }, { id: "notifications", label: "Inbox", icon: "notifications" }, ...nav.slice(0, 2)];
-  const rest = [...nav.slice(2), { id: "agent", label: "My agent", icon: "smart_toy" }];
+  const rest = nav.slice(2);
   const inMore = rest.some((n) => n.id === view);
   const open = (id: string) => { setMore(false); go(id); };
   const tab = (id: string, label: string, icon: string, active: boolean, dot: boolean, onClick: () => void) => (

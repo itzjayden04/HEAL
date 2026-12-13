@@ -1,12 +1,14 @@
 "use client";
-// Agent characters. Each person can give their agent a name and one of these faces (saved on their account through
-// PUT /api/auth/me/agent). Drawn as inline SVG so they stay crisp at any size and work in light and dark mode.
+// Agent characters. Every agent in HEAL is Olive, the Sprout mascot: nobody can rename it or change its face
+// (the other faces stay drawn here only so old saved values still render as Olive). Drawn as inline SVG so they stay crisp at any size and work in light and dark mode.
 // They breathe and blink gently; both stop under prefers-reduced-motion.
 import { useId } from "react";
 import { cx } from "./ui";
 
 // Sprout is HEAL's mascot: every chat and agent icon uses it unless someone picks another face for their own agent.
 export const MASCOT = "sprout";
+/** The one name every agent goes by, in every role. */
+export const AGENT_NAME = "Olive";
 export const BUDDIES = [
   { id: "sprout", label: "Sprout" }, { id: "robot", label: "Robot" }, { id: "cat", label: "Cat" }, { id: "bear", label: "Bear" }, { id: "bunny", label: "Bunny" },
   { id: "fox", label: "Fox" }, { id: "panda", label: "Panda" }, { id: "owl", label: "Owl" }, { id: "penguin", label: "Penguin" },
@@ -159,7 +161,8 @@ function Face({ id, uid }: { id: BuddyId; uid: string }) {
 export function Buddy({ kind, size = 40, still = false, className = "", ring }: {
   kind: string; size?: number; still?: boolean; className?: string; ring?: boolean;
 }) {
-  const id = (BUDDIES.some((b) => b.id === kind) ? kind : MASCOT) as BuddyId;
+  void kind; // every agent is Olive: the face is always the Sprout mascot
+  const id = MASCOT as BuddyId;
   const uid = useId().replace(/:/g, "");
   return (
     <span className={cx("relative inline-grid shrink-0 place-items-center rounded-full", ring && "bg-primary-soft ring-2 ring-primary/30", className)}

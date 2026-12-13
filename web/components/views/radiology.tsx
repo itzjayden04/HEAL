@@ -5,7 +5,7 @@ import { age, ago, clock } from "@/lib/format";
 import { useHeal } from "@/lib/store";
 import type { Approval } from "@/lib/types";
 import { PatientLine } from "../clinical";
-import { AllergyChip, Button, Card, cx, Empty, ErrorNote, Field, Icon, inputCls, PageHeader, Pill, Segmented, Stat, StatGrid, TierBadge, TriagePill, tableCls } from "../ui";
+import { AllergyChip, Button, Card, Chip, ChipField, cx, Empty, ErrorNote, Field, Icon, inputCls, PageHeader, Pill, Segmented, Stat, StatGrid, TierBadge, TriagePill, tableCls } from "../ui";
 
 function studyState(a: Approval) {
   if (a.payload.report) return { label: "Reported", tone: "ok" as const };
@@ -66,10 +66,31 @@ export function RadiologyWorklist() {
   );
 }
 
-const TEMPLATE = {
-  findings: "No acute intracranial haemorrhage, mass effect or midline shift. Grey-white differentiation is preserved. Ventricles and sulci are age appropriate. No skull vault fracture.",
-  impression: "No acute intracranial abnormality.",
+/** Normal-study templates by study, as on a reporting system. The radiologist picks one (or starts blank) and edits it. */
+const TEMPLATES: Record<string, { match: RegExp; findings: string; impression: string }> = {
+  "CT head": { match: /ct.*(head|brain)/i,
+    findings: "No acute intracranial haemorrhage, mass effect or midline shift. Grey-white differentiation is preserved. Ventricles and sulci are age appropriate. No skull vault fracture.",
+    impression: "No acute intracranial abnormality." },
+  "Chest X-ray": { match: /(chest|cxr)/i,
+    findings: "Lungs are clear. No focal consolidation, pleural effusion or pneumothorax. Heart size is normal. Mediastinal contours are unremarkable. No acute bony abnormality.",
+    impression: "No acute cardiopulmonary abnormality." },
+  "CT abdomen and pelvis": { match: /ct.*(abdo|pelvi)/i,
+    findings: "Liver, spleen, pancreas, adrenals and kidneys are unremarkable. No free fluid or free gas. Bowel calibre is normal. Appendix is normal. No lymphadenopathy.",
+    impression: "No acute abdominal or pelvic abnormality." },
+  "Ultrasound abdomen": { match: /(us|ultrasound).*abdo/i,
+    findings: "Liver is normal in size and echotexture. Gallbladder is thin walled with no stones. Common bile duct is not dilated. Both kidneys are normal in size with no hydronephrosis.",
+    impression: "Normal abdominal ultrasound." },
+  "X-ray limb": { match: /(x-?ray|xr).*(wrist|hand|ankle|foot|knee|hip|elbow|shoulder|limb|leg|arm)/i,
+    findings: "No acute fracture or dislocation. Joint spaces are preserved. Soft tissues are unremarkable.",
+    impression: "No acute bony injury." },
+  "MRI brain": { match: /mri.*(head|brain)/i,
+    findings: "No restricted diffusion to suggest acute infarct. No mass, haemorrhage or hydrocephalus. No abnormal enhancement.",
+    impression: "No acute intracranial abnormality." },
+  Blank: { match: /$^/, findings: "", impression: "" },
 };
+const templateFor = (study?: string) => Object.keys(TEMPLATES).find((k) => TEMPLATES[k].match.test(study ?? "")) ?? "Blank";
+const RESULTS = ["Normal", "Abnormal, routine", "Abnormal, urgent", "Critical, phoned through"];
+const CONTRAST = ["None", "IV", "Oral", "IV and oral"];
 
 export function RadiologyReport() {
   const { approvals, param, patient, encounters, persona, role, reload, go } = useHeal();
@@ -77,12 +98,25 @@ export function RadiologyReport() {
   const a = ready.find((x) => String(x.id) === param) ?? ready.find((x) => !x.payload.report) ?? ready[0];
   const [findings, setFindings] = useState("");
   const [impression, setImpression] = useState("");
+  const [template, setTemplate] = useState("Blank");
+  const [comparison, setComparison] = useState("None available");
+  const [contrast, setContrast] = useState("None");
+  const [result, setResult] = useState("Normal");
+  const [told, setTold] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   useEffect(() => {
-    setFindings(a?.payload.report?.findings ?? TEMPLATE.findings);
-    setImpression(a?.payload.report?.impression ?? TEMPLATE.impression);
+    const r = a?.payload.report;
+    const t = r?.template ?? templateFor(a?.payload.study);
+    setTemplate(t);
+    setFindings(r?.findings ?? TEMPLATES[t].findings);
+    setImpression(r?.impression ?? TEMPLATES[t].impression);
+    setComparison(r?.comparison ?? "None available"); setContrast(r?.contrast ?? "None");
+    setResult(r?.result ?? "Normal"); setTold(r?.told ?? "");
   }, [a?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  function pickTemplate(t: string) {
+    setTemplate(t); setFindings(TEMPLATES[t].findings); setImpression(TEMPLATES[t].impression);
+  }
 
   if (!a) return (
     <>
@@ -96,7 +130,11 @@ export function RadiologyReport() {
 
   async function sign() {
     setBusy(true); setErr(null);
-    try { await post(`/api/approvals/${a.id}/report`, { findings, impression, signed_by: persona.name, role }); await reload(); }
+    try {
+      await post(`/api/approvals/${a.id}/report`, { findings, impression, signed_by: persona.name, role, template,
+        comparison, contrast, result, told: told.trim() || null });
+      await reload();
+    }
     catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
   }
 
@@ -135,18 +173,38 @@ export function RadiologyReport() {
 
           <div className="mt-5 space-y-4">
             <div className="flex items-center justify-between">
-              <p className="flex items-center gap-1.5 text-[12px] text-muted"><Icon name="edit_note" size={16} /> {signed ? "Signed report" : "Normal-study template. Edit before signing."}</p>
+              <p className="flex items-center gap-1.5 text-[12px] text-muted"><Icon name="edit_note" size={16} /> {signed ? "Signed report" : "Pick a template, then edit before signing."}</p>
               <TierBadge tier="T3" />
             </div>
+            <div className="grid gap-3 @lg/page:grid-cols-2">
+              <Field label="Template">
+                <select disabled={!!signed} value={template} onChange={(e) => pickTemplate(e.target.value)} className={inputCls}>
+                  {Object.keys(TEMPLATES).map((t) => <option key={t}>{t}</option>)}
+                </select>
+              </Field>
+              <Field label="Compared with">
+                <input disabled={!!signed} value={comparison} onChange={(e) => setComparison(e.target.value)} list="rad-comparison" className={inputCls} />
+                <datalist id="rad-comparison"><option value="None available" /><option value="Prior study, same site" /><option value="Prior study, other site" /></datalist>
+              </Field>
+            </div>
+            <ChipField label="Contrast">
+              {CONTRAST.map((c) => <Chip key={c} on={contrast === c} disabled={!!signed} onClick={() => setContrast(c)}>{c}</Chip>)}
+            </ChipField>
             <Field label="Findings"><textarea disabled={!!signed} rows={6} value={findings} onChange={(e) => setFindings(e.target.value)} className={cx(inputCls, "h-auto py-2 leading-6 disabled:bg-canvas")} /></Field>
             <Field label="Impression"><textarea disabled={!!signed} rows={2} value={impression} onChange={(e) => setImpression(e.target.value)} className={cx(inputCls, "h-auto py-2 font-medium leading-6 disabled:bg-canvas")} /></Field>
+            <ChipField label="Result" hint="Urgent and critical results go straight to the ordering doctor, and to their team as a task.">
+              {RESULTS.map((r) => <Chip key={r} on={result === r} disabled={!!signed} tone={r.startsWith("Critical") ? "critical" : r.includes("urgent") ? "warn" : undefined} onClick={() => setResult(r)}>{r}</Chip>)}
+            </ChipField>
+            {result.startsWith("Critical") && (
+              <Field label="Who you told, and when"><input disabled={!!signed} value={told} onChange={(e) => setTold(e.target.value)} placeholder="Dr Aisyah, ED, 14:20" className={inputCls} /></Field>
+            )}
             {err && <ErrorNote error={err} />}
             {signed ? (
-              <p className="flex items-center gap-2 rounded-lg bg-ok-bg px-3 py-2.5 text-ok"><Icon name="verified" size={18} /> Signed by {signed.signed_by} {ago(signed.signed_at)}</p>
+              <p className="flex items-center gap-2 rounded-lg bg-ok-bg px-3 py-2.5 text-ok"><Icon name="verified" size={18} /> Signed by {signed.signed_by} {ago(signed.signed_at)}{signed.result ? ` · ${signed.result}` : ""}</p>
             ) : (
               <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
                 <p className="text-[12px] text-muted">Signing is human only. No agent can sign a report.</p>
-                <Button variant="primary" icon="draw" disabled={busy || !findings.trim() || !impression.trim() || role !== "radiologist"} onClick={sign}>{busy ? "Signing…" : "Sign report"}</Button>
+                <Button variant="primary" icon="draw" disabled={busy || !findings.trim() || !impression.trim() || role !== "radiologist" || (result.startsWith("Critical") && !told.trim())} onClick={sign}>{busy ? "Signing…" : "Sign report"}</Button>
               </div>
             )}
           </div>

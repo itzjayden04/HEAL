@@ -8,12 +8,12 @@ import { approverText, roleColor } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { AgentTool, AssistantFeature, CalcResult, FormField, MyAgent, Note } from "@/lib/types";
-import { Buddy } from "../buddy";
+import { Mascot } from "../buddy";
 import { NoteSheet } from "../notes";
 import { encounterOptions, Picker } from "../picker";
 import { Sheet } from "../overlay";
 import { Button, cx, Empty, ErrorNote, Field, Icon, IconTile, Info, inputCls, Segmented, Skeleton } from "../ui";
-import { Personalise, RunSheet } from "./agent";
+import { RunSheet } from "./agent";
 import { ImageReadSheet } from "./imageread";
 import { DiagnosisSheet, PrescriptionSheet } from "./doctor";
 import { StepSheet } from "./steps";
@@ -53,7 +53,6 @@ export function RoleAssistant() {
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<AssistantFeature | null>(null);
   const [opened, setOpened] = useState<string | null>(null);
-  const [personalise, setPersonalise] = useState(false);
   const [rxStart, setRxStart] = useState<{ encounter: string; diagnosis: string } | undefined>();
   const a = manifest?.manifest.assistant;
 
@@ -87,17 +86,10 @@ export function RoleAssistant() {
   return (
     <>
       <header className="mb-6 flex flex-wrap items-center gap-4 animate-rise">
-        <button onClick={() => !isAdmin && setPersonalise(true)} title={isAdmin ? undefined : "Change name and character"} className="group relative">
-          <Buddy kind={agentLook.avatar} size={64} ring />
-          {!isAdmin && (
-            <span className="absolute -right-1 -bottom-1 grid h-6 w-6 place-items-center rounded-full bg-surface text-primary shadow-card transition-transform group-hover:scale-110">
-              <Icon name="edit" size={13} />
-            </span>
-          )}
-        </button>
+        <Mascot size={64} ring />
         <div className="min-w-0 flex-1">
           <p className="text-[12px] font-semibold uppercase tracking-[0.06em]" style={{ color: roleColor(manifest?.color) }}>
-            {manifest?.display_name} assistant
+            Olive · {manifest?.display_name} assistant
           </p>
           <h1 className="text-[26px] leading-[32px] font-bold tracking-[-0.03em]">{a.mission}</h1>
           <p className="mt-1 text-muted">
@@ -106,7 +98,6 @@ export function RoleAssistant() {
           </p>
         </div>
       </header>
-      {!isAdmin && <Personalise open={personalise} onClose={() => setPersonalise(false)} />}
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <Segmented<Section> value={section} onChange={setSection}

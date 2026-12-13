@@ -54,6 +54,8 @@ class Patient(TimestampMixin, Base):
     pgx: Mapped[list] = mapped_column(JSONB, default=list)
     phone: Mapped[str | None] = mapped_column(String(32))
     notes: Mapped[str | None] = mapped_column(Text)
+    # Front-desk details staff choose and keep up to date (app/stay.py PROFILE_SPEC): IC, next of kin, payer, language.
+    profile: Mapped[dict] = mapped_column(JSONB, default=dict)
 
     encounters: Mapped[list["Encounter"]] = relationship(back_populates="patient")
 
@@ -84,6 +86,9 @@ class Encounter(TimestampMixin, Base):
     bed_id: Mapped[int | None] = mapped_column(ForeignKey("beds.id"))
     arrived_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     discharged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # This visit's stay and services, as staff chose them (app/stay.py STAY_SPEC): room class, diet, meals, special
+    # care, extras, and a bed held for later (reserved_bed_id).
+    stay: Mapped[dict] = mapped_column(JSONB, default=dict)
 
     patient: Mapped[Patient] = relationship(back_populates="encounters")
 

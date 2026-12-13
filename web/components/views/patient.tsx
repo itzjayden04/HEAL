@@ -1,87 +1,13 @@
 "use client";
+// Ask an agent from a patient's profile (components/views/profile.tsx): drafts a suggestion for sign-off.
 import { useState } from "react";
 import { post } from "@/lib/api";
-import { duration, minutesSince } from "@/lib/format";
-import { DEPARTMENT_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { Drug } from "@/lib/types";
-import { ApprovalCard, PatientBanner, VitalsGrid } from "../clinical";
-import { CaseFolder } from "./folder";
-import { PatientTimeline, PrecisionPanel } from "./precision";
-import { Button, Card, cx, Empty, ErrorNote, Field, Icon, inputCls, KeyValue, StatusPill, TierBadge, TriagePill } from "../ui";
+import { Button, Card, ErrorNote, Field, Icon, inputCls, TierBadge } from "../ui";
 
-export function PatientDetail() {
-  const { param, patient, encounters, approvals, tasks, bed, go } = useHeal();
-  const p = patient(Number(param));
-  if (!p) return <Empty icon="person_off" title="Patient not found" action={<Button onClick={() => go("home")}>Back</Button>} />;
-  const enc = encounters.find((e) => e.patient_id === p.id);
-  const suggestions = approvals.filter((a) => a.patient_id === p.id).sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at));
-  const work = tasks.filter((t) => enc && t.encounter_id === enc.id);
-  const b = bed(enc?.bed_id);
-
-  return (
-    <>
-      <button onClick={() => history.back()} className="mb-4 flex items-center gap-1 text-[12px] font-medium text-muted hover:text-ink">
-        <Icon name="arrow_back" size={15} /> Back
-      </button>
-      <Card className="mb-5">
-        <PatientBanner p={p} extra={enc && <span className="ml-auto"><TriagePill level={enc.triage_level} withLabel /></span>} />
-        <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-line pt-4 md:grid-cols-5">
-          <KeyValue label="Location">{enc ? `${DEPARTMENT_LABEL[enc.department]}${b ? ` · ${b.label}` : ""}` : "Not in hospital"}</KeyValue>
-          <KeyValue label="Reason">{enc?.chief_complaint ?? "–"}</KeyValue>
-          <KeyValue label={enc?.encounter_type === "inpatient" ? "Admitted" : "Arrived"}>{enc ? <span className="tnum">{duration(minutesSince(enc.arrived_at))} ago</span> : "–"}</KeyValue>
-          <KeyValue label="Weight"><span className="tnum">{p.weight_kg ?? "–"} kg</span></KeyValue>
-          <KeyValue label="eGFR" info="eGFR"><span className={cx("tnum", (p.egfr ?? 99) < 30 && "font-semibold text-critical")}>{p.egfr ?? "–"} mL/min</span></KeyValue>
-        </dl>
-      </Card>
-
-      <div className="grid gap-5 @4xl/page:grid-golden">
-        <div className="min-w-0 space-y-5">
-          {enc && (
-            <Card title="Vitals" icon="monitor_heart" subtitle={Object.keys(enc.vitals).length ? "Latest set" : "Not recorded yet"}>
-              {Object.keys(enc.vitals).length ? <VitalsGrid vitals={enc.vitals} /> : <p className="text-muted">No vitals on file for this visit.</p>}
-            </Card>
-          )}
-          <PrecisionPanel key={JSON.stringify(p.pgx ?? [])} patientId={p.id} />
-          <section>
-            <h2 className="mb-3 text-title font-semibold">Agent suggestions</h2>
-            {suggestions.length === 0 ? (
-              <Card><p className="text-muted">No suggestions for this patient yet.</p></Card>
-            ) : (
-              <div className="space-y-3">{suggestions.map((a) => <ApprovalCard key={a.id} a={a} compact={a.status !== "pending"} />)}</div>
-            )}
-          </section>
-        </div>
-
-        <div className="space-y-5">
-          {enc && <CaseFolder encounterId={enc.id} />}
-          {enc && <AskAgent patientId={p.id} encounterId={enc.id} />}
-          <Card title="Tasks and hand-offs" icon="checklist" bodyClass="px-4 pb-3">
-            {work.length === 0 && <p className="pt-1 text-muted">No open work for this visit.</p>}
-            <ul className="divide-y divide-line">
-              {work.map((t) => (
-                <li key={t.id} className="flex items-start gap-3 py-2.5">
-                  <Icon name={t.status === "done" ? "check_circle" : t.status === "blocked" ? "lock" : "radio_button_unchecked"} size={18}
-                    className={cx("mt-px", t.status === "done" ? "text-ok" : "text-faint")} fill={t.status === "done"} />
-                  <span className="min-w-0 flex-1">
-                    <span className={cx("block", t.status === "done" && "text-muted line-through")}>{t.title}</span>
-                    <span className="text-[12px] text-muted">{DEPARTMENT_LABEL[t.department]} · {t.assigned_role?.replace("_", " ") ?? t.assigned_agent?.replace("_", " ")}</span>
-                  </span>
-                  <StatusPill status={t.status} />
-                </li>
-              ))}
-            </ul>
-          </Card>
-          <PatientTimeline patientId={p.id}
-            version={`${suggestions.map((a) => a.status).join("")}-${work.map((t) => t.status).join("")}-${(p.pgx ?? []).length}`} />
-        </div>
-      </div>
-    </>
-  );
-}
-
-function AskAgent({ patientId, encounterId }: { patientId: number; encounterId: number }) {
+export function AskAgent({ patientId, encounterId }: { patientId: number; encounterId: number }) {
   const { manifest, reload } = useHeal();
   const tools = manifest?.manifest.tools ?? [];
   const { data: drugs } = useApi<Drug[]>(tools.includes("pharmacy.suggest_dose") ? "/api/formulary" : null);

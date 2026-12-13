@@ -15,8 +15,8 @@ import { encounterOptions, Picker } from "../picker";
 import { Button, cx, ErrorNote, Icon, inputCls, Segmented } from "../ui";
 import { Result } from "./agent";
 
-type Val = string | string[] | undefined;
-type Answers = Record<string, Val | Record<string, string>>;
+export type Val = string | string[] | undefined;
+export type Answers = Record<string, Val | Record<string, string>>;
 export type Why = Record<string, string>;
 
 const ALLERGY_MATCH: [RegExp, string][] = [[/penicillin/i, "Penicillin"], [/cephalo/i, "Cephalosporin"], [/nsaid|ibuprofen|aspirin/i, "NSAID"],

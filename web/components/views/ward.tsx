@@ -1,13 +1,18 @@
 "use client";
 import { useState } from "react";
-import { patch } from "@/lib/api";
+import { patch, post } from "@/lib/api";
 import { age, duration, minutesSince, titleCase } from "@/lib/format";
 import { ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
-import type { Bed, Encounter, Task, Vitals } from "@/lib/types";
+import type { Bed, Encounter, StepField, Task, Vitals } from "@/lib/types";
 import { PatientBanner, VitalsGrid } from "../clinical";
+import { answerLines, BedPicker, ChoiceForm } from "../stay";
+import { toast } from "@/lib/toast";
+import { useApi } from "@/lib/useApi";
+import type { Answers } from "./steps";
+import type { Directory } from "./inbox";
 import {
-  AllergyChip, Avatar, Button, Card, cx, Empty, ErrorNote, Icon, PageHeader, Pill, Segmented, Stat, StatGrid, TierBadge,
+  AllergyChip, Avatar, Button, Card, cx, Empty, ErrorNote, Field, Icon, inputCls, PageHeader, Pill, Segmented, Stat, StatGrid, TierBadge,
 } from "../ui";
 
 const WARDS = ["Ward 3A", "Ward 3B"];
@@ -33,7 +38,9 @@ const BED_STYLE: Record<string, { label: string; icon: string; cls: string }> = 
 // ---------------------------------------------------------------- my ward
 export function Ward() {
   const { beds, encounters, patient, tasks, role, go } = useHeal();
-  const [ward, setWard] = useState(WARDS[0]);
+  // Every inpatient ward on the bed board, not a fixed pair: the nurse picks theirs.
+  const wards = [...new Set(beds.map((b) => b.ward))].filter((w) => !w.startsWith("ED"));
+  const [ward, setWard] = useState(WARDS.find((w) => wards.includes(w)) ?? wards[0] ?? WARDS[0]);
   const wardBeds = beds.filter((b) => b.ward === ward);
   const encFor = (b: Bed) => encounters.find((e) => e.bed_id === b.id);
   const occupied = wardBeds.filter((b) => b.status === "occupied");
@@ -42,8 +49,10 @@ export function Ward() {
 
   return (
     <>
-      <PageHeader eyebrow="Inpatient" title={ward} subtitle="Acute medicine. Tap a bed to open the patient."
-        actions={<Segmented value={ward} onChange={setWard} options={WARDS.map((w) => ({ id: w, label: w.replace("Ward ", "") }))} />} />
+      <PageHeader eyebrow="Inpatient" title={ward} subtitle="Tap a bed to open the patient."
+        actions={wards.length > 4
+          ? <select value={ward} onChange={(e) => setWard(e.target.value)} aria-label="Ward" className="h-9 rounded-full border border-line bg-surface px-3 text-[13px]">{wards.map((w) => <option key={w}>{w}</option>)}</select>
+          : <Segmented value={ward} onChange={setWard} options={wards.map((w) => ({ id: w, label: w.replace("Ward ", "") }))} />} />
       <StatGrid className="mb-5">
         <Stat weight="hero" label="Occupancy" value={`${occupied.length}/${wardBeds.length}`} icon="bed" ring={occupied.length / Math.max(1, wardBeds.length)} tone="info" hint={`${Math.round((occupied.length / Math.max(1, wardBeds.length)) * 100)}% full`} />
         <Stat weight="minor" label="Ready beds" value={wardBeds.filter((b) => b.status === "free").length} icon="check_circle" tone="ok" />
@@ -115,7 +124,6 @@ export function Handover() {
   const { encounters, patient, tasks, bed } = useHeal();
   const ward = encounters.filter((e) => e.department === "ward").sort((a, b) => (bed(a.bed_id)?.label ?? "").localeCompare(bed(b.bed_id)?.label ?? ""));
   const [sel, setSel] = useState<number | null>(null);
-  const [copied, setCopied] = useState(false);
   const e = ward.find((x) => x.id === sel) ?? ward[0];
   if (!e) return <Empty icon="bed" title="No inpatients" />;
   const p = patient(e.patient_id)!;
@@ -131,13 +139,13 @@ export function Handover() {
 
   return (
     <>
-      <PageHeader eyebrow="Inpatient" title="Shift handover" info="SBAR" subtitle="SBAR drafted from the live record. Read it, then hand over in person." />
+      <PageHeader eyebrow="Inpatient" title="Shift handover" info="SBAR" subtitle="Olive drafts the SBAR from the live record. Edit it, tick the checklist, pick who takes over and sign." />
       <div className="grid gap-5 @4xl/page:grid-golden-list">
         <Card bodyClass="p-2" className="self-start">
           {ward.map((x) => {
             const xp = patient(x.patient_id);
             return (
-              <button key={x.id} onClick={() => { setSel(x.id); setCopied(false); }}
+              <button key={x.id} onClick={() => setSel(x.id)}
                 className={cx("flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left", x.id === e.id ? "bg-primary-soft/70" : "hover:bg-canvas")}>
                 <span className="w-11 font-mono text-[12px] text-muted">{bed(x.bed_id)?.label}</span>
                 <span className="min-w-0 flex-1 truncate font-medium">{xp?.full_name}</span>
@@ -146,44 +154,151 @@ export function Handover() {
             );
           })}
         </Card>
-        <Card>
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <PatientBanner p={p} />
-            <div className="flex items-center gap-2">
-              <Pill tone="info" icon="description">Draft from record</Pill>
-              <Button size="sm" icon={copied ? "check" : "content_copy"} onClick={() => {
-                navigator.clipboard?.writeText(sbar.map(([, h, t]) => `${h}: ${t}`).join("\n")).then(() => setCopied(true)).catch(() => {});
-              }}>{copied ? "Copied" : "Copy"}</Button>
-            </div>
-          </div>
-          <div className="mt-5 space-y-4">
-            {sbar.map(([k, h, t]) => (
-              <div key={k} className="flex gap-4">
-                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary-soft font-semibold text-primary">{k}</span>
-                <div>
-                  <p className="text-label font-semibold uppercase text-faint">{h}</p>
-                  <p className="mt-0.5 text-[14px] leading-6 text-ink-2">{t}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-          {Object.keys(v).length > 0 && <div className="mt-6 border-t border-line pt-5"><VitalsGrid vitals={v} /></div>}
-        </Card>
+        <HandoverForm key={e.id} e={e} sbar={sbar} />
       </div>
     </>
   );
 }
 
+/** The draft is a starting point: the nurse edits each line, ticks the standard handover items, picks who takes over
+ *  and signs. The signed handover goes in the case folder and to the next nurse's Notifications. */
+function HandoverForm({ e, sbar }: { e: Encounter; sbar: string[][] }) {
+  const { patient, reload } = useHeal();
+  const p = patient(e.patient_id)!;
+  const form = useApi<{ fields: StepField[] }>("/api/handover/form").data;
+  const dir = useApi<Directory>("/api/messages/directory").data;
+  const [text, setText] = useState<Record<string, string>>(() => Object.fromEntries(sbar.map(([, h, t]) => [h, t])));
+  const [answers, setAnswers] = useState<Answers>({});
+  const [to, setTo] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const nurses = (dir?.people ?? []).filter((x) => /nurse|midwife/i.test(x.role_label));
+  const others = (dir?.people ?? []).filter((x) => !nurses.includes(x));
+  const missing = (form?.fields ?? []).filter((f) => f.required && !answers[f.name]);
+
+  async function sign() {
+    setBusy(true);
+    try {
+      await post(`/api/encounters/${e.id}/handover`, { sbar: text, answers, handed_to: to || null });
+      toast(to ? "Handover signed and sent" : "Handover signed into the case folder", "ok");
+      setDone(true); await reload();
+    } catch (x) { toast((x as Error).message, "error"); } finally { setBusy(false); }
+  }
+
+  return (
+    <Card>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <PatientBanner p={p} />
+        <div className="flex items-center gap-2">
+          <Pill tone="info" icon="description">Draft from record</Pill>
+          <Button size="sm" icon={copied ? "check" : "content_copy"} onClick={() => {
+            navigator.clipboard?.writeText(Object.entries(text).map(([h, t]) => `${h}: ${t}`).join("\n")).then(() => setCopied(true)).catch(() => {});
+          }}>{copied ? "Copied" : "Copy"}</Button>
+        </div>
+      </div>
+      <div className="mt-5 space-y-4">
+        {sbar.map(([k, h]) => (
+          <div key={k} className="flex gap-4">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-primary-soft font-semibold text-primary">{k}</span>
+            <label className="min-w-0 flex-1">
+              <span className="text-label font-semibold uppercase text-faint">{h}</span>
+              <textarea rows={2} value={text[h] ?? ""} disabled={done} onChange={(ev) => setText({ ...text, [h]: ev.target.value })}
+                className={cx(inputCls, "mt-1 h-auto resize-y py-2 text-[14px] leading-6")} />
+            </label>
+          </div>
+        ))}
+      </div>
+      {Object.keys(e.vitals).length > 0 && <div className="mt-6 border-t border-line pt-5"><VitalsGrid vitals={e.vitals} /></div>}
+      <div className="mt-6 border-t border-line pt-5">
+        <p className="mb-3 text-label font-semibold uppercase text-faint">Handover checklist</p>
+        {form ? <ChoiceForm fields={form.fields} answers={answers} onChange={setAnswers} /> : <p className="text-muted">Loading…</p>}
+      </div>
+      <div className="mt-6 flex flex-wrap items-end justify-between gap-3 border-t border-line pt-5">
+        <Field label="Hand over to" className="min-w-56 flex-1">
+          <select value={to} disabled={done} onChange={(ev) => setTo(ev.target.value)} className={inputCls}>
+            <option value="">Just file it in the case folder</option>
+            {nurses.length > 0 && <optgroup label="Nursing">{nurses.map((x) => <option key={x.username} value={x.username}>{x.name} · {x.role_label}</option>)}</optgroup>}
+            {others.length > 0 && <optgroup label="Everyone else">{others.map((x) => <option key={x.username} value={x.username}>{x.name} · {x.role_label}</option>)}</optgroup>}
+          </select>
+        </Field>
+        {done ? <Pill tone="ok" icon="verified">Signed</Pill> : (
+          <Button variant="primary" icon="draw" disabled={busy || missing.length > 0} onClick={sign}>
+            {busy ? "Signing…" : missing.length ? `Pick ${missing[0].label.toLowerCase()}` : to ? "Sign and send" : "Sign handover"}
+          </Button>
+        )}
+      </div>
+    </Card>
+  );
+}
+
 // ---------------------------------------------------------------- discharge readiness
 export function Discharges() {
-  const { encounters, tasks } = useHeal();
-  const withPlan = encounters.filter((e) => e.department === "ward" && tasks.some((t) => t.encounter_id === e.id));
+  const { encounters, tasks, patient, bed, reload } = useHeal();
+  const [pick, setPick] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const inpatient = (e: Encounter) => e.status !== "discharged" && (e.department === "ward" || /inpatient/i.test(e.encounter_type) || !!e.bed_id && e.department !== "ed");
+  const planned = (e: Encounter) => tasks.some((t) => t.encounter_id === e.id && t.title === "Confirm medically fit for discharge") || !!(e.stay as Record<string, unknown> | undefined)?.discharge;
+  const withPlan = encounters.filter((e) => inpatient(e) && planned(e));
+  const others = encounters.filter((e) => inpatient(e) && !planned(e) && patient(e.patient_id));
+  async function start() {
+    setBusy(true); setErr(null);
+    try { await post(`/api/encounters/${pick}/discharge-plan`, { answers: {} }); await reload(); setPick(""); }
+    catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
+  }
   return (
     <>
-      <PageHeader eyebrow="Inpatient" title="Discharges" info="Discharge" subtitle="Each step unlocks when the one before it is done. The bed is released last." />
-      {withPlan.length === 0 ? <Card><Empty icon="logout" title="No discharges planned" /></Card>
+      <PageHeader eyebrow="Inpatient" title="Discharges" info="Discharge" subtitle="Each step unlocks when the one before it is done. The bed is released last."
+        actions={others.length > 0 && (
+          <div className="flex items-center gap-2">
+            <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Patient" className="h-9 rounded-full border border-line bg-surface px-3 text-[13px]">
+              <option value="">Plan a discharge for…</option>
+              {others.map((e) => <option key={e.id} value={e.id}>{patient(e.patient_id)!.full_name}{bed(e.bed_id) ? ` · ${bed(e.bed_id)!.label}` : ""}</option>)}
+            </select>
+            <Button variant="primary" icon="logout" disabled={!pick || busy} onClick={start}>Start</Button>
+          </div>
+        )} />
+      {err && <div className="mb-4"><ErrorNote error={err} /></div>}
+      {withPlan.length === 0 ? <Card><Empty icon="logout" title="No discharges planned">Pick a patient above to start one.</Empty></Card>
         : <div className="space-y-5">{withPlan.map((e) => <DischargePlan key={e.id} e={e} />)}</div>}
     </>
+  );
+}
+
+/** Where the patient goes and how, follow-up, equipment and teaching: the ward's choices, each from a full list. */
+function DischargeChoices({ e }: { e: Encounter }) {
+  const { reload } = useHeal();
+  const { data } = useApi<{ fields: StepField[] }>("/api/discharge/form");
+  const saved = ((e.stay as Record<string, unknown> | undefined)?.discharge ?? {}) as Answers;
+  const [answers, setAnswers] = useState<Answers>(saved);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  if (!data) return null;
+  const lines = answerLines(data.fields, saved);
+  async function save() {
+    setBusy(true); setErr(null);
+    try {
+      const r = await post<{ did: string[] }>(`/api/encounters/${e.id}/discharge-plan`, { answers });
+      await reload();
+      toast(r.did.length ? `Saved. ${r.did.join(" · ")}` : "Saved", "ok", { icon: "bolt" });
+    } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
+  }
+  return (
+    <details className="mt-5 rounded-[14px] border border-line">
+      <summary className="flex cursor-pointer items-center gap-2 px-3.5 py-3 text-[13.5px] font-semibold">
+        <Icon name="tune" size={18} className="text-primary" />Discharge details
+        <span className="min-w-0 flex-1 truncate font-normal text-muted">{lines.length ? lines.slice(0, 3).map(([, v]) => v).join(" · ") : "Destination, transport, follow-up, equipment"}</span>
+      </summary>
+      <div className="border-t border-line p-3.5">
+        <ChoiceForm fields={data.fields} answers={answers} onChange={setAnswers} />
+        {err && <div className="mt-3"><ErrorNote error={err} /></div>}
+        <div className="mt-4 flex items-center gap-2">
+          <Button variant="primary" icon="check" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>
+          <p className="text-[11.5px] text-faint">Transport, follow-up and equipment go to their teams by themselves.</p>
+        </div>
+      </div>
+    </details>
   );
 }
 
@@ -241,7 +356,7 @@ function DischargePlan({ e }: { e: Encounter }) {
               <p className={cx("mt-2.5 font-medium", state === "blocked" && "text-muted")}>{t.title}</p>
               <p className="mt-0.5 flex items-center gap-1 text-[12px] text-muted">
                 <Icon name={t.assigned_agent ? "smart_toy" : "person"} size={14} />
-                {t.assigned_role ? ROLE_LABEL[t.assigned_role] : titleCase(t.assigned_agent ?? "")}
+                {t.assigned_role ? ROLE_LABEL[t.assigned_role] : (t.assigned_agent ? "Olive" : "")}
               </p>
               {state === "blocked" && <p className="mt-2 text-[11.5px] text-muted">After: {t.depends_on.map(title).join(", ")}</p>}
               <div className="mt-auto pt-3">
@@ -259,6 +374,7 @@ function DischargePlan({ e }: { e: Encounter }) {
           );
         })}
       </ol>
+      <DischargeChoices e={e} />
       {err && <div className="mt-3"><ErrorNote error={err} /></div>}
     </Card>
   );
@@ -269,6 +385,7 @@ const TILE: Record<string, string> = {
   occupied: "bg-surface border-line text-ink",
   free: "bg-ok-bg border-ok-line text-ok",
   cleaning: "bg-t1-bg border-t1-line text-t1",
+  reserved: "bg-sys-purple/10 border-sys-purple/40 text-sys-purple",
   blocked: "bg-well border-line text-faint",
 };
 
@@ -287,7 +404,7 @@ export function BedBoard() {
   return (
     <>
       <PageHeader eyebrow="Patient flow" title="Bed board" info="Bed board" subtitle="Every bed in the hospital, live. Pick a bed to see who is in it and what is pending."
-        actions={<Segmented value={filter} onChange={setFilter} options={[{ id: "all", label: "All" }, { id: "free", label: "Free" }, { id: "cleaning", label: "Cleaning" }, { id: "occupied", label: "Occupied" }]} />} />
+        actions={<Segmented value={filter} onChange={setFilter} options={[{ id: "all", label: "All" }, { id: "free", label: "Free" }, { id: "cleaning", label: "Cleaning" }, { id: "reserved", label: "Held" }, { id: "occupied", label: "Occupied" }, { id: "blocked", label: "Out of service" }]} />} />
       <StatGrid className="mb-5">
         <Stat weight="hero" info="Occupancy" label="Occupancy" ring={occ / 100} value={`${occ}%`} icon="donut_large" hint={`${count("occupied")} of ${beds.length} beds`} tone={occ > 90 ? "critical" : occ > 80 ? "warn" : undefined} />
         <Stat label="Ready now" value={count("free")} icon="check_circle" tone="ok" />
@@ -322,7 +439,7 @@ export function BedBoard() {
             );
           })}
           <p className="flex flex-wrap gap-3 px-1 text-[11.5px] text-muted">
-            {(["free", "occupied", "cleaning", "blocked"] as const).map((s) => <span key={s} className="flex items-center gap-1.5"><span className={cx("h-3 w-3 rounded-[4px] border", TILE[s])} />{s === "blocked" ? "out of service" : s}</span>)}
+            {(["free", "occupied", "cleaning", "reserved", "blocked"] as const).map((s) => <span key={s} className="flex items-center gap-1.5"><span className={cx("h-3 w-3 rounded-[4px] border", TILE[s])} />{s === "blocked" ? "out of service" : s === "reserved" ? "held" : s}</span>)}
           </p>
         </div>
         <aside className="sticky top-2">
@@ -344,11 +461,13 @@ export function BedBoard() {
                     <dt className="text-muted">Allergies</dt><dd className={cx(p.allergies.length > 0 && "font-semibold text-critical")}>{p.allergies.join(", ") || "None recorded"}</dd>
                     <dt className="text-muted">Open jobs</dt><dd>{jobs.length ? jobs.map((j) => j.title).join("; ") : "None"}</dd>
                   </dl>
+                  {cur.status === "reserved" && <p className="mt-2 rounded-[10px] bg-sys-purple/10 px-2.5 py-1.5 text-[12px] text-sys-purple">Held for {p.full_name}. Not in it yet.</p>}
                   <Button size="sm" variant="primary" icon="person" className="mt-3" onClick={() => go("patient", p.id)}>Open patient</Button>
                 </>
               ) : (
                 <p className="mt-1 text-[14px]">{cur.status === "blocked" ? "Out of service" : cur.status === "free" ? "Free, ready for the next patient" : cur.status === "cleaning" ? "Being cleaned, ready once housekeeping finishes" : cur.status}</p>
               )}
+              <BedActions key={cur.id} bed={cur} />
             </div>
           ) : (
             <div className="grid h-40 place-items-center rounded-card border border-dashed border-line-strong text-center text-[13px] text-muted">
@@ -358,5 +477,69 @@ export function BedBoard() {
         </aside>
       </div>
     </>
+  );
+}
+
+/** What can be done with a bed, from the board itself: put any patient in it, hold it, move someone out, send it for
+ *  cleaning, mark it clean, take it out of service or bring it back. Nothing here is decided for the person. */
+function BedActions({ bed: b }: { bed: Bed }) {
+  const { encounters, patient, reload, role, bed: bedOf } = useHeal();
+  const [who, setWho] = useState<string>("");
+  const [moveTo, setMoveTo] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const active = encounters.filter((e) => e.status !== "discharged" && patient(e.patient_id));
+  const enc = b.patient_id ? active.find((e) => e.patient_id === b.patient_id) : undefined;
+  const housekeeping = role === "housekeeping";
+  async function run(fn: () => Promise<unknown>) {
+    setBusy(true); setErr(null);
+    try { await fn(); await reload(); setWho(""); setMoveTo(null); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  }
+  const setStatus = (status: string) => run(() => patch(`/api/beds/${b.id}`, { status }));
+  const place = (encId: string, hold: boolean) => run(() => patch(`/api/encounters/${encId}/stay`, hold ? { reserve_bed_id: b.id } : { bed_id: b.id }));
+  const sel = "h-9 w-full rounded-[10px] border border-line bg-canvas px-2.5 text-[13px] outline-none focus:border-primary";
+  return (
+    <div className="mt-4 space-y-3 border-t border-line pt-3">
+      {(b.status === "free" || b.status === "cleaning") && !housekeeping && (
+        <div className="space-y-2">
+          <select value={who} onChange={(e) => setWho(e.target.value)} aria-label="Patient" className={sel}>
+            <option value="">Choose a patient…</option>
+            {active.map((e) => {
+              const now = bedOf(e.bed_id);
+              return <option key={e.id} value={e.id}>{patient(e.patient_id)!.full_name} · {now ? `in ${now.label}` : "no bed yet"}</option>;
+            })}
+          </select>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="primary" icon="login" disabled={!who || busy} onClick={() => place(who, false)}>Put in this bed</Button>
+            <Button size="sm" icon="event_seat" disabled={!who || busy} onClick={() => place(who, true)}>Hold for them</Button>
+          </div>
+        </div>
+      )}
+      {b.status === "reserved" && enc && !housekeeping && (
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" variant="primary" icon="login" disabled={busy} onClick={() => place(String(enc.id), false)}>Move them in now</Button>
+          <Button size="sm" icon="close" disabled={busy} onClick={() => setStatus("free")}>Release the hold</Button>
+        </div>
+      )}
+      {b.status === "occupied" && enc && !housekeeping && (
+        <details className="rounded-[12px] border border-line p-2.5">
+          <summary className="cursor-pointer text-[13px] font-semibold">Move this patient to another bed</summary>
+          <div className="mt-2 space-y-2">
+            <BedPicker value={moveTo} onChange={setMoveTo} patientId={enc.patient_id} label="Move to" />
+            <Button size="sm" variant="primary" icon="move_down" disabled={!moveTo || busy} onClick={() => run(() => patch(`/api/encounters/${enc.id}/stay`, { bed_id: moveTo }))}>Move</Button>
+          </div>
+        </details>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {b.status === "cleaning" && <Button size="sm" variant="approve-soft" icon="check" disabled={busy} onClick={() => setStatus("free")}>Mark clean</Button>}
+        {b.status === "free" && !housekeeping && <Button size="sm" icon="mop" disabled={busy} onClick={() => setStatus("cleaning")}>Send for cleaning</Button>}
+        {(b.status === "free" || b.status === "cleaning") && !housekeeping && <Button size="sm" variant="ghost" icon="block" disabled={busy} onClick={() => setStatus("blocked")}>Take out of service</Button>}
+        {b.status === "blocked" && !housekeeping && <>
+          <Button size="sm" variant="approve-soft" icon="check" disabled={busy} onClick={() => setStatus("free")}>Back in service</Button>
+          <Button size="sm" icon="mop" disabled={busy} onClick={() => setStatus("cleaning")}>Clean first</Button>
+        </>}
+      </div>
+      {err && <ErrorNote error={err} />}
+    </div>
   );
 }

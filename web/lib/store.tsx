@@ -39,10 +39,10 @@ export interface Heal extends Snapshot {
   toggleLiaison: () => void;
   /** The name and character this person gave their agent, or the defaults. */
   agentLook: AgentLook;
-  setAgentLook: (look: { agent_name: string | null; agent_avatar: string | null }) => Promise<void>;
 }
 
 export interface AgentLook { name: string; avatar: string; custom: boolean; defaultName: string }
+const OLIVE: AgentLook = { name: "Olive", avatar: "sprout", custom: false, defaultName: "Olive" };
 
 const Ctx = createContext<Heal | null>(null);
 
@@ -66,12 +66,6 @@ export function HealProvider({ user, role, children }: { user: Me; role: string;
   const [error, setError] = useState<string | null>(null);
   const [[view, param], setRoute] = useState<[string, string | null]>(["home", null]);
   const { layout, setLayout, apply, reset: resetLayout } = useLayout(user.username);
-  const [look, setLook] = useState({ agent_name: user.agent_name ?? null, agent_avatar: user.agent_avatar ?? null });
-  const setAgentLook = useCallback(async (l: { agent_name: string | null; agent_avatar: string | null }) => {
-    const saved = await api<typeof l>("/api/auth/me/agent", { method: "PUT", body: JSON.stringify(l) });
-    setLook(saved);
-    toast(saved.agent_name ? `Say hello to ${saved.agent_name}` : "Your agent is back to its default look", "ok", { icon: "waving_hand" });
-  }, []);
 
   const reload = useCallback(async () => {
     try {
@@ -143,14 +137,9 @@ export function HealProvider({ user, role, children }: { user: Me; role: string;
       movePanel: (p, to) => apply((l) => place(l, p, to)),
       togglePanel: (p) => apply((l) => toggle(l, p)),
       liaisonOpen: shown(layout, "liaison"), toggleLiaison: () => setLayout((l) => toggle(l, "liaison").next), // quiet: the button itself shows the state
-      agentLook: (() => {
-        const def = manifest?.manifest.agents?.find((a) => a !== "liaison") ?? manifest?.manifest.agents?.[0];
-        const defaultName = snap.agents.find((a) => a.name === def)?.display_name ?? "Your agent";
-        return { name: look.agent_name || defaultName, avatar: look.agent_avatar || "sprout", custom: !!(look.agent_name || look.agent_avatar), defaultName };
-      })(),
-      setAgentLook,
+      agentLook: OLIVE, // every agent is Olive, the Sprout mascot: no custom names or faces
     };
-  }, [snap, user, role, manifest, status, error, reload, view, param, go, layout, setLayout, resetLayout, apply, look, setAgentLook]);
+  }, [snap, user, role, manifest, status, error, reload, view, param, go, layout, setLayout, resetLayout, apply]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

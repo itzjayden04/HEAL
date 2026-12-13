@@ -23,6 +23,14 @@ GUARD = ("Never invent findings, results, diagnoses, doses, codes or prices that
          "If something is missing, write 'not documented'.")
 
 
+def _asker_username() -> str | None:
+    """The signed-in person behind this request, so they hear back when the other team moves it (app/stay.py)."""
+    from app.auth import _current
+
+    u = _current.get()
+    return u.username if u else None
+
+
 def _facts(ctx, encounter_id: int | None) -> tuple[str, Encounter | None, Patient | None]:
     if encounter_id is None:
         return "", None, None
@@ -135,6 +143,7 @@ def _make(k: Kit):
             t = Task(title=title, department=dept, encounter_id=enc.id if enc else None, assigned_role=role,
                      assigned_agent=ctx.agent.name, status="pending", tier=Tier.T1.value,
                      payload={"details": full, "priority": priority, "requested_by": ctx.agent_for,
+                              "requested_by_user": _asker_username(),
                               "from_tool": k.name, **({"answers": answers} if answers else {})})
             ctx.db.add(t)
             ctx.db.flush()

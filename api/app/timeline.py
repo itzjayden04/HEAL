@@ -17,7 +17,17 @@ AUDIT_SHOWN = {
     "patient.genotype_recorded": ("genetics", "Gene results recorded", "info"),
     "vitals.recorded": ("monitor_heart", "Vitals recorded", "info"),
     "order.verified": ("verified", "Order verified by pharmacy", "ok"),
+    "medication.given": ("medication", "Dose given", "ok"),
+    "medication.not_given": ("block", "Dose not given", "warn"),
+    "order.queried": ("help", "Pharmacy queried the order", "warn"),
     "report.signed": ("radiology", "Imaging report signed", "ok"),
+    "bed.assigned": ("bed", "Bed assigned", "info"),
+    "triage.set": ("emergency", "Triage level set", "info"),
+    "discharge.planned": ("logout", "Discharge planned", "info"),
+    "handover.given": ("sync_alt", "Shift handover given", "info"),
+    "bed.reserved": ("event_seat", "Bed held", "info"),
+    "stay.updated": ("room_service", "Room, meals or care updated", "info"),
+    "patient.profile_updated": ("badge", "Front-desk details updated", "info"),
 }
 
 
@@ -77,6 +87,10 @@ def build(db: Session, patient_id: int, limit: int = 80) -> dict:
     conds = [(AuditLog.entity == "patient") & (AuditLog.entity_id == p.id)]
     if enc_ids:
         conds.append((AuditLog.entity == "encounter") & AuditLog.entity_id.in_(enc_ids))
+        # Doses given or missed are recorded against the give task.
+        conds.append((AuditLog.entity == "task") & AuditLog.entity_id.in_(select(Task.id).where(Task.encounter_id.in_(enc_ids))))
+    # Verification, pharmacy queries and signed reports are recorded against the order.
+    conds.append((AuditLog.entity == "approval") & AuditLog.entity_id.in_(select(Approval.id).where(Approval.patient_id == p.id)))
     for log in db.scalars(select(AuditLog).where(or_(*conds), AuditLog.action.in_(AUDIT_SHOWN))):
         icon, title, tone = AUDIT_SHOWN[log.action]
         detail = None
@@ -84,6 +98,12 @@ def build(db: Session, patient_id: int, limit: int = 80) -> dict:
             res = (log.details or {}).get("results") or []
             detail = ", ".join(res)
             tone = "warn" if pgx.actionable([r for r in (p.pgx or []) if pgx.label(r) in res]) else "info"
+        elif log.action.startswith("medication."):
+            d = log.details or {}
+            detail = f"{d.get('drug')}: " + (d.get("reason") or d.get("outcome") or "")
+        elif log.action in ("report.signed", "order.queried"):
+            d = log.details or {}
+            detail = d.get("result") or ", ".join(d.get("reasons") or []) or None
         add(log.ts, "record", icon, title, detail, by=log.actor, tone=tone, ref=log.id)
 
     items.sort(key=lambda x: x["at"], reverse=True)
