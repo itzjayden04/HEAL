@@ -239,7 +239,7 @@ Compact, single-digit badges (20px diameter or height) with high visual legibili
 ### Patient & Order Cards
 - Surface: `#FFFFFF` card, 8px border radius, 12px padding.
 - Header: Displays patient identifier, bed location, triage pill, and time-in-state.
-- Content Well: Tabular vital summaries, allergy clash alerts (accented in `#DC2626` banner), and recent agent activity logs.
+- Content Well: Tabular vital summaries, allergy clash alerts (accented in `#DC2626` banner), and recent agent actions.
 
 ### Agent Proposal Cards (Human-in-the-Loop)
 - Border: `1px solid #F59E0B` (amber-500) with a light amber background tint `#FFFBEB`.

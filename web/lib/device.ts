@@ -1,7 +1,7 @@
 "use client";
 // Which kind of screen HEAL is on. The layout adapts to it:
 //   phone   (under 768px): bottom tab bar, full-screen agent chat, search behind an icon.
-//   tablet  (768px up, or touch screens under 1280px): navigation rail stays; Liaison and the jobs panel slide over
+//   tablet  (768px up, or touch screens under 1280px): navigation rail stays; Chat and the jobs panel slide over
 //           the page instead of squeezing it.
 //   desktop (1280px up, or 1024px up with a mouse): the VS Code-style docked panels, unchanged.
 import { useSyncExternalStore } from "react";

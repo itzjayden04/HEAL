@@ -40,7 +40,7 @@ function Shell() {
   const docked = device === "desktop";
   const { slots } = layout;
   // Desktop: each slot holds at most one docked panel (see lib/layout.ts). Phone and tablet: the navigation stays
-  // where it is (a rail on tablets, the tab bar on phones), and Liaison and the jobs panel slide over the page.
+  // where it is (a rail on tablets, the tab bar on phones), and Chat and the jobs panel slide over the page.
   const side = (slot: "left" | "right") => {
     const p = slots[slot];
     if (p === "nav") return <Sidebar key="nav" side={slot} />;

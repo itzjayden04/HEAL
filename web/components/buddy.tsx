@@ -5,7 +5,7 @@
 import { useId } from "react";
 import { cx } from "./ui";
 
-// Sprout is HEAL's mascot: every chat and agent icon uses it unless someone picks another face for their own agent.
+// Sprout is HEAL's mascot, and Olive is its name: every chat and agent icon uses it, in every role.
 export const MASCOT = "sprout";
 /** The one name every agent goes by, in every role. */
 export const AGENT_NAME = "Olive";

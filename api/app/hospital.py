@@ -111,7 +111,7 @@ KIT: list[Kit] = [
       "What happened", "When and where", "People involved (roles only)", "Immediate action taken", "Harm", "Suggested prevention"),
 
     # Emergency
-    R("ed.consult_request", "Ask a specialist to review", "ed", "Send a referral to a specialty team's inbox.", "medicine", "physician"),
+    R("ed.consult_request", "Ask a specialist to review", "ed", "Send a referral to a specialty team's Task list.", "medicine", "physician"),
 
     # Internal medicine
     N("medicine.clerking", "Admission clerking", "medicine", "Write the admission clerking from the record and your dictation.",
