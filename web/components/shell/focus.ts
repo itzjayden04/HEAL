@@ -47,7 +47,7 @@ export function focusFor(h: Heal, shift: { progress: number; done: number; total
   const live: Live[] = [];
   const blocks = h.approvals.filter((a) => a.status === "pending" && a.payload?.contraindicated);
   if (blocks.length && (role === "pharmacist" || role.endsWith("physician") || role === "admin"))
-    live.push({ icon: "gpp_bad", text: blocks.length === 1 ? `Allergy clash blocked: ${blocks[0].payload.drug}` : `${blocks.length} safety blocks`, tone: C.red, pulse: true, go: "approvals", param: blocks[0].id });
+    live.push({ icon: "gpp_bad", text: blocks.length === 1 ? `Unsafe medicine blocked: ${blocks[0].payload.drug}` : `${blocks.length} safety blocks`, tone: C.red, pulse: true, go: "approvals", param: blocks[0].id });
   for (const n of now.slice(0, 2)) live.push({ icon: "play_circle", text: `${n.task.title} · ${duration(minutesSince(n.since))}`, tone: C.green, go: "tasks" });
   if (urgent.length) live.push({ icon: "priority_high", text: `${plural(urgent.length, "urgent job")} for your team`, tone: C.red, go: "tasks" });
 
