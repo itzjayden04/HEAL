@@ -2,6 +2,7 @@
 // Task List: the team's to-dos, laid out like a personal focus app (Microsoft To Do, Things).
 //   left    smart lists (My Day, Important, Planned, My team, Urgent, Waiting, All) and one list per team
 //   middle  a quick-add bar, then compact rows: tick circle, title, one line of meta, star. Completed folds away.
+//           Planner and Calendar swap the rows for the day by the hour and the month (schedule.tsx).
 //   right   the open task: steps, My Day, due time, priority, note, who asked, what it waits on.
 // Star and My Day are personal (kept per person on the server); steps, note, due time and priority are shared
 // with the team doing the task and the person who asked for it.
@@ -10,13 +11,15 @@ import { createPortal } from "react-dom";
 import { patch, post } from "@/lib/api";
 import { ago, clock, minutesSince, duration, titleCase } from "@/lib/format";
 import { DEPARTMENT_LABEL, ROLE_LABEL } from "@/lib/roles";
+import { nextFree, onDay, overdue, prio, startOfDay } from "@/lib/schedule";
 import { useHeal } from "@/lib/store";
 import { toast } from "@/lib/toast";
 import { useApi } from "@/lib/useApi";
 import type { FulfilForm, Task, TaskStep } from "@/lib/types";
 import { Sheet } from "../overlay";
 import { answerLines, BedPicker, ChoiceForm } from "../stay";
-import { Button, cx, ErrorNote, Icon, IconTile, Info, Ring, TierBadge } from "../ui";
+import { Button, cx, ErrorNote, Icon, IconTile, Info, Ring, Segmented, TierBadge } from "../ui";
+import { Calendar, DayAgenda, Planner, type Schedule, Unscheduled } from "./schedule";
 import type { Answers } from "./steps";
 
 type Prio = "routine" | "urgent" | "stat";
@@ -29,8 +32,6 @@ const PRIO: Record<Prio, { label: string; cls: string; ring: string }> = {
 const STATUS: Record<string, string> = { pending: "To do", in_progress: "In progress", blocked: "Waiting on other work", done: "Done" };
 
 const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD in the person's own time zone
-const prio = (t: Task): Prio => t.payload?.priority ?? "routine";
-const overdue = (t: Task) => !!t.payload?.due_at && t.status !== "done" && new Date(t.payload.due_at) < new Date();
 function dueText(iso: string) {
   const d = new Date(iso);
   const day = d.toLocaleDateString("en-CA");
@@ -47,7 +48,7 @@ const toLocalInput = (iso?: string) => {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
 };
 
-interface ListDef { id: string; label: string; icon: string; color: string; hint: string; match: (t: Task) => boolean }
+interface ListDef { id: string; label: string; icon: string; color: string; hint: string; match: (t: Task) => boolean; count?: (open: Task[]) => number }
 
 export function TaskList() {
   const { tasks, role, user, persona, encounters, patient, reload, param } = useHeal();
@@ -58,10 +59,18 @@ export function TaskList() {
 
   const inMyDay = (t: Task) => t.payload?.my_day?.[me] === today() || (t.assigned_role === role && t.status === "in_progress");
   const starred = (t: Task) => !!t.payload?.starred_by?.includes(me);
+  // Planner and Calendar show one scope at a time: this team's work (and what this person asked for), or everyone's.
+  const ours = (t: Task) => t.assigned_role === role || t.payload?.requested_by === persona.name;
+  const [scope, setScope] = useState<"ours" | "all">(() => (tasks.some((t) => t.status !== "done" && ours(t)) ? "ours" : "all"));
+  const [day, setDay] = useState(() => startOfDay(new Date()));
+  const [drag, setDrag] = useState<Schedule["drag"]>(null);
+  const inScope = (t: Task) => scope === "all" || ours(t);
   const smart: ListDef[] = [
     { id: "myday", label: "My Day", icon: "wb_sunny", color: "var(--c-orange)", hint: "What you plan to get through today. Jobs you have started are here too.", match: inMyDay },
     { id: "important", label: "Important", icon: "star", color: "var(--c-pink)", hint: "Tasks you starred. Only you see your stars.", match: starred },
     { id: "planned", label: "Planned", icon: "event", color: "var(--c-blue)", hint: "Tasks with a due time, soonest first.", match: (t) => !!t.payload?.due_at },
+    { id: "planner", label: "Planner", icon: "schedule", color: "var(--c-teal)", hint: "One day by the hour. Drag a task to set its due time; everyone doing it sees the change.", match: inScope, count: (open) => onDay(open, new Date()).length },
+    { id: "calendar", label: "Calendar", icon: "calendar_month", color: "var(--c-purple)", hint: "The month at a glance. Pick a day to see its schedule, or drag a task to another day.", match: inScope, count: () => 0 },
     { id: "team", label: "My team", icon: "group", color: "var(--c-teal)", hint: `Everything sent to ${ROLE_LABEL[role] ?? "your team"}.`, match: (t) => t.assigned_role === role },
     { id: "urgent", label: "Urgent", icon: "priority_high", color: "var(--c-red)", hint: "Now and urgent tasks for every team.", match: (t) => prio(t) !== "routine" },
     { id: "waiting", label: "Waiting", icon: "hourglass_top", color: "var(--c-gray)", hint: "Tasks that unlock by themselves when the work they wait on is done.", match: (t) => t.status === "blocked" },
@@ -70,7 +79,7 @@ export function TaskList() {
   const teams: ListDef[] = [...new Set(all.map((t) => t.department))].sort((a, b) => (DEPARTMENT_LABEL[a] ?? a).localeCompare(DEPARTMENT_LABEL[b] ?? b))
     .map((d) => ({ id: `dept:${d}`, label: DEPARTMENT_LABEL[d] ?? titleCase(d), icon: "list", color: "var(--c-gray)", hint: `Tasks for the ${DEPARTMENT_LABEL[d] ?? d} team.`, match: (t: Task) => t.department === d }));
   const lists = [...smart, ...teams];
-  const openCount = (l: ListDef) => all.filter((t) => t.status !== "done" && l.match(t)).length;
+  const openCount = (l: ListDef) => { const o = all.filter((t) => t.status !== "done" && l.match(t)); return l.count ? l.count(o) : o.length; };
 
   const deep = param && /^\d+$/.test(param) ? Number(param) : null;
   const [listId, setListId] = useState<string>(() => {
@@ -80,7 +89,7 @@ export function TaskList() {
     return tasks.some((t) => t.status !== "done" && inMyDay(t)) ? "myday" : tasks.some((t) => t.assigned_role === role) ? "team" : "all";
   });
   useEffect(() => { try { localStorage.setItem("heal.tasklist", listId); } catch {} }, [listId]);
-  const list = lists.find((l) => l.id === listId) ?? smart[6];
+  const list = lists.find((l) => l.id === listId) ?? smart.find((l) => l.id === "all")!;
 
   const [sel, setSel] = useState<number | null>(deep);
   useEffect(() => { if (deep) setSel(deep); }, [deep]);
@@ -129,6 +138,13 @@ export function TaskList() {
     edit(t, on ? { my_day: today() } : { clear_my_day: true }, { payload: { my_day: days } });
   };
   const act = { tick, star, toggleDay, edit, canTick, canEdit, starred, inMyDay, who };
+
+  const timed = listId === "planner" || listId === "calendar";
+  const schedule: Schedule = {
+    tasks: inList, day, setDay, sel, pick: (id) => setSel(sel === id ? null : id), canMove: canEdit, name: (t) => who(t)?.full_name, drag, setDrag,
+    move: (t, to) => { const iso = to.toISOString(); edit(t, { due_at: iso }, { payload: { ...t.payload, due_at: iso } }); },
+  };
+  const beside = listId === "planner" ? <Unscheduled {...schedule} /> : <DayAgenda {...schedule} openDay={() => setListId("planner")} />;
 
   async function add(title: string, extra: { priority: Prio; due?: string; role: string; encounter?: number }) {
     setErr(null);
@@ -191,23 +207,24 @@ export function TaskList() {
             ))}
           </div>
 
-          <header className="mb-4 flex items-center gap-3">
+          <header className={cx("mb-4 flex items-center gap-3", timed && "flex-wrap @lg:flex-nowrap")}>
             <IconTile icon={list.icon} color={list.color} size={40} />
             <div className="min-w-0 flex-1">
               <h1 className="flex items-center gap-1.5 truncate text-heading font-bold tracking-[-0.02em] @xl:text-[26px] @xl:leading-8">
                 {list.label}<Info text={list.hint} label={`About ${list.label}`} />
               </h1>
               <p className="truncate text-[12.5px] text-muted">
-                {listId === "myday" ? dateLine : `${open.length} open${done.length ? ` · ${done.length} done` : ""}`}
+                {timed ? `${openCount(smart.find((l) => l.id === "planner")!)} due today · ${open.length} open` : listId === "myday" ? dateLine : `${open.length} open${done.length ? ` · ${done.length} done` : ""}`}
               </p>
             </div>
-            {inList.length > 0 && <Ring value={progress} size={38} stroke={4} color={list.color}
+            {timed && <div className="order-last w-full @lg:order-none @lg:w-auto"><Segmented value={scope} onChange={setScope} options={[{ id: "ours", label: "My team" }, { id: "all", label: "Everyone" }]} /></div>}
+            {!timed && inList.length > 0 && <Ring value={progress} size={38} stroke={4} color={list.color}
               label={<span className="text-[10.5px] font-bold tnum text-ink">{Math.round(progress * 100)}%</span>} />}
             <div className="flex items-center gap-0.5">
               {listId === "myday" && <IconBtn icon="lightbulb" label="Suggestions from your team's list" on={suggest} onClick={() => setSuggest(!suggest)} />}
               <IconBtn icon="search" label="Find a task" on={searching} onClick={() => { setSearching(!searching); if (searching) setQ(""); }} />
-              <IconBtn icon="swap_vert" label={`Sorted by ${sort === "due" ? "due time" : sort}. Change`}
-                onClick={() => setSort(sort === "priority" ? "due" : sort === "due" ? "newest" : "priority")} />
+              {!timed && <IconBtn icon="swap_vert" label={`Sorted by ${sort === "due" ? "due time" : sort}. Change`}
+                onClick={() => setSort(sort === "priority" ? "due" : sort === "due" ? "newest" : "priority")} />}
             </div>
           </header>
 
@@ -217,7 +234,7 @@ export function TaskList() {
               <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a task, patient or team"
                 onKeyDown={(e) => e.key === "Escape" && (setSearching(false), setQ(""))}
                 className="min-w-0 flex-1 bg-transparent text-body outline-none placeholder:text-faint" />
-              <span className="text-[11.5px] text-faint">Sorted by {sort === "due" ? "due time" : sort}</span>
+              <span className={cx("text-[11.5px] text-faint", timed && "hidden")}>Sorted by {sort === "due" ? "due time" : sort}</span>
             </label>
           )}
 
@@ -234,14 +251,22 @@ export function TaskList() {
             </div>
           )}
 
-          <QuickAdd role={role} onAdd={add} encounters={encounters} patientName={(id) => patient(id)?.full_name} />
+          <QuickAdd role={role} onAdd={add} encounters={encounters} patientName={(id) => patient(id)?.full_name}
+            suggestDue={timed && day >= startOfDay(new Date()) ? toLocalInput(nextFree(inList.filter(canEdit), day).toISOString()) : ""} />
           {err && <div className="mt-3"><ErrorNote error={err} /></div>}
 
-          <ul className="mt-3 space-y-1.5">
-            {open.map((t) => <Row key={t.id} t={t} sel={sel === t.id} pick={() => setSel(sel === t.id ? null : t.id)} act={act} showTeam={listId !== "team"} showDay={listId !== "myday"} />)}
-          </ul>
+          {timed && (
+            <div className="mt-3 space-y-4">
+              {listId === "planner" ? <Planner {...schedule} /> : <Calendar {...schedule} />}
+              {!wide && beside}
+            </div>
+          )}
 
-          {!open.length && !done.length && (
+          {!timed && <ul className="mt-3 space-y-1.5">
+            {open.map((t) => <Row key={t.id} t={t} sel={sel === t.id} pick={() => setSel(sel === t.id ? null : t.id)} act={act} showTeam={listId !== "team"} showDay={listId !== "myday"} />)}
+          </ul>}
+
+          {!timed && !open.length && !done.length && (
             <div className="mt-10 flex flex-col items-center text-center animate-rise">
               <IconTile icon={list.icon} color={list.color} size={52} />
               <p className="mt-3 text-title font-semibold">{q ? "Nothing matches" : listId === "myday" ? "Focus on your day" : "All clear"}</p>
@@ -251,7 +276,7 @@ export function TaskList() {
             </div>
           )}
 
-          {done.length > 0 && (
+          {!timed && done.length > 0 && (
             <div className="mt-5">
               <button onClick={() => setShowDone(!showDone)} className="fx-soft inline-flex h-8 items-center gap-1 rounded-lg bg-well px-2.5 text-[12.5px] font-semibold text-ink-2">
                 <Icon name={showDone ? "expand_more" : "chevron_right"} size={18} />Completed<span className="tnum text-faint">{done.length}</span>
@@ -266,8 +291,10 @@ export function TaskList() {
         {/* ---------------------------------------------------------------- details */}
         {wide && (current ? (
           <aside className="sticky top-2 max-h-[calc(100dvh-7rem)] overflow-y-auto pb-2 animate-rise">
-            <Detail key={current.id} t={current} act={act} close={() => setSel(null)} wide />
+            <Detail key={current.id} t={current} act={act} close={() => setSel(null)} wide={!timed} />
           </aside>
+        ) : timed ? (
+          <aside className="sticky top-2">{beside}</aside>
         ) : (
           <aside className="sticky top-2">
             <div className="grid h-56 place-items-center rounded-card border border-dashed border-line-strong text-center text-[13px] text-muted">
@@ -373,14 +400,17 @@ function Row({ t, sel, pick, act, showTeam, showDay }: { t: Task; sel: boolean; 
   );
 }
 
-function QuickAdd({ role, onAdd, encounters, patientName }: {
+function QuickAdd({ role, onAdd, encounters, patientName, suggestDue = "" }: {
   role: string; onAdd: (title: string, extra: { priority: Prio; due?: string; role: string; encounter?: number }) => Promise<void>;
   encounters: { id: number; patient_id: number; status: string }[]; patientName: (id: number) => string | undefined;
+  /** Planner and Calendar offer the next free time on the day being looked at (datetime-local text). */
+  suggestDue?: string;
 }) {
   const [title, setTitle] = useState("");
   const [focus, setFocus] = useState(false);
   const [priority, setPriority] = useState<Prio>("routine");
-  const [due, setDue] = useState("");
+  const [picked, setDue] = useState<string | null>(null);
+  const due = picked ?? suggestDue; // the suggestion moves on by itself until the person picks or clears a time
   const [team, setTeam] = useState(role);
   const [enc, setEnc] = useState<number | "">("");
   const [busy, setBusy] = useState(false);
@@ -394,7 +424,7 @@ function QuickAdd({ role, onAdd, encounters, patientName }: {
     if (!title.trim() || busy) return;
     setBusy(true);
     await onAdd(title.trim(), { priority, due: due || undefined, role: team, encounter: enc === "" ? undefined : enc });
-    setBusy(false); setTitle(""); setPriority("routine"); setDue(""); setEnc("");
+    setBusy(false); setTitle(""); setPriority("routine"); setDue(null); setEnc("");
   }
   const chip = "h-7 rounded-full border border-line bg-canvas px-2.5 text-[12px] text-ink-2 outline-none focus:border-primary";
   return (
