@@ -35,8 +35,11 @@ FIELD_QUESTION = {
     "study": "Which study, for example CT head or chest X-ray?",
 }
 YES = re.compile(r"^\s*(y|yes|yeah|yep|ok|okay|confirm|go ahead|do it|sure)\b", re.I)
+PRONOUN = re.compile(r"^\s*(him|her|them|he|she|they|his|hers|their|it|(the |this |same |that )*(patient|pt|one))\s*$", re.I)
 CANCEL = re.compile(r"^\s*(no|nope|cancel|never ?mind|stop|forget it)\b", re.I)
 ROLE_FOR = [  # who a free-text task goes to, by the words used
+    (r"physio", "physio", "physiotherapist"), (r"occupational therap", "occ_therapy", "occupational_therapist"),
+    (r"dieti[ct]ian", "dietetics", "dietitian"), (r"social work", "social_work", "social_worker"),
     (r"pharmac", "pharmacy", "pharmacist"), (r"radiolog|imaging", "radiology", "radiologist"),
     (r"porter|transport|ward|bed", "ward", "ward_nurse"), (r"reception|family|next of kin|relative|front desk", "reception", "reception"),
     (r"doctor|physician|consult", "ed", "ed_physician"), (r"nurse|vitals|obs\b", "ed", "ed_nurse"),
@@ -125,12 +128,44 @@ class Turn:
 
     def ask(self, g: Guess, seq: int, question: str, *, missing: list[str], patient: Patient | None = None,
             confirm: bool = False, candidates: list[Patient] | None = None, frame: dict | None = None) -> None:
-        """Ask instead of guessing, with a small form in the chat (a frame) so the answer is a tap, not typing."""
+        """Ask instead of guessing, with a small form in the chat (a frame) so the answer is a tap, not typing.
+        One question at a time: a second one waits its turn behind the first."""
+        if self.thread.pending:
+            self.queue(g, seq, patient)
+            return
         self.thread.pending = {"intent": g.intent, "text": g.text, "fields": g.fields, "missing": missing,
                                "confidence": g.confidence, "patient_id": patient.id if patient else None,
                                "confirm": confirm, "question": question}
         frame = frame or self.frame(g, missing, patient, candidates, confirm)
         self.leaf(g, "needs_input", question, seq, verify=confirm, patient=patient, frame=frame)
+
+    def queue(self, g: Guess, seq: int, patient: Patient | None = None) -> None:
+        """Hold a request until the open question is answered; run_rest() then picks it up by itself."""
+        held = {"intent": g.intent, "text": g.text, "fields": g.fields, "confidence": g.confidence,
+                "patient_ref": g.patient_ref, "patient_id": patient.id if patient else None}
+        self.thread.pending = {**self.thread.pending, "rest": [*(self.thread.pending.get("rest") or []), held]}
+        self.leaf(g, "queued", "Next up: I'll do this once you've answered the question above.", seq, patient=patient)
+
+    def run_all(self, items: list[tuple[Guess, str | None, int | None]], first: int = 1) -> None:
+        """Run requests in order. An open question holds back only what depends on it: requests for a patient whose
+        folder isn't open yet, or ones with a question of their own (see ask)."""
+        for seq, (g, note, patient_id) in enumerate(items, start=first):
+            if (self.thread.pending or {}).get("intent") == "new_case":
+                self.queue(g, seq)
+            else:
+                self.handle(g, seq, note, patient_id=patient_id)
+
+    def run_rest(self, rest: list[dict]) -> None:
+        """The question was answered: carry on with the requests that were waiting behind it."""
+        self.settle_queue("answered")
+        self.run_all([(Guess(r["intent"], r["text"], r["confidence"], dict(r["fields"]), r.get("patient_ref")), None,
+                       r.get("patient_id")) for r in rest], first=2)
+
+    def settle_queue(self, status: str) -> None:
+        for r in self.db.scalars(select(LiaisonRequest).where(LiaisonRequest.thread_id == self.thread.id,
+                                                              LiaisonRequest.status == "queued")):
+            r.status = status
+        self.db.commit()
 
     def frame(self, g: Guess, missing: list[str], patient: Patient | None, candidates: list[Patient] | None, confirm: bool) -> dict:
         it = INTENTS[g.intent]
@@ -346,7 +381,10 @@ class Turn:
     def do_task(self, g, seq, p, enc, verify, note):
         title = str(g.fields.get("title") or g.text).strip()
         title = title[0].upper() + title[1:] if title else "Follow up"
-        dept, role = g.fields.get("department"), g.fields.get("role")
+        from app.hospital import ROLES
+
+        owner = next((r for r in ROLES if r.role == g.fields.get("role")), None)  # a model's role counts only if it exists
+        dept, role = (owner.dept, owner.role) if owner else (None, None)
         if not dept:
             for pat, d, r_ in ROLE_FOR:
                 if re.search(pat, g.text, re.I):
@@ -454,10 +492,7 @@ def _resume(turn: Turn, text: str, answer: dict | None = None) -> bool:
     if answer:
         return _resume_answer(turn, pend, answer)
     if CANCEL.match(text):
-        turn.thread.pending = None
-        turn.db.commit()
-        turn.leaves.append({"status": "cancelled", "summary": "OK, I've dropped that.", "seq": 1, "intent": pend["intent"],
-                            "label": INTENTS[pend["intent"]].label, "tier": INTENTS[pend["intent"]].tier})
+        _drop(turn, pend)
         return True
     g = Guess(pend["intent"], pend["text"], pend["confidence"], dict(pend["fields"]))
     missing = list(pend.get("missing") or [])
@@ -467,6 +502,7 @@ def _resume(turn: Turn, text: str, answer: dict | None = None) -> bool:
             return False
         turn.thread.pending = None
         turn.handle(g, 1, confirmed=True, patient_id=patient_id)
+        turn.run_rest(pend.get("rest") or [])
         return True
     if "patient" in missing:
         found = _match_patients(turn.db, text, None)
@@ -493,16 +529,24 @@ def _resume(turn: Turn, text: str, answer: dict | None = None) -> bool:
         g.fields.update({k: v for k, v in got.items() if k not in g.fields or k in missing})
     turn.thread.pending = None
     turn.handle(g, 1, patient_id=patient_id)
+    turn.run_rest(pend.get("rest") or [])
     return True
+
+
+def _drop(turn: Turn, pend: dict) -> None:
+    """"Cancel" drops the open question and whatever was waiting behind it, and says so."""
+    turn.thread.pending = None
+    turn.settle_queue("cancelled")
+    n = len(pend.get("rest") or [])
+    also = f", and the {n} request{'s' if n != 1 else ''} waiting behind it" if n else ""
+    turn.leaves.append({"status": "cancelled", "summary": f"OK, I've dropped that{also}.", "seq": 1, "intent": pend["intent"],
+                        "label": INTENTS[pend["intent"]].label, "tier": INTENTS[pend["intent"]].tier})
 
 
 def _resume_answer(turn: Turn, pend: dict, answer: dict) -> bool:
     """An answer from a frame in the chat: a tap or a small form, so nothing has to be parsed from words."""
     if answer.get("cancel"):
-        turn.thread.pending = None
-        turn.db.commit()
-        turn.leaves.append({"status": "cancelled", "summary": "OK, I've dropped that.", "seq": 1, "intent": pend["intent"],
-                            "label": INTENTS[pend["intent"]].label, "tier": INTENTS[pend["intent"]].tier})
+        _drop(turn, pend)
         return True
     g = Guess(pend["intent"], pend["text"], pend["confidence"], dict(pend["fields"]))
     patient_id = answer.get("patient_id") or pend.get("patient_id")
@@ -515,6 +559,7 @@ def _resume_answer(turn: Turn, pend: dict, answer: dict) -> bool:
     g.fields.update(got)
     turn.thread.pending = None
     turn.handle(g, 1, confirmed=bool(answer.get("confirm")) and bool(pend.get("confirm")), patient_id=int(patient_id) if patient_id else None)
+    turn.run_rest(pend.get("rest") or [])
     return True
 
 
@@ -532,20 +577,22 @@ def _route(turn: Turn, text: str) -> tuple[Classified | None, str | None]:
                              if best else "Could you say a bit more about what you need?")
         return cls, q
     thread.pending = None
+    turn.settle_queue("cancelled")  # a new request instead of an answer drops the old question and what waited on it
     guesses = cls.guesses  # weak guesses inside a bundle still run, with a verify flag
     ordered = sorted(guesses, key=lambda g: INTENTS[g.intent].rank)
     moved = [g for i, g in enumerate(ordered) if guesses.index(g) != i]
-    for seq, g in enumerate(ordered, start=1):
+    # "Ceftriaxone and a CT head for Aiman": a request that names nobody is for the one patient the message names.
+    named = _match_patients(db, text, None) if len(ordered) > 1 and not any(g.intent == "new_case" for g in ordered) else []
+    items: list[tuple[Guess, str | None, int | None]] = []
+    for g in ordered:
         note = None
         if g in moved and g.intent == "new_case":
             note = "Ran first so the other requests have a case folder to file into."
         elif g in moved and g.intent == "triage":
             note = "Triage runs before orders."
-        turn.handle(g, seq, note)
-        if turn.thread.pending:  # a request is waiting on an answer: later ones wait too
-            for rest_seq, rest in enumerate(ordered[seq:], start=seq + 1):
-                turn.leaf(rest, "queued", "Waiting until the request above is answered. Send it again after.", rest_seq)
-            break
+        ours = len(named) == 1 and (not g.patient_ref or PRONOUN.match(g.patient_ref)) and not _match_patients(db, g.text, None)
+        items.append((g, note, named[0].id if ours else None))
+    turn.run_all(items)
     return cls, None
 
 

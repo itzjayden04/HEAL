@@ -8,6 +8,7 @@ from app.autonomy import tool
 from app.dosing import compute_dose
 from app.llm import get_llm
 from app.models import Bed, Encounter, FormularyDrug, Patient, Task, Tier
+from app.stay import ED_WARDS
 
 
 # ---------- T0: read ----------
@@ -315,7 +316,7 @@ def suggest_bed(ctx, encounter_id: int, ward: str | None = None) -> dict:
         raise ValueError(f"{p.full_name} already has a ward bed.")
     text = (enc.chief_complaint or "").lower()
     want = "isolation" if any(w in text for w in ("tb", "tuberculosis", "covid", "measles", "chickenpox", "isolation")) else None
-    stmt = select(Bed).where(Bed.status == "free", Bed.ward != "ED Cubicles")
+    stmt = select(Bed).where(Bed.status == "free", Bed.ward.not_in(ED_WARDS))
     if want:
         stmt = stmt.where(Bed.bed_type == want)
     elif ward:

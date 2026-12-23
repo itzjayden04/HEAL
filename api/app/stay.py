@@ -224,6 +224,9 @@ def patient_of(db: Session, encounter_id: int | None) -> tuple[Encounter | None,
     return enc, (db.get(Patient, enc.patient_id) if enc else None)
 
 
+ED_WARDS = ("ED Resus", "ED Cubicles")  # every other ward's beds are inpatient beds
+
+
 def move_bed(db: Session, enc: Encounter, bed_id: int, *, who: str, username: str, role: str) -> list[str]:
     """Put the patient in another bed. The old bed goes to cleaning and housekeeping gets the job."""
     done: list[str] = []
@@ -240,6 +243,7 @@ def move_bed(db: Session, enc: Encounter, bed_id: int, *, who: str, username: st
     was_dirty = new.status == "cleaning"
     new.status, new.patient_id = "occupied", enc.patient_id
     enc.bed_id = new.id
+    admit(enc, new)
     stay = dict(enc.stay or {})
     if stay.get("reserved_bed_id") == new.id:
         stay.pop("reserved_bed_id")
@@ -259,6 +263,25 @@ def move_bed(db: Session, enc: Encounter, bed_id: int, *, who: str, username: st
     audit.record(db, actor=who, actor_type="human", role=role, action="bed.assigned", entity="encounter", entity_id=enc.id,
                  tier=Tier.T1.value, details={"bed": new.label, "from": old.label if old else None})
     return done
+
+
+def admit(enc: Encounter, bed: Bed) -> bool:
+    """A patient in a ward bed is an inpatient, whichever screen put them there: they leave the ED lists and show on
+    the ward and its Discharges page. True if this changed the visit."""
+    if bed.ward in ED_WARDS or (enc.encounter_type == "inpatient" and enc.department != "ed"):
+        return False
+    enc.department, enc.encounter_type = "ward", "inpatient"
+    if enc.status not in ("discharging", "discharged"):
+        enc.status = "admitted"
+    return True
+
+
+def admit_placed(db: Session) -> int:
+    """Visits put in a ward bed before admit() existed still say ED. Brings them in line on start; safe to repeat."""
+    n = sum(admit(e, b) for e, b in db.execute(select(Encounter, Bed).join(Bed, Bed.id == Encounter.bed_id)
+                                               .where(Encounter.department == "ed", Encounter.status != "discharged")))
+    db.commit()
+    return n
 
 
 def reserve_bed(db: Session, enc: Encounter, bed_id: int | None, *, who: str, role: str) -> list[str]:

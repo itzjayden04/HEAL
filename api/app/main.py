@@ -19,6 +19,10 @@ async def lifespan(_: FastAPI):
     init_db()
     with SessionLocal() as db:  # bring work types, agents and tools in line with app/hospital.py
         logging.getLogger("heal").info("Hospital catalogue synced: %s new", hospital.sync(db))
+    from app import stay
+
+    with SessionLocal() as db:
+        logging.getLogger("heal").info("Visits: %s in a ward bed marked admitted", stay.admit_placed(db))
     logging.getLogger("heal").info("Accounts: %s created (one per work type)", ensure_accounts())
     from app import messages as staff_messages
 
