@@ -14,7 +14,7 @@ export const GLOSSARY: Record<string, string> = {
   "Vitals": "The basic observations: heart rate, blood pressure, breathing rate, oxygen, temperature and pain.",
   Approval: "A suggestion an agent drafted (T2). It does nothing until the right person approves it.",
   "Sign-off": "A person reads what an agent drafted and approves or signs it. Their name goes on it, not the agent's.",
-  Contraindicated: "Not safe for this patient, for example because of an allergy or weak kidneys. HEAL blocks it.",
+  Contraindicated: "Not safe for this patient, for example because of an allergy, a gene result or weak kidneys. HEAL blocks it.",
   Formulary: "The hospital's list of approved medicines with their standard doses. Doses are calculated from it, never guessed.",
   Verification: "The pharmacist's check of a medicine order a doctor approved, before it is given.",
   Handover: "Passing a patient's care to the next shift or team, with what they need to know.",

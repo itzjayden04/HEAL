@@ -25,7 +25,7 @@ export function buildNotes(h: Heal, audit: AuditEntry[]): Note[] {
     const d = describeApproval(a);
     if (a.payload.contraindicated) {
       notes.push({ id: `a${a.id}`, ts: a.created_at, kind: "critical", icon: "block", approvalId: a.id, patientId: a.patient_id,
-        title: `Allergy clash blocked: ${a.payload.drug}`, body: `${p?.full_name ?? "Patient"}. ${a.payload.warnings?.join(" ") ?? ""}` });
+        title: `Unsafe medicine blocked: ${a.payload.drug}`, body: `${p?.full_name ?? "Patient"}. ${a.payload.warnings?.join(" ") ?? ""}` });
     } else if (a.required_role === h.role) {
       notes.push({ id: `a${a.id}`, ts: a.created_at, kind: "approval", icon: d.icon, approvalId: a.id, patientId: a.patient_id,
         title: `${d.kind} needs your sign-off`, body: `${d.title} for ${p?.full_name ?? "a patient"}` });
