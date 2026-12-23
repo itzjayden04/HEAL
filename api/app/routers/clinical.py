@@ -13,7 +13,7 @@ from app import audit, messages, pgx, precision, stay, timeline
 from app.liaison import attachments as files
 from app.auth import actor, me, require_admin
 from app.db import get_db
-from app.dosing import DosingError, compute_dose
+from app.dosing import DosingError, block_reasons, compute_dose
 from app.models import Approval, AuditLog, Bed, Encounter, FormularyDrug, Patient, Task, Tier
 from app.schemas import (
     ApprovalOut,
@@ -628,6 +628,13 @@ def list_approvals(status: str | None = "pending", role: str | None = None, db: 
     return db.scalars(stmt).all()
 
 
+def _unsafe_now(db: Session, a: Approval) -> list[str]:
+    """Re-run the allergy, gene and kidney checks on today's record. A draft can be older than a result, or than the check."""
+    drug = db.scalar(select(FormularyDrug).where(FormularyDrug.name == a.payload.get("drug")))
+    patient = db.get(Patient, a.patient_id) if a.patient_id else None
+    return block_reasons(drug, patient) if drug and patient else []
+
+
 def _decide(approval_id: int, body: DecisionIn, decision: str, db: Session) -> Approval:
     a = db.get(Approval, approval_id)
     if a is None:
@@ -639,6 +646,15 @@ def _decide(approval_id: int, body: DecisionIn, decision: str, db: Session) -> A
         raise HTTPException(403, f"Only a {a.required_role.replace('_', ' ')} can decide this approval")
     if decision == "approved" and a.payload.get("contraindicated"):
         raise HTTPException(409, "Cannot approve a contraindicated suggestion")
+    if decision == "approved" and a.action == "medication_order" and (why := _unsafe_now(db, a)):
+        # Still pending, so it can be rejected. Marking it blocked makes every screen show why; the dose is left as drafted.
+        a.payload = {**a.payload, "contraindicated": True,
+                     "warnings": why + [w for w in a.payload.get("warnings") or [] if w not in why]}
+        audit.record(db, actor=body.decided_by, actor_type="human", role=body.role, action="approval.blocked",
+                     entity="approval", entity_id=a.id, tier=Tier.T2.value, details={"reasons": why})
+        db.commit()
+        raise HTTPException(409, f"{a.payload.get('drug')} is not safe for this patient. {' '.join(why)} "
+                                 "Reject it and choose another medicine.")
 
     ch = body.changes or {}
     if decision == "approved" and ch:
@@ -727,6 +743,16 @@ def verify_order(approval_id: int, body: VerifyIn, db: Session = Depends(get_db)
         raise HTTPException(403, "Only a pharmacist can verify an order")
     if body.supply_from not in SUPPLY_FROM:
         raise HTTPException(422, f"Supply from must be one of {SUPPLY_FROM}")
+    if why := _unsafe_now(db, a):
+        # Approved before the result (or the check) existed. Hold the dose; the pharmacist can still query the prescriber.
+        for t in _give_tasks(db, a):
+            t.status = "blocked"
+            t.payload = {**(t.payload or {}), "because": "safety check"}
+        audit.record(db, actor=body.decided_by, actor_type="human", role=body.role, action="order.blocked",
+                     entity="approval", entity_id=a.id, tier=Tier.T1.value, details={"reasons": why})
+        db.commit()
+        raise HTTPException(409, f"{a.payload.get('drug')} is not safe for this patient. {' '.join(why)} "
+                                 "The dose is on hold. Query it with the prescriber.")
     pl = {k: v for k, v in a.payload.items() if k != "query"}
     a.payload = {**pl, "verified_by": body.decided_by, "verified_at": datetime.now(timezone.utc).isoformat(),
                  "supply_from": body.supply_from, "days": body.days, "interventions": body.interventions[:8], "verify_note": body.note}

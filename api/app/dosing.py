@@ -45,6 +45,19 @@ def _round_down(value: float, step: float) -> float:
     return round(math.floor(value / step + 1e-9) * step, 4)
 
 
+def block_reasons(drug: FormularyDrug, patient: Patient) -> list[str]:
+    """Why this drug must not go to this patient, on the record as it stands now. Empty when nothing blocks it."""
+    try:
+        r = compute_dose(drug, patient)
+    except DosingError:
+        # No dose can be worked out (no weight on record). Allergy and genes were already checked before that point;
+        # the kidney stop comes after it, so check it here.
+        low = (drug.renal_factor == 0 and drug.renal_egfr_threshold is not None and patient.egfr is not None
+               and patient.egfr < drug.renal_egfr_threshold)
+        return [f"Contraindicated: eGFR {patient.egfr:g} is below {drug.renal_egfr_threshold:g}."] if low else []
+    return r.warnings if r.contraindicated else []
+
+
 def compute_dose(drug: FormularyDrug, patient: Patient) -> DoseResult:
     res = DoseResult(drug=drug.name, dose=None, unit=drug.unit, route=drug.route, frequency=drug.frequency)
 
