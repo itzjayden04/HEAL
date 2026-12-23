@@ -283,3 +283,51 @@ def test_handover_is_edited_signed_and_sent_to_the_next_nurse(client):
     assert r.json()["status"] == "signed" and "Watch for: Falls" in r.json()["body"]
     inbox = client.get("/api/messages", headers=_as(client, "icu_nurse")).json()
     assert any(m["subject"].startswith("Handover from") for m in inbox)
+
+
+# ---------------------------------------------------------------- a ward bed makes the visit an inpatient one
+def _ed_visit(client, h):
+    return next(e for e in client.get("/api/encounters", headers=h).json() if e["department"] == "ed" and e["bed_id"])
+
+
+def _free(client, h, ward):
+    return next(b for b in client.get("/api/beds", headers=h).json() if b["status"] == "free" and b["ward"] == ward)
+
+
+def _visit(client, h, eid):
+    return next(e for e in client.get("/api/encounters", headers=h).json() if e["id"] == eid)
+
+
+def test_arranging_a_ward_bed_admits_the_ed_patient(client):
+    """Task list > Arrange it, as the bed manager: the patient must reach the ward and its Discharges page."""
+    bm = _as(client, "bed_manager")
+    enc = _ed_visit(client, bm)
+    t = client.post("/api/tasks", headers=bm, json={"title": "Find a ward bed", "encounter_id": enc["id"], "assigned_role": "bed_manager"})
+    assert t.status_code == 201, t.text
+    r = client.post(f"/api/tasks/{t.json()['id']}/fulfil", headers=bm, json={"answers": {}, "bed_id": _free(client, bm, "Ward 3A")["id"]})
+    assert r.status_code == 200, r.text
+    now = _visit(client, bm, enc["id"])
+    assert (now["department"], now["encounter_type"], now["status"]) == ("ward", "inpatient", "admitted")
+
+
+def test_moving_between_ed_beds_stays_an_ed_visit(client):
+    bm = _as(client, "bed_manager")
+    enc = _ed_visit(client, bm)
+    r = client.patch(f"/api/encounters/{enc['id']}/stay", headers=bm, json={"bed_id": _free(client, bm, "ED Cubicles")["id"]})
+    assert r.status_code == 200, r.text
+    assert (r.json()["department"], r.json()["status"]) == ("ed", enc["status"])
+
+
+def test_visits_already_stuck_in_a_ward_bed_are_repaired_once(client):
+    from app import stay
+    from app.models import Bed, Encounter
+
+    bm = _as(client, "bed_manager")
+    enc, bed = _ed_visit(client, bm), _free(client, bm, "Ward 3B")
+    with SessionLocal() as s:
+        s.get(Encounter, enc["id"]).bed_id = bed["id"]
+        b = s.get(Bed, bed["id"])
+        b.status, b.patient_id = "occupied", enc["patient_id"]
+        s.commit()
+        assert stay.admit_placed(s) == 1 and stay.admit_placed(s) == 0
+    assert _visit(client, bm, enc["id"])["department"] == "ward"

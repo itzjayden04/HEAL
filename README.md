@@ -135,9 +135,9 @@ Press **Open Chat** in the header (or Ctrl/Cmd+Alt+B) and type what you need, se
 
 Chat (ideas from MyTadbir's intent router; `app/liaison/` in the code):
 1. **Classifies** each part to an intent and department (keyword lexicon first; DeepSeek JSON when a key is set and the keywords aren't sure). Model output is checked against the catalogue and the formulary.
-2. **Splits** bundles into separate requests (`LX-YY-000001`), and **orders** them: open the case folder first, triage before orders.
+2. **Splits** bundles into separate requests (`LX-YY-000001`), and **orders** them: open the case folder first, triage before orders. A part that asks for something no intent covers (a referral, an admission) becomes a task for the right team instead of being folded into the request before it.
 3. **Scores confidence**: below 50% it asks one question; 50 to 75% it routes but flags it, and confirms before any write.
-4. **Asks instead of guessing**: missing name, age, drug or study, or an ambiguous patient, and resumes when you answer.
+4. **Asks instead of guessing**: missing name, age, drug or study, or an ambiguous patient, and resumes when you answer. The other requests in the message still run; one that depends on the answer waits and then runs by itself.
 5. **Keeps context**: "paracetamol for him" means the patient you were just talking about.
 6. Runs every request through the same tier guard as everything else. Anything that acts on a patient or a machine is refused.
 

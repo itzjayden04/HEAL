@@ -13,8 +13,9 @@ from app import tools  # noqa: E402,F401
 from app.auth import ensure_admin  # noqa: E402
 from app.db import Base, SessionLocal, engine  # noqa: E402
 from app.liaison import router as L  # noqa: E402
+from app.liaison import classifier  # noqa: E402
 from app.liaison.classifier import keyword_classify  # noqa: E402
-from app.models import Approval, Patient, Task  # noqa: E402
+from app.models import Approval, LiaisonRequest, Patient, Task  # noqa: E402
 from app.seed import seed  # noqa: E402
 
 
@@ -212,3 +213,73 @@ def test_t3_requests_get_a_worked_plan_not_a_refusal(db, monkeypatch):
     monkeypatch.setattr(llm, "_client", llm.StubLLM())
     leaf = L.chat(db, t, "turn up the infusion pump").data["leaves"][0]
     assert leaf["status"] == "advised" and "clinician does it directly" in leaf["summary"]
+
+
+# ---------------------------------------------------------------- several requests in one message
+BUNDLE = "Ceftriaxone dose for Aiman Rahman, admit him to Ward 3A and refer to physio"
+
+
+def test_a_medicine_first_does_not_swallow_the_rest():
+    c = keyword_classify(BUNDLE, DRUGS)
+    assert [g.intent for g in c.guesses] == ["medication", "task", "task"]
+    # A second medicine is its own request; more about the first one is not.
+    c = keyword_classify("ceftriaxone for Aiman Rahman and amoxicillin for Mei Ling", DRUGS)
+    assert [g.fields.get("drug") for g in c.guesses] == ["Ceftriaxone", "Amoxicillin"]
+    c = keyword_classify("ceftriaxone dose for Aiman Rahman, 70 kg and penicillin allergy", DRUGS)
+    assert [g.intent for g in c.guesses] == ["medication"]
+
+
+def test_every_request_in_a_bundle_runs_for_the_named_patient(db):
+    t = L.new_thread(db, "ed_physician", "Dr Test")
+    leaves = L.chat(db, t, BUNDLE).data["leaves"]
+    assert {l["intent"]: l["status"] for l in leaves} == {"medication": "suggested", "task": "done"} and len(leaves) == 3
+    assert len({l["patient_id"] for l in leaves}) == 1 and leaves[0]["patient"] == "Aiman Rahman"
+    roles = {db.get(Task, l["task_id"]).assigned_role for l in leaves if l["task_id"]}
+    assert roles == {"ward_nurse", "physiotherapist"}
+
+
+def test_a_question_does_not_hold_up_the_other_requests(db):
+    t = L.new_thread(db, "ed_physician", "Dr Test")
+    leaves = L.chat(db, t, "Paracetamol for Aiman Rahman, amoxicillin or ceftriaxone for him and refer to physio").data["leaves"]
+    by = {l["text"].split()[0].lower(): l["status"] for l in leaves}
+    assert by["paracetamol"] == "needs_input" and by["refer"] == "done"
+
+
+def test_requests_waiting_on_an_answer_run_by_themselves(db):
+    t = L.new_thread(db, "ed_physician", "Dr Test")
+    r = L.chat(db, t, "New patient Ali Hassan with chest pain. Get a CT head and refer to physio")
+    assert [l["status"] for l in r.data["leaves"]] == ["needs_input", "queued", "queued"]
+    leaves = L.chat(db, t, "54").data["leaves"]
+    assert [(l["intent"], l["status"]) for l in leaves] == [("new_case", "done"), ("imaging", "suggested"), ("task", "done")]
+    assert len({l["patient_id"] for l in leaves}) == 1
+    assert not db.scalars(select(LiaisonRequest).where(LiaisonRequest.status == "queued")).all()
+
+
+def test_cancel_drops_what_was_waiting_and_says_so(db):
+    t = L.new_thread(db, "ed_physician", "Dr Test")
+    L.chat(db, t, "New patient Ali Hassan with chest pain. Get a CT head")
+    before = db.query(Approval).count()
+    assert "1 request waiting" in L.chat(db, t, "cancel").text
+    assert t.pending is None and db.query(Approval).count() == before
+
+
+class _FakeLLM:
+    name = "fake"
+
+    def __init__(self, intents):
+        self.intents, self.calls = intents, 0
+
+    def complete_json(self, *_a, **_k):
+        self.calls += 1
+        return {"intents": self.intents}
+
+
+def test_a_bundle_the_keywords_are_unsure_of_goes_to_the_model(monkeypatch):
+    llm = _FakeLLM([{"intent": "medication", "text": "ceftriaxone for Aiman", "confidence": 0.9, "fields": {"drug": "Ceftriaxone"}},
+                    {"intent": "medication", "text": "codeine for Mei Ling", "confidence": 0.9, "fields": {}}])
+    monkeypatch.setattr(classifier, "get_llm", lambda: llm)
+    assert classifier.classify("ceftriaxone dose for Aiman", DRUGS).classifier == "keyword fast path" and llm.calls == 0
+    c = classifier.classify("ceftriaxone dose for Aiman, codeine for Mei Ling, find a bed in Ward 3A", DRUGS)
+    assert llm.calls == 1
+    # The second medicine doesn't inherit the first one's drug, and the bed the model left out still runs.
+    assert [(g.intent, g.fields.get("drug")) for g in c.guesses] == [("medication", "Ceftriaxone"), ("medication", None), ("beds", None)]

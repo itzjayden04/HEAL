@@ -686,7 +686,6 @@ def _decide(approval_id: int, body: DecisionIn, decision: str, db: Session) -> A
         enc = db.get(Encounter, a.encounter_id)
         # Same knock-on work as any bed move: the old bed is booked for cleaning, a still-dirty new bed gets an urgent clean.
         stay.move_bed(db, enc, bed.id, who=body.decided_by, username=me().username, role=body.role)
-        enc.department, enc.encounter_type, enc.status = "ward", "inpatient", "admitted"
     if decision == "approved" and a.action == "medication_order":
         # The human's approval is what creates the follow-up work, not the agent.
         p = a.payload

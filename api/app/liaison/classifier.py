@@ -29,6 +29,7 @@ class Guess:
     fields: dict = field(default_factory=dict)
     patient_ref: str | None = None
     reason: str = ""
+    sure: bool = True  # False: the text may hold another request the keywords can't name, so don't skip the LLM
 
 
 @dataclass
@@ -88,7 +89,27 @@ def _guess(segment: str, drugs: list[str]) -> Guess | None:
     if s2:
         conf *= s1 / (s1 + s2) + 0.25  # a close second lowers confidence, but a lone runner-up should not sink it
         conf = min(conf, 0.95)
-    return Guess(key, segment.strip(), round(conf, 2), reason=f"keyword match ({s1:g})")
+    # A new patient's story is full of commas and other words; anywhere else they can hide a second request.
+    sure = key == "new_case" or (len(ranked) == 1 and "," not in segment)
+    return Guess(key, segment.strip(), round(conf, 2), reason=f"keyword match ({s1:g})", sure=sure)
+
+
+# A clause that opens like this asks for something, so it is never folded into the request before it.
+_ASK = (r"(?:please\s+)?(?:can you\s+|could you\s+)?(?:admit|refer|ask|call|book|arrange|order|get|tell|find|send|start|remind|notify|inform|"
+        r"request|schedule|transfer|move|suggest|prescribe|summari[sz]e|organi[sz]e|contact|page|triage|discharge|open|register|"
+        r"check|hand|create|make|let)\b")
+ASK_LEAD = re.compile(r"^\s*" + _ASK, re.I)
+_ASK_COMMA = re.compile(r",\s+(?=" + _ASK + ")", re.I)
+
+
+def _own_request(prev: Guess, seg: str, g: Guess, drugs: list[str]) -> bool:
+    """The same kind of request twice in a row: a second one ("... and amoxicillin for Mei"), or more about the first?"""
+    if g.intent == "medication":
+        new = match_drugs(seg, drugs)
+        return bool(new) and new != match_drugs(prev.text, drugs)
+    if g.intent == "imaging":
+        return _STUDY.search(seg) is not None and _STUDY.search(prev.text) is not None
+    return g.intent == "task" and ASK_LEAD.match(seg) is not None
 
 
 def _segments(text: str) -> list[str]:
@@ -99,6 +120,7 @@ def _segments(text: str) -> list[str]:
         for p in parts:
             nxt.extend(x for x in re.split(re.escape(sp), " " + p + " ", flags=re.I) if x.strip())
         parts = nxt
+    parts = [x for p in parts for x in _ASK_COMMA.split(p)]
     return [p.strip(" ,.") for p in parts if p.strip(" ,.")]
 
 
@@ -116,9 +138,14 @@ def keyword_classify(text: str, drugs: list[str]) -> Classified:
     guesses: list[Guess] = []
     for seg in _segments(text):
         g = _guess(seg, drugs)
-        if g is None or (guesses and guesses[-1].intent == g.intent):
+        if g is None and guesses and MESSAGE_LEAD.match(seg):
+            g = Guess("message", seg, 0.9, reason="starts like a message to staff", sure=False)
+        if g is None and guesses and ASK_LEAD.match(seg):  # asks for something no phrase names: hand it to a team
+            g = Guess("task", seg, 0.8, reason="asks for something", sure=False)
+        if g is None or (guesses and guesses[-1].intent == g.intent and not _own_request(guesses[-1], seg, g, drugs)):
             if guesses:  # a segment with no intent of its own belongs to the one before it
                 guesses[-1].text += " and " + seg
+                guesses[-1].sure = guesses[-1].sure and guesses[-1].intent == "new_case"
             continue
         guesses.append(g)
     if not guesses:
@@ -239,7 +266,10 @@ def find_patient_ref(text: str) -> str | None:
 
 # ---------------------------------------------------------------- DeepSeek
 def _system(drugs: list[str]) -> str:
+    from app.hospital import ROLES
+
     lines = "\n".join(f"- {i.key}: {i.hint}" for i in INTENTS.values())
+    roles = ", ".join(r.role for r in ROLES if r.role != "admin")
     return f"""You are the intent router for HEAL, a hospital coordination layer. You only classify and extract.
 You never answer the clinician, never give medical advice, and never pick doses, levels or diagnoses.
 
@@ -259,9 +289,9 @@ fields by intent:
 - medication: drug
 - precision: drug (the medicine named, any spelling, or leave out)
 - beds: ward (e.g. "Ward 3A", "ICU") or null
-- task / discharge: title (short imperative), department (reception/ed/radiology/pharmacy/ward), role
-  (reception/ed_nurse/ed_physician/radiologist/pharmacist/ward_nurse) for who should do it
-Rules: split bundled requests into separate intents in the order written; one problem is one intent. Only use
+- task / discharge: title (short imperative), role for who should do it, one of: {roles}
+Rules: split bundled requests into separate intents in the order written; one problem is one intent. Never drop a
+request: anything asked for that fits no other intent (an admission, a referral, a call) is its own task. Only use
 fields the clinician actually said: leave a field out rather than guess it. Anything that would act on a patient
 or a machine (surgery, procedures, giving a drug, changing a device) is out_of_scope."""
 
@@ -307,7 +337,7 @@ def classify(text: str, drugs: list[str], context: str = "") -> Classified:
         quick.classifier = "keyword fast path"
         return quick  # the person checks who it goes to in the chat before it is sent
     complete = all(all(f in g.fields for f in INTENTS[g.intent].required) for g in quick.guesses)
-    if quick.guesses and complete and all(g.confidence >= FAST_PATH for g in quick.guesses):
+    if quick.guesses and complete and all(g.sure and g.confidence >= FAST_PATH for g in quick.guesses):
         quick.classifier = "keyword fast path"
         return quick
     try:
@@ -319,8 +349,30 @@ def classify(text: str, drugs: list[str], context: str = "") -> Classified:
         return quick
     # Keep anything the regexes found that the model left out.
     for g in smart.guesses:
-        same = next((q for q in quick.guesses if q.intent == g.intent), None)
+        same = _counterpart(g, quick.guesses, smart.guesses)
         if same:
             g.fields = {**same.fields, **g.fields}
             g.patient_ref = g.patient_ref or same.patient_ref
+    # A whole request the model left out still runs.
+    if smart.guesses:
+        covered = _words(" ".join(g.text for g in smart.guesses))
+        smart.guesses += [q for q in quick.guesses if q.confidence >= 0.75 and not any(g.intent == q.intent for g in smart.guesses)
+                          and len(_words(q.text) & covered) * 2 < len(_words(q.text))]
     return smart
+
+
+def _words(text: str) -> set[str]:
+    return set(re.findall(r"[a-z0-9]{3,}", text.lower())) - {"the", "and", "for", "him", "her", "please", "patient"}
+
+
+def _counterpart(g: Guess, quick: list[Guess], smart: list[Guess]) -> Guess | None:
+    """The keyword guess for the same request. With two of a kind, only one whose words overlap, so that the second
+    medicine or task never inherits the first one's details."""
+    same = [q for q in quick if q.intent == g.intent]
+    if len(same) <= 1 and sum(s.intent == g.intent for s in smart) == 1:
+        return same[0] if same else None
+    mine = _words(g.text)
+    best = max(same, key=lambda q: len(_words(q.text) & mine), default=None)
+    if best is None or len(_words(best.text) & mine) * 2 <= max(len(mine), len(_words(best.text))):
+        return None
+    return best
