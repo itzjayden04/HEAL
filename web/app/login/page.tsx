@@ -1,5 +1,6 @@
 "use client";
-// Sign-in: pick your side (Administration, Doctors, Nursing…), then your role, then your username and password.
+// Sign-in: why HEAL matters on the left, your role on the right (continue as, four demo roles, or search all of them),
+// then your username and password.
 // Every account enters only its own role. The administrator signs in as Administrator and opens other roles'
 // workspaces from inside the admin workspace. Accounts and passwords are set by the administrator.
 // The page moves: soft light drifts behind it, a heartbeat line draws across, role cards rise in and lean towards
@@ -122,9 +123,20 @@ function useTilt() {
   };
 }
 
+// The demo story in four roles: a doctor checks a medicine, a nurse triages, the pharmacist verifies, the
+// administrator sees the trail. Every other role is one search away.
+const DEMO_ROLES = ["ed_physician", "pharmacist", "ed_nurse", "admin"];
+const PROMISES = [
+  { icon: "genetics", title: "Genes", text: "HLA and CYP results read from the lab report" },
+  { icon: "nephrology", title: "Kidneys", text: "Doses cut or stopped by eGFR" },
+  { icon: "allergy", title: "Allergies", text: "A recorded allergy is a hard stop" },
+  { icon: "front_hand", title: "A human signs", text: "Agents draft, a named person decides" },
+];
+
 function RolePicker({ roles, error, onPick, leaving }: { roles: WorkTypeOption[] | null; error: string | null; onPick: (r: WorkTypeOption) => void; leaving: boolean }) {
   const [q, setQ] = useState("");
   const [group, setGroup] = useState<string>("all");
+  const [browse, setBrowse] = useState(false);
   const [last, setLast] = useState<string | null>(null);
   const tilt = useTilt();
   useEffect(() => { try { setLast(localStorage.getItem(LAST_ROLE)); } catch {} }, []);
@@ -133,93 +145,143 @@ function RolePicker({ roles, error, onPick, leaving }: { roles: WorkTypeOption[]
   const groups = GROUP_ORDER.map((g) => [g, shown.filter((o) => (o.group ?? "Operations") === g)] as const).filter(([, l]) => l.length);
   const recent = roles?.find((r) => r.role === last);
   const present = GROUP_ORDER.filter((g) => (roles ?? []).some((o) => (o.group ?? "Operations") === g));
+  const demo = DEMO_ROLES.map((k) => roles?.find((r) => r.role === k)).filter((r): r is WorkTypeOption => !!r && r.role !== recent?.role);
+  const listing = browse || !!q;
 
   return (
-    <main className={cx("relative mx-auto w-full max-w-[960px] py-12", leaving ? "zoom-away" : "page-enter")}>
-      <div className="mb-8 flex flex-col items-center text-center">
-        <Mark />
-        <p className="mt-5 text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">{greeting()}</p>
-        <h1 className="mt-1 text-[32px] leading-[38px] font-bold tracking-[-0.035em]">Sign in to HEAL</h1>
-        <p className="mt-1.5 text-muted">Pick your side, then your role.</p>
+    <main className={cx("relative mx-auto w-full max-w-[1120px] py-10 lg:py-14", leaving ? "zoom-away" : "page-enter")}>
+      <div className="grid items-center gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-14">
+        {/* Why HEAL: what it protects, before asking who you are. */}
+        <section className="text-center lg:text-left">
+          <div className="flex justify-center lg:justify-start"><Mark /></div>
+          <p className="mt-5 text-[12px] font-semibold uppercase tracking-[0.08em] text-primary">HEAL · Precision prescribing</p>
+          <h1 className="mt-2 text-[34px] leading-[40px] font-bold tracking-[-0.035em] sm:text-[42px] sm:leading-[48px]">
+            Unsafe medicines,<br className="hidden sm:block" /> stopped before anyone signs.
+          </h1>
+          <p className="mx-auto mt-3 max-w-[480px] text-[15px] text-muted lg:mx-0">
+            Every hospital role gets its own agent. Before a medicine is drafted, HEAL checks it against the patient’s genes, kidneys and allergies, and a named human makes the call.
+          </p>
+          <ul className="stagger mx-auto mt-6 grid max-w-[520px] grid-cols-2 gap-2.5 text-left lg:mx-0">
+            {PROMISES.map((x) => (
+              <li key={x.title} className="flex items-start gap-2.5 rounded-card bg-surface/80 p-3 shadow-card backdrop-blur">
+                <IconTile icon={x.icon} size={32} />
+                <span className="min-w-0">
+                  <span className="block text-[13.5px] font-semibold">{x.title}</span>
+                  <span className="block text-[12px] leading-[16px] text-muted">{x.text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-5 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[12px] text-faint lg:justify-start">
+            <span className="tnum">{roles ? `${roles.length} roles` : "Every role"}</span><span aria-hidden>·</span>
+            <span>One agent per role</span><span aria-hidden>·</span>
+            <span>T0–T3 autonomy, every action audited</span>
+          </p>
+        </section>
+
+        {/* Who you are. */}
+        <section className="rounded-[28px] bg-surface/85 p-5 shadow-float backdrop-blur-xl sm:p-6">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-muted">{greeting()}</p>
+          <h2 className="mt-0.5 text-[24px] font-bold tracking-[-0.03em]">Sign in to HEAL</h2>
+          <p className="mt-0.5 text-[13px] text-muted">Choose your role, then enter your username and password.</p>
+
+          {recent && !q && (
+            <button onClick={() => onPick(recent)} style={{ ["--fx" as string]: roleColor(recent.color) }}
+              className="fx-primary mt-5 flex w-full items-center gap-3 rounded-card bg-primary-soft px-3 py-3 text-left animate-rise">
+              <IconTile icon={recent.icon} color={roleColor(recent.color)} size={40} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[12px] font-medium text-muted">Continue as</span>
+                <span className="block text-[16px] font-semibold">{recent.display_name}</span>
+              </span>
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-primary text-on-primary"><Icon name="arrow_forward" size={18} /></span>
+            </button>
+          )}
+
+          {!roles && !error && <div className="mt-5 grid grid-cols-2 gap-2">{[0, 1, 2, 3].map((i) => <div key={i} className="h-[64px] animate-shimmer rounded-card bg-well" />)}</div>}
+          {demo.length > 0 && !q && (
+            <>
+              <p className="mt-5 mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">
+                Demo roles <span className="h-px flex-1 bg-line" />
+              </p>
+              <div className="stagger grid grid-cols-2 gap-2">
+                {demo.map((o) => (
+                  <button key={o.role} onClick={() => onPick(o)} {...tilt} style={{ ["--tint" as string]: roleColor(o.color) }}
+                    className="role-card group flex items-center gap-2.5 rounded-card border border-line bg-canvas p-2.5 text-left hover:border-line-strong">
+                    <span className="role-tile"><IconTile icon={o.icon} color={roleColor(o.color)} size={34} /></span>
+                    <span className="min-w-0 flex-1 truncate text-[13.5px] font-semibold">{o.display_name}</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+
+          <label className="mt-4 flex h-11 items-center gap-2 rounded-card bg-well px-3.5 transition-shadow focus-within:ring-2 focus-within:ring-primary/25">
+            <Icon name="search" size={18} className="text-faint" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Find any of ${roles?.length ?? "the"} roles, e.g. midwife`}
+              onKeyDown={(e) => { if (e.key === "Enter" && shown[0]) onPick(shown[0]); }}
+              className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint" />
+            {q && <span className="text-[12px] text-faint tnum">{shown.length} found</span>}
+          </label>
+          {roles && !q && (
+            <button onClick={() => setBrowse(!browse)} className="fx-soft mt-3 flex items-center gap-1 text-[13px] font-semibold text-primary">
+              <Icon name={browse ? "expand_less" : "apps"} size={17} />{browse ? "Hide the role list" : `Browse all ${roles.length} roles`}
+            </button>
+          )}
+          {error && <div className="mt-4"><ErrorNote error={error} /></div>}
+          <p className="mt-5 flex items-center gap-1.5 text-[12px] text-faint">
+            <Icon name="shield_lock" size={14} /> Accounts and passwords are managed by your administrator.
+          </p>
+        </section>
       </div>
 
-      <div className="mx-auto flex max-w-[560px] flex-col gap-3">
-        <label className="flex h-12 items-center gap-2 rounded-card bg-surface/90 px-4 shadow-card backdrop-blur transition-shadow focus-within:shadow-float focus-within:ring-2 focus-within:ring-primary/25">
-          <Icon name="search" size={19} className="text-faint" />
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find your role, e.g. midwife"
-            onKeyDown={(e) => { if (e.key === "Enter" && shown[0]) onPick(shown[0]); }}
-            className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-faint" />
-          {q && <span className="text-[12px] text-faint tnum">{shown.length} found · Enter picks the first</span>}
-        </label>
-        {recent && !q && (
-          <button onClick={() => onPick(recent)} style={{ ["--fx" as string]: roleColor(recent.color) }}
-            className="fx-primary flex items-center gap-3 rounded-card bg-primary-soft px-3 py-3 text-left animate-rise">
-            <IconTile icon={recent.icon} color={roleColor(recent.color)} size={40} />
-            <span className="min-w-0 flex-1">
-              <span className="block text-[12px] font-medium text-muted">Continue as</span>
-              <span className="block text-[16px] font-semibold">{recent.display_name}</span>
-            </span>
-            <span className="grid h-9 w-9 place-items-center rounded-full bg-primary text-on-primary"><Icon name="arrow_forward" size={18} /></span>
-          </button>
-        )}
-      </div>
-
-      {roles && (
-        <div role="tablist" aria-label="Choose your side" className="mx-auto mt-6 flex max-w-[760px] flex-wrap justify-center gap-1.5">
-          {["all", ...present].map((g) => {
-            const on = group === g;
-            const n = g === "all" ? matches.length : matches.filter((o) => (o.group ?? "Operations") === g).length;
-            return (
-              <button key={g} role="tab" aria-selected={on} onClick={() => setGroup(g)} disabled={!n}
-                className={cx("fx-toggle flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold disabled:opacity-40",
-                  on ? "bg-ink text-canvas" : "bg-surface/80 text-ink-2 ring-1 ring-line backdrop-blur hover:text-ink")}>
-                <Icon name={g === "all" ? "apps" : GROUP_ICON[g] ?? "group"} size={16} />
-                {g === "all" ? "Everyone" : g}
-                <span className={cx("tnum text-[11.5px]", on ? "opacity-60" : "text-faint")}>{n}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {error && <div className="mx-auto mt-4 max-w-[560px]"><ErrorNote error={error} /></div>}
-      {!roles && !error && (
-        <div className="mt-10 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          {Array.from({ length: 9 }, (_, i) => <div key={i} className="h-[74px] animate-shimmer rounded-card bg-surface/70" />)}
-        </div>
-      )}
-      <div className="mt-8 space-y-7">
-        {groups.map(([g, list]) => (
-          <section key={`${g}-${group}-${q}`}>
-            <h2 className="mb-2.5 flex items-center gap-2 px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">
-              <Icon name={GROUP_ICON[g] ?? "group"} size={15} />{g}<span className="h-px flex-1 bg-line" /><span className="tnum text-faint">{list.length}</span>
-            </h2>
-            <div className="stagger grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-              {list.map((o) => (
-                <button key={o.role} onClick={() => onPick(o)} {...tilt} style={{ ["--tint" as string]: roleColor(o.color) }}
-                  className="role-card group flex items-center gap-3 rounded-card border border-transparent bg-surface/90 p-3 text-left shadow-card backdrop-blur hover:border-line">
-                  <span className="role-tile"><IconTile icon={o.icon} color={roleColor(o.color)} size={38} /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] font-semibold">{o.display_name}</span>
-                    {o.summary && <span className="line-clamp-1 text-[12px] text-muted">{o.summary}</span>}
-                  </span>
-                  <span className="role-go text-primary"><Icon name="arrow_forward" size={18} /></span>
+      {listing && roles && (
+        <div className="mt-10 animate-rise">
+          <div role="tablist" aria-label="Choose your side" className="mx-auto flex max-w-[860px] flex-wrap justify-center gap-1.5">
+            {["all", ...present].map((g) => {
+              const on = group === g;
+              const n = g === "all" ? matches.length : matches.filter((o) => (o.group ?? "Operations") === g).length;
+              return (
+                <button key={g} role="tab" aria-selected={on} onClick={() => setGroup(g)} disabled={!n}
+                  className={cx("fx-toggle flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[13px] font-semibold disabled:opacity-40",
+                    on ? "bg-ink text-canvas" : "bg-surface/80 text-ink-2 ring-1 ring-line backdrop-blur hover:text-ink")}>
+                  <Icon name={g === "all" ? "apps" : GROUP_ICON[g] ?? "group"} size={16} />
+                  {g === "all" ? "Everyone" : g}
+                  <span className={cx("tnum text-[11.5px]", on ? "opacity-60" : "text-faint")}>{n}</span>
                 </button>
-              ))}
-            </div>
-          </section>
-        ))}
-        {roles && !groups.length && (
-          <div className="flex flex-col items-center py-10 text-center animate-rise">
-            <span className="buddy-bob"><IconTile icon="person_search" size={48} /></span>
-            <p className="mt-3 font-semibold">No role matches “{q}”</p>
-            <button onClick={() => { setQ(""); setGroup("all"); }} className="fx-soft mt-3 rounded-full border border-line bg-surface px-4 py-1.5 text-[13px] font-semibold">Show all roles</button>
+              );
+            })}
           </div>
-        )}
-      </div>
-      <p className="mt-12 flex items-center justify-center gap-1.5 text-[12px] text-faint">
-        <Icon name="shield_lock" size={14} /> Accounts and passwords are managed by your administrator.
-      </p>
+          <div className="mt-8 space-y-7">
+            {groups.map(([g, list]) => (
+              <section key={`${g}-${group}-${q}`}>
+                <h2 className="mb-2.5 flex items-center gap-2 px-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">
+                  <Icon name={GROUP_ICON[g] ?? "group"} size={15} />{g}<span className="h-px flex-1 bg-line" /><span className="tnum text-faint">{list.length}</span>
+                </h2>
+                <div className="stagger grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
+                  {list.map((o) => (
+                    <button key={o.role} onClick={() => onPick(o)} {...tilt} style={{ ["--tint" as string]: roleColor(o.color) }}
+                      className="role-card group flex items-center gap-3 rounded-card border border-transparent bg-surface/90 p-3 text-left shadow-card backdrop-blur hover:border-line">
+                      <span className="role-tile"><IconTile icon={o.icon} color={roleColor(o.color)} size={38} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[14px] font-semibold">{o.display_name}</span>
+                        {o.summary && <span className="line-clamp-1 text-[12px] text-muted">{o.summary}</span>}
+                      </span>
+                      <span className="role-go text-primary"><Icon name="arrow_forward" size={18} /></span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            ))}
+            {!groups.length && (
+              <div className="flex flex-col items-center py-10 text-center animate-rise">
+                <span className="buddy-bob"><IconTile icon="person_search" size={48} /></span>
+                <p className="mt-3 font-semibold">No role matches “{q}”</p>
+                <button onClick={() => { setQ(""); setGroup("all"); }} className="fx-soft mt-3 rounded-full border border-line bg-surface px-4 py-1.5 text-[13px] font-semibold">Show all roles</button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </main>
   );
 }

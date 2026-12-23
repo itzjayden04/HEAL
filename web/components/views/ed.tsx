@@ -5,6 +5,7 @@ import { age, duration, greeting, minutesSince } from "@/lib/format";
 import { useHeal } from "@/lib/store";
 import type { Encounter, Vitals } from "@/lib/types";
 import { ApprovalCard, PatientBanner, PatientLine, VitalsGrid } from "../clinical";
+import { GeneAlertStrip, GeneChips, genesFor, useGeneAlerts } from "../genes";
 import {
   Button, Card, cx, Empty, ErrorNote, Field, Icon, inputCls, KeyValue, PageHeader, Pill, SearchInput, Segmented,
   Skeleton, Stat, StatGrid, StatusPill, TierBadge, TRIAGE_NAME, TriagePill, tableCls } from "../ui";
@@ -258,17 +259,13 @@ export function PhysicianOverview() {
   const ed = encounters.filter((e) => e.department === "ed").sort((a, b) => (a.triage_level ?? 9) - (b.triage_level ?? 9));
   const decidedToday = approvals.filter((a) => a.status !== "pending" && a.decided_by === persona.name).length;
   const name = persona.name.replace(/^Dr\.\s*/, "").split(" ").at(-1);
+  const genes = useGeneAlerts();
 
   return (
     <>
       <PageHeader eyebrow="Emergency department" title={`${greeting()}, Dr. ${name}`} subtitle="Your agents have drafted the work below. Nothing clinical happens until you sign it." />
-      <StatGrid>
-        <Stat weight="hero" info="Sign-off" label="Waiting for your sign-off" value={pending.length} icon="front_hand" tone={pending.length ? "warn" : "ok"} hint={pending.length ? "Open Approvals to review them" : "Nothing waiting"} />
-        <Stat label="Patients under care" value={ed.length} icon="groups" />
-        <Stat info="Triage level" label="High acuity (L1–2)" value={ed.filter((e) => (e.triage_level ?? 9) <= 2).length} icon="emergency" tone="critical" />
-        <Stat weight="minor" label="Signed by you" value={decidedToday} icon="task_alt" hint="This session" />
-      </StatGrid>
-      <div className="grid gap-5 @4xl/page:grid-golden">
+      <GeneAlertStrip patientIds={encounters.map((e) => e.patient_id)} title="Gene alerts for patients in hospital" />
+      <div className="mb-6 grid gap-5 @4xl/page:grid-golden">
         <section className="min-w-0">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-title font-semibold">Needs your sign-off</h2>
@@ -290,6 +287,7 @@ export function PhysicianOverview() {
                     <span className="block truncate font-medium">{patient(e.patient_id)?.full_name}</span>
                     <span className="block truncate text-[12px] text-muted">{e.chief_complaint}</span>
                   </span>
+                  <GeneChips items={genesFor(genes, e.patient_id)} />
                   <span className="text-[11px] text-faint">{bed(e.bed_id)?.label ?? "WR"}</span>
                 </button>
               </li>
@@ -297,6 +295,12 @@ export function PhysicianOverview() {
           </ul>
         </Card>
       </div>
+      <StatGrid className="mb-2 @4xl/page:grid-cols-4!">
+        <Stat weight="minor" info="Sign-off" label="Waiting for your sign-off" value={pending.length} icon="front_hand" hint={pending.length ? "Review them above" : "Nothing waiting"} />
+        <Stat weight="minor" label="Patients under care" value={ed.length} icon="groups" />
+        <Stat weight="minor" info="Triage level" label="High acuity (L1–2)" value={ed.filter((e) => (e.triage_level ?? 9) <= 2).length} icon="emergency" />
+        <Stat weight="minor" label="Signed by you" value={decidedToday} icon="task_alt" hint="This session" />
+      </StatGrid>
     </>
   );
 }

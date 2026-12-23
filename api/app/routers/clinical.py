@@ -14,7 +14,7 @@ from app.liaison import attachments as files
 from app.auth import actor, me, require_admin
 from app.db import get_db
 from app.dosing import DosingError, block_reasons, compute_dose
-from app.models import Approval, AuditLog, Bed, Encounter, FormularyDrug, Patient, Task, Tier
+from app.models import Approval, AuditLog, Bed, Encounter, FormularyDrug, Message, Patient, Task, Tier
 from app.schemas import (
     ApprovalOut,
     AuditOut,
@@ -149,6 +149,35 @@ def precision_card(patient_id: int, drug: str | None = Query(None, max_length=80
         return precision.build(db.get, lambda stmt: db.scalars(stmt).all(), patient_id, drug)
     except ValueError as e:
         raise HTTPException(404, str(e))
+
+
+@router.get("/pgx/alerts")
+def gene_alerts(db: Session = Depends(get_db)):
+    """Patients whose gene results change prescribing, most serious first, plus what HEAL has done about it (read only).
+
+    Feeds the gene alert strip on the doctor's overview, the gene column in pharmacy verification and the impact
+    numbers on the admin overview. Uses the same CPIC rules as the prescribing check (app/pgx.py)."""
+    patients = [p for p in db.scalars(select(Patient)).all() if p.pgx]
+    alerts = []
+    for p in patients:
+        items = pgx.actionable(p.pgx)
+        if items:
+            alerts.append({"patient_id": p.id, "name": p.full_name, "mrn": p.mrn, "items": items,
+                           "block": any(i["severity"] == "block" for i in items)})
+    alerts.sort(key=lambda a: (not a["block"], a["name"]))
+    drafts = db.scalars(select(Approval).where(Approval.action == "medication_order")).all()
+    flagged = [a for a in drafts if (a.payload or {}).get("contraindicated")]
+    sent = db.scalar(select(func.count()).select_from(Message).where(Message.subject.like("Gene alert:%"))) or 0
+    return {
+        "alerts": alerts,
+        "impact": {
+            "genotyped": len(patients),
+            "actionable": len(alerts),
+            "pharmacy_alerts": sent,
+            "unsafe_drafts_flagged": len(flagged),
+            "unsafe_drafts_stopped": sum(1 for a in flagged if a.status == "rejected"),
+        },
+    }
 
 
 @router.get("/patients/{patient_id}/timeline")

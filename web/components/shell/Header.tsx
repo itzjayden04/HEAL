@@ -4,6 +4,7 @@
 // The island replaces separate bells and counters: it shows the one thing that matters most right now,
 // and opens into everything that needs you plus an at-a-glance row of rings.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { askLiaison } from "./LiaisonDrawer";
 import { patch } from "@/lib/api";
 import { PANEL, type PanelId, type Slot, slotOf } from "@/lib/layout";
 import { duration, minutesSince } from "@/lib/format";
@@ -60,6 +61,14 @@ function WorkspaceSearch() {
 
   const groups = useMemo(() => searchAll(h, tools, q, drugs), [h, tools, q, drugs]);
   const flat = groups.flatMap((g) => g.hits);
+  const canAsk = q.trim().length >= 3;
+  const total = flat.length + (canAsk ? 1 : 0);
+  const ask = () => {
+    const text = q.trim();
+    setOpen(false); setExpanded(false); setQ(""); input.current?.blur();
+    if (!h.liaisonOpen) h.toggleLiaison();
+    askLiaison(text);
+  };
   useEffect(() => { setAt(0); }, [q]);
   useEffect(() => { list.current?.querySelector(`[data-i="${at}"]`)?.scrollIntoView({ block: "nearest" }); }, [at]);
 
@@ -87,12 +96,13 @@ function WorkspaceSearch() {
         <input ref={input} value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
           aria-label="Search pages, actions, patients, beds and jobs" role="combobox" aria-expanded={open && !!q} aria-controls="search-results"
           onKeyDown={(e) => {
-            if (e.key === "ArrowDown") { e.preventDefault(); setAt((a) => Math.min(flat.length - 1, a + 1)); }
+            if (e.key === "ArrowDown") { e.preventDefault(); setAt((a) => Math.min(total - 1, a + 1)); }
             else if (e.key === "ArrowUp") { e.preventDefault(); setAt((a) => Math.max(0, a - 1)); }
             else if (e.key === "Enter" && flat[at]) pick(flat[at]);
+            else if (e.key === "Enter" && canAsk && at === flat.length) ask();
             else if (e.key === "Escape") { if (expanded) collapse(); else { setOpen(false); input.current?.blur(); } }
           }}
-          placeholder="Search patients, pages, actions…" className="min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-faint" />
+          placeholder="Search, or ask HEAL a question…" className="min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-faint" />
         {q ? <button aria-label="Clear search" onClick={() => { setQ(""); input.current?.focus(); }} className="fx-icon grid h-5 w-5 place-items-center rounded-full text-faint hover:text-ink"><Icon name="close" size={15} /></button>
           : <Kbd>⌘K</Kbd>}
       </label>
@@ -102,8 +112,8 @@ function WorkspaceSearch() {
           className="glass absolute top-11 left-0 z-50 max-h-[min(70dvh,560px)] w-[min(600px,calc(100vw-2rem))] max-lg:top-[60px] max-lg:left-2 max-lg:w-[min(600px,calc(100vw-1rem))] overflow-y-auto rounded-2xl p-1.5 shadow-float animate-island scrollbar-thin">
           {!flat.length && (
             <div className="px-4 py-6 text-center">
-              <p className="font-medium">Nothing matches “{q}”</p>
-              <p className="mt-1 text-[12px] text-muted">Try a patient name, MRN, bed (3A-02), page or task, e.g. “discharge”.</p>
+              <p className="font-medium">No page or record matches “{q}”</p>
+              <p className="mt-1 text-[12px] text-muted">Ask HEAL below, or try a patient name, MRN, bed (3A-02) or page.</p>
             </div>
           )}
           {groups.map((g) => (
@@ -134,7 +144,20 @@ function WorkspaceSearch() {
               })}
             </section>
           ))}
-          {flat.length > 0 && <p className="border-t border-line/70 px-3 pt-2 pb-1 text-[11px] text-faint">↑ ↓ to move · Enter to open · Esc to close</p>}
+          {canAsk && (
+            <section className="border-t border-line/70 pt-1.5 pb-1">
+              <button data-i={flat.length} role="option" aria-selected={at === flat.length} onMouseEnter={() => setAt(flat.length)} onClick={ask}
+                className={cx("flex w-full items-center gap-3 rounded-[11px] px-3 py-2 text-left transition-colors", at === flat.length ? "bg-primary/12" : "hover:bg-ink/[0.04]")}>
+                <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[9px] bg-primary text-on-primary"><Icon name="auto_awesome" size={17} /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-medium">Ask HEAL: “{q.trim()}”</span>
+                  <span className="block truncate text-[12px] text-muted">Olive answers, checks a medicine, or routes it to the right team</span>
+                </span>
+                {at === flat.length && <Icon name="keyboard_return" size={16} className="shrink-0 text-faint" />}
+              </button>
+            </section>
+          )}
+          {total > 0 && <p className="border-t border-line/70 px-3 pt-2 pb-1 text-[11px] text-faint">↑ ↓ to move · Enter to open or ask · Esc to close</p>}
         </div>
       )}
     </div>

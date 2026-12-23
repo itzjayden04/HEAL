@@ -11,11 +11,12 @@ import { DEPARTMENT_LABEL, ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { Encounter, Patient, StayForms, Task } from "@/lib/types";
-import { ApprovalCard, VitalsGrid } from "../clinical";
+import { ApprovalCard } from "../clinical";
+import { PrescribeSafely, SafetyStrip, VitalChips } from "../genes";
 import { answerLines, BedPicker, bedStatus, ChoiceForm } from "../stay";
 import { Avatar, Button, Card, cx, Empty, ErrorNote, Icon, Info, Pill, SearchInput, Segmented, Skeleton, StatusPill, Tabs, TriagePill } from "../ui";
 import { CaseFolder } from "./folder";
-import { AskAgent } from "./patient";
+import { RequestImaging } from "./patient";
 import { PatientTimeline, PrecisionPanel } from "./precision";
 import type { Answers } from "./steps";
 
@@ -108,6 +109,9 @@ function Profile({ p, enc, lens }: { p: Patient; enc?: Encounter; lens: Section[
   const work = tasks.filter((t) => enc && t.encounter_id === enc.id);
   const open = work.filter((t) => t.status !== "done");
   const suggestions = approvals.filter((a) => a.patient_id === p.id).sort((a, b2) => +new Date(b2.created_at) - +new Date(a.created_at));
+  const waiting = suggestions.filter((a) => a.status === "pending");
+  const decided = suggestions.filter((a) => a.status !== "pending");
+  const [past, setPast] = useState(false);
   const stay = (enc?.stay ?? {}) as Record<string, unknown>;
   const clinical = SEES_CLINICAL(lens);
 
@@ -130,8 +134,15 @@ function Profile({ p, enc, lens }: { p: Patient; enc?: Encounter; lens: Section[
           {enc && <Pill icon="login">{enc.encounter_type} · {duration(minutesSince(enc.arrived_at))}</Pill>}
           {typeof stay.room_class === "string" && <Pill icon="king_bed">{stay.room_class}</Pill>}
           {held && <Pill icon="event_seat">Bed held: {held.ward} {held.label}</Pill>}
-          <Pill tone={p.allergies.length ? "critical" : "neutral"} icon="warning">{p.allergies.length ? `Allergies: ${p.allergies.join(", ")}` : "No known allergies"}</Pill>
+          {!clinical && <Pill tone={p.allergies.length ? "critical" : "neutral"} icon="warning">{p.allergies.length ? `Allergies: ${p.allergies.join(", ")}` : "No known allergies"}</Pill>}
         </div>
+        {/* What must never be missed, on every tab: allergies, kidneys, age and genes, then the latest vitals. */}
+        {clinical && (
+          <div className="mt-3 space-y-2.5 rounded-[14px] bg-canvas px-3 py-2.5">
+            <SafetyStrip p={p} />
+            {enc && <VitalChips vitals={enc.vitals} />}
+          </div>
+        )}
       </div>
 
       <Tabs value={tab} onChange={setTab} tabs={lens.map((s) => ({ id: s, label: LABEL[s], count: s === "care" ? open.length || undefined : undefined }))} />
@@ -151,7 +162,7 @@ function Profile({ p, enc, lens }: { p: Patient; enc?: Encounter; lens: Section[
             {clinical && enc && <SummaryCard icon="monitor_heart" title="Reason and vitals" onOpen={() => setTab("clinical")}
               lines={[enc.chief_complaint ?? "–", Object.keys(enc.vitals).length ? `HR ${enc.vitals.hr ?? "–"} · BP ${enc.vitals.sbp ?? "–"}/${enc.vitals.dbp ?? "–"} · SpO2 ${enc.vitals.spo2 ?? "–"}%` : "No vitals yet"]} />}
             {clinical && <SummaryCard icon="front_hand" title="Waiting for sign-off" onOpen={() => setTab("clinical")}
-              lines={[`${suggestions.filter((a) => a.status === "pending").length} suggestion(s) pending`]} />}
+              lines={[waiting.length ? `${waiting.length} suggestion${waiting.length === 1 ? "" : "s"} pending` : "Nothing waiting"]} />}
             {lens.includes("details") && <SummaryCard icon="badge" title="Front-desk details" onOpen={() => setTab("details")}
               lines={[String(p.profile?.payer ?? "Payer not set"), p.profile?.next_of_kin ? `Next of kin: ${p.profile.next_of_kin}` : ""]} />}
           </div>
@@ -160,16 +171,26 @@ function Profile({ p, enc, lens }: { p: Patient; enc?: Encounter; lens: Section[
         {tab === "care" && <CareTab work={work} />}
         {tab === "clinical" && (
           <div className="space-y-4">
-            {enc && <Card title="Vitals" icon="monitor_heart" subtitle={Object.keys(enc.vitals).length ? "Latest set" : "Not recorded yet"}>
-              {Object.keys(enc.vitals).length ? <VitalsGrid vitals={enc.vitals} /> : <p className="text-muted">No vitals on file for this visit.</p>}
-            </Card>}
-            {enc && <AskAgent patientId={p.id} encounterId={enc.id} />}
+            {waiting.length > 0 && (
+              <section>
+                <h3 className="mb-2 flex items-center gap-2 text-title font-semibold">
+                  Waiting for sign-off <span className="grid h-5 min-w-5 place-items-center rounded-full bg-t2-edge px-1.5 text-[11px] font-bold text-white tnum">{waiting.length}</span>
+                </h3>
+                <div className="space-y-3">{waiting.map((a) => <ApprovalCard key={a.id} a={a} />)}</div>
+              </section>
+            )}
+            <PrescribeSafely p={p} enc={enc} />
             <PrecisionPanel key={JSON.stringify(p.pgx ?? [])} patientId={p.id} />
-            <section>
-              <h3 className="mb-2 text-title font-semibold">Suggestions and sign-offs</h3>
-              {suggestions.length ? <div className="space-y-3">{suggestions.map((a) => <ApprovalCard key={a.id} a={a} compact={a.status !== "pending"} />)}</div>
-                : <Card><p className="text-muted">No suggestions for this patient yet.</p></Card>}
-            </section>
+            {enc && <RequestImaging encounterId={enc.id} />}
+            {decided.length > 0 && (
+              <section>
+                <button onClick={() => setPast(!past)} aria-expanded={past} className="mb-2 flex items-center gap-1.5 text-title font-semibold hover:text-primary">
+                  Earlier suggestions <span className="text-[13px] font-medium text-muted tnum">{decided.length}</span>
+                  <Icon name={past ? "expand_less" : "expand_more"} size={20} className="text-muted" />
+                </button>
+                {past && <div className="space-y-3">{decided.map((a) => <ApprovalCard key={a.id} a={a} compact />)}</div>}
+              </section>
+            )}
           </div>
         )}
         {tab === "documents" && (enc ? <CaseFolder encounterId={enc.id} /> : <Card><p className="text-muted">No visit, so no documents.</p></Card>)}

@@ -4,6 +4,7 @@ import { ago } from "@/lib/format";
 import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { PrecisionCard, TimelineItem } from "@/lib/types";
+import { GeneTag, type GeneTone } from "../genes";
 import { Card, cx, ErrorNote, Icon, TierBadge } from "../ui";
 
 const TONE_CLS: Record<string, string> = {
@@ -14,9 +15,11 @@ const VERDICT: Record<string, { label: string; tone: string }> = {
   block: { label: "Avoid: gene", tone: "critical" }, warn: { label: "Gene caution", tone: "warn" },
   info: { label: "No gene result", tone: "info" }, ok: { label: "No gene problem", tone: "ok" },
 };
+const VERDICT_TONE: Record<string, GeneTone> = { critical: "block", warn: "warn", ok: "ok", info: "none" };
+const VERDICT_TEXT: Record<GeneTone, string> = { block: "text-critical", warn: "text-t2", ok: "text-ok", none: "text-muted" };
+const VERDICT_RULE: Record<GeneTone, string> = { block: "bg-critical", warn: "bg-t2-edge", ok: "bg-ok", none: "bg-line-strong" };
 const DOT: Record<string, string> = { ok: "bg-ok", info: "bg-t1", warn: "bg-t2-edge", critical: "bg-critical" };
 
-const pill = (tone: string) => cx("inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap", TONE_CLS[tone] ?? TONE_CLS.info);
 
 /** Genes, risk and similar patients on one card (api/app/precision.py). Read only: it lays out the options, the prescriber decides. */
 export function PrecisionPanel({ patientId }: { patientId: number }) {
@@ -36,9 +39,9 @@ export function PrecisionPanel({ patientId }: { patientId: number }) {
           {c.genes.results.length === 0 && <span className="text-ink-2">none on record</span>}
           {c.genes.results.map((g) => {
             const bad = c.genes.actionable.find((a) => a.gene === g);
-            return <span key={g} className={pill(bad ? (bad.severity === "block" ? "critical" : "warn") : "ok")}>{g}</span>;
+            return <GeneTag key={g} label={g} tone={bad ? (bad.severity === "block" ? "block" : "warn") : "ok"} />;
           })}
-          {c.genes.missing.map((g) => <span key={g} className={pill("info")}>No {g} result</span>)}
+          {c.genes.missing.map((g) => <GeneTag key={g} label={g} tone="none" call="No result" />)}
         </div>
 
         {c.options.length > 0 && (
@@ -55,7 +58,11 @@ export function PrecisionPanel({ patientId }: { patientId: number }) {
                   return (
                     <tr key={o.drug} title={o.gene_message ?? undefined}>
                       <td className="py-2 pr-3 font-semibold capitalize">{o.drug}</td>
-                      <td className="py-2 pr-3"><span className={pill(v.tone)}>{v.label}</span></td>
+                      <td className="py-2 pr-3">
+                        <span className={cx("inline-flex items-center gap-2 font-medium whitespace-nowrap", VERDICT_TEXT[VERDICT_TONE[v.tone]])}>
+                          <span aria-hidden className={cx("h-3.5 w-[3px] rounded-full", VERDICT_RULE[VERDICT_TONE[v.tone]])} />{v.label}
+                        </span>
+                      </td>
                       <td className="py-2 pr-3 tnum">{o.n}</td>
                       <td className="py-2 pr-3 tnum">{o.did_well ?? "–"}%</td>
                       <td className={cx("py-2 tnum", (o.serious ?? 0) >= 5 && "font-semibold text-critical")}
