@@ -199,7 +199,7 @@ export function ApprovalCard({ a, compact = false, onDone }: { a: Approval; comp
                   {a.action === "triage_level" && level !== Number(p.level) ? `Approve as level ${level}` : a.action === "bed_assignment" && bedId !== Number(p.bed_id) ? "Approve with this bed" : "Approve"}
                 </Button>
                 <Button variant="ghost" disabled={busy} onClick={() => decide("reject")}>Reject</Button>
-                {blocked && <span className="text-[12px] text-muted">Blocked by the allergy check. Reject and choose another drug.</span>}
+                {blocked && <span className="text-[12px] text-muted">Blocked by the safety check. Reject and choose another drug.</span>}
               </>
             ) : (
               <span className="flex items-center gap-1.5 text-[12px] text-muted">
