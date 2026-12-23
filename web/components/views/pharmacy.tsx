@@ -7,6 +7,7 @@ import { patientOptions, Picker } from "../picker";
 import { useApi } from "@/lib/useApi";
 import type { Approval, Drug } from "@/lib/types";
 import { describeApproval, PatientBanner } from "../clinical";
+import { GeneAlertStrip, GeneChips, geneNote, genesFor, useGeneAlerts } from "../genes";
 import { Button, Card, Chip, ChipField, cx, Empty, ErrorNote, Field, Icon, inputCls, KeyValue, PageHeader, Pill, SearchInput, Segmented, Skeleton, TierBadge, tableCls } from "../ui";
 
 function orderState(a: Approval) {
@@ -24,11 +25,13 @@ export function PharmacyVerify() {
   const [f, setF] = useState<"todo" | "all">("todo");
   const shown = orders.filter((a) => f === "all" || (!a.payload.verified_by));
   const sel = orders.find((a) => String(a.id) === param) ?? shown[0];
+  const genes = useGeneAlerts();
 
   return (
     <>
       <PageHeader eyebrow="Pharmacy" title="Order verification" info="Verification" subtitle="Doses come from the formulary rules, never from the model. You check them before they reach the ward."
         actions={<Segmented value={f} onChange={setF} options={[{ id: "todo", label: "Open", count: orders.filter((a) => !a.payload.verified_by).length }, { id: "all", label: "All", count: orders.length }]} />} />
+      <GeneAlertStrip title="Patients whose genes change prescribing" />
       <div className="grid gap-5 @4xl/page:grid-golden-list">
         <Card bodyClass="p-2" className="self-start">
           {shown.length === 0 && <Empty icon="medication" title="Queue clear" />}
@@ -36,6 +39,8 @@ export function PharmacyVerify() {
             {shown.map((a) => {
               const s = orderState(a);
               const d = describeApproval(a);
+              const gene = geneNote(genesFor(genes, a.patient_id), a.payload.drug);
+              const typed = (patient(a.patient_id)?.pgx ?? []).length > 0;
               return (
                 <li key={a.id}>
                   <button onClick={() => go("verify", a.id)} className={cx("w-full rounded-lg border px-3 py-2.5 text-left", a.id === sel?.id ? "border-primary-line bg-primary-soft/60" : "border-transparent hover:bg-canvas")}>
@@ -44,6 +49,9 @@ export function PharmacyVerify() {
                       <Pill tone={s.tone}>{s.label}</Pill>
                     </div>
                     <p className={cx("mt-0.5 truncate text-[12.5px]", a.payload.contraindicated ? "text-critical" : "text-muted")}>{d.title}</p>
+                    <p className={cx("mt-1 flex items-center gap-1 text-[11.5px] font-semibold", gene ? (a.payload.contraindicated ? "text-critical" : "text-t2") : typed && genes ? "text-ok" : typed ? "text-muted" : "text-faint")}>
+                      <Icon name="genetics" size={13} />{gene ?? (!typed ? "No gene results" : genes ? "No gene problem" : "Genes not checked yet")}
+                    </p>
                   </button>
                 </li>
               );
@@ -66,6 +74,7 @@ function OrderDetail({ a }: { a: Approval }) {
   const p = patient(a.patient_id)!;
   const pl = a.payload;
   const s = orderState(a);
+  const genes = genesFor(useGeneAlerts(), a.patient_id);
 
   const choices = useApi<{ supply_from: string[]; query_reasons: string[] }>("/api/pharmacy/choices").data;
   const [supply, setSupply] = useState("Main pharmacy");
@@ -93,7 +102,10 @@ function OrderDetail({ a }: { a: Approval }) {
 
   return (
     <div className="min-w-0 space-y-5">
-      <Card><PatientBanner p={p} extra={<span className="ml-auto flex gap-4 text-[12px] text-muted tnum"><span>{p.weight_kg} kg</span><span className={cx((p.egfr ?? 99) < 30 && "font-semibold text-critical")}>eGFR {p.egfr}</span></span>} /></Card>
+      <Card>
+        <PatientBanner p={p} extra={<span className="ml-auto flex gap-4 text-[12px] text-muted tnum"><span>{p.weight_kg} kg</span><span className={cx((p.egfr ?? 99) < 30 && "font-semibold text-critical")}>eGFR {p.egfr}</span></span>} />
+        {genes.length > 0 && <GeneChips items={genes} detail className="mt-3" />}
+      </Card>
       <Card bodyClass="p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>

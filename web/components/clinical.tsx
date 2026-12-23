@@ -8,6 +8,7 @@ import { ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import type { Approval, Patient, Vitals } from "@/lib/types";
 import { BedPicker } from "./stay";
+import { GeneChips, genesFor, useGeneAlerts } from "./genes";
 import { AllergyChip, Avatar, Button, cx, ErrorNote, Icon, Pill, TierBadge, TRIAGE_NAME, TriagePill } from "./ui";
 
 export function PatientLine({ p, sub, size = "md" }: { p?: Patient; sub?: React.ReactNode; size?: "sm" | "md" }) {
@@ -87,6 +88,8 @@ export function ApprovalCard({ a, compact = false, onDone }: { a: Approval; comp
   const blocked = Boolean(p.contraindicated);
   const mine = a.required_role === role;
   const agent = agents.find((x) => x.name === a.requested_by_agent)?.display_name ?? a.requested_by_agent;
+  const alerts = useGeneAlerts();
+  const genes = a.action === "medication_order" ? genesFor(alerts, a.patient_id) : [];
 
   // The suggestion is a starting point: the person can pick another triage level or bed, or say why they reject it.
   const [level, setLevel] = useState<number | null>(a.action === "triage_level" ? Number(p.level) : null);
@@ -131,6 +134,7 @@ export function ApprovalCard({ a, compact = false, onDone }: { a: Approval; comp
           <div className="min-w-0">
             <h3 className={cx("text-title font-semibold", blocked && "text-critical")}>{d.title}</h3>
             <div className="mt-1"><PatientLine p={patient(a.patient_id)} size="sm" /></div>
+            {genes.length > 0 && <GeneChips items={genes} detail className="mt-1.5" />}
           </div>
         </div>
       </div>
@@ -199,7 +203,7 @@ export function ApprovalCard({ a, compact = false, onDone }: { a: Approval; comp
                   {a.action === "triage_level" && level !== Number(p.level) ? `Approve as level ${level}` : a.action === "bed_assignment" && bedId !== Number(p.bed_id) ? "Approve with this bed" : "Approve"}
                 </Button>
                 <Button variant="ghost" disabled={busy} onClick={() => decide("reject")}>Reject</Button>
-                {blocked && <span className="text-[12px] text-muted">Blocked by the safety check. Reject and choose another drug.</span>}
+                {blocked && <span className="text-[12px] text-muted">Blocked by a safety check (gene, kidney or allergy). Reject and choose another drug.</span>}
               </>
             ) : (
               <span className="flex items-center gap-1.5 text-[12px] text-muted">
@@ -218,7 +222,7 @@ export function ApprovalCard({ a, compact = false, onDone }: { a: Approval; comp
   );
 }
 
-export function PatientBanner({ p, extra }: { p: Patient; extra?: React.ReactNode }) {
+export function PatientBanner({ p, extra, allergies = true }: { p: Patient; extra?: React.ReactNode; allergies?: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
       <div className="flex items-center gap-3">
@@ -230,7 +234,7 @@ export function PatientBanner({ p, extra }: { p: Patient; extra?: React.ReactNod
           <p className="text-[12px] text-muted tnum">{p.mrn} · DOB {new Date(p.date_of_birth).toLocaleDateString("en-GB")}</p>
         </div>
       </div>
-      <AllergyChip allergies={p.allergies} />
+      {allergies && <AllergyChip allergies={p.allergies} />}
       {extra}
     </div>
   );

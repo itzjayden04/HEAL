@@ -258,3 +258,16 @@ export interface TimelineItem {
   at: string; kind: string; icon: string; title: string; detail: string | null; by: string | null;
   tone: "ok" | "info" | "warn" | "critical"; ref: number | null;
 }
+
+/** A gene result that changes prescribing (api/app/pgx.py actionable()). */
+export interface GeneFinding { gene: string; severity: "block" | "warn" | string; drugs: string[]; alternatives: string[]; rules: string[] }
+/** GET /api/pgx/alerts: patients whose genes change prescribing, and what HEAL has done about it. */
+export interface GeneAlerts {
+  alerts: { patient_id: number; name: string; mrn: string; items: GeneFinding[]; block: boolean }[];
+  impact: { genotyped: number; actionable: number; pharmacy_alerts: number; unsafe_drafts_flagged: number; unsafe_drafts_stopped: number };
+}
+/** GET /api/formulary/{drug}/dose: the deterministic dose preview, gene, kidney and allergy checks included. */
+export interface DosePreview {
+  drug: string; dose: number | null; unit: string; route: string; frequency: string;
+  contraindicated: boolean; warnings: string[]; steps: string[];
+}

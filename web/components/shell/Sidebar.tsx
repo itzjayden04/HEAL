@@ -48,22 +48,45 @@ function NavItem({ icon, label, active, count, onClick, urgent, wide = false }: 
   );
 }
 
+// Headings over the menu. The order inside each group is the server's (role_nav in api/app/hospital.py); a page that is
+// in no group is the role's own work, with Approvals last.
+const GROUPS: [string, Set<string>][] = [
+  ["Coordinate", new Set(["tasks", "beds", "handover", "patients", "agent", "requests"])],
+  ["Reference", new Set(["knowledge", "formulary"])],
+  ["Trace", new Set(["governance", "activity", "audit"])],
+];
+const GROUPED = new Set(GROUPS.flatMap(([, ids]) => [...ids]));
+
+function Group({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="pt-3 first:pt-0">
+      <p className="hidden px-2 pb-1 text-[10.5px] font-semibold uppercase tracking-[0.07em] text-faint lg:block">{label}</p>
+      <span aria-hidden className="mx-2 mb-1.5 block h-px bg-line lg:hidden" />
+      <div className="space-y-0.5">{children}</div>
+    </div>
+  );
+}
+
 export function Sidebar({ side = "left" }: { side?: "left" | "right" }) {
   const { manifest, view, go } = useHeal();
   const counts = useCounts();
   const unread = useInboxCount();
   const nav = manifest?.manifest.nav ?? [];
+  const item = (n: { id: string; label: string; icon: string }) => (
+    <NavItem key={n.id} icon={navIcon(n.icon)} label={n.label} active={view === n.id} count={counts[n.id]} urgent={n.id === "approvals"} onClick={() => go(n.id)} />
+  );
 
   return (
     <aside className={cx("hidden w-[68px] shrink-0 flex-col border-line/70 bg-surface/60 md:flex lg:w-60", side === "left" ? "border-r slide-from-left" : "border-l slide-from-right")}>
       <p className="hidden h-11 shrink-0 items-end truncate px-5 pb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint lg:flex">{manifest?.display_name ?? "Workspace"}</p>
       <nav className="flex-1 overflow-y-auto px-3 pt-3 pb-3 scrollbar-thin lg:pt-0">
-        <div className="stagger space-y-0.5">
-          <NavItem icon="home" label="Overview" active={view === "home"} onClick={() => go("home")} />
-          <NavItem icon="notifications" label="Notifications" active={view === "notifications"} count={unread} urgent onClick={() => go("notifications")} />
-          {nav.map((n) => (
-            <NavItem key={n.id} icon={navIcon(n.icon)} label={n.label} active={view === n.id} count={counts[n.id]} urgent={n.id === "approvals"} onClick={() => go(n.id)} />
-          ))}
+        <div className="stagger">
+          <Group label="Work">
+            <NavItem icon="home" label="Overview" active={view === "home"} onClick={() => go("home")} />
+            <NavItem icon="notifications" label="Notifications" active={view === "notifications"} count={unread} urgent onClick={() => go("notifications")} />
+            {nav.filter((n) => !GROUPED.has(n.id)).map(item)}
+          </Group>
+          {GROUPS.map(([label, ids]) => nav.some((n) => ids.has(n.id)) && <Group key={label} label={label}>{nav.filter((n) => ids.has(n.id)).map(item)}</Group>)}
         </div>
       </nav>
     </aside>

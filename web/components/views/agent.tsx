@@ -16,6 +16,7 @@ import { encounterOptions, patientOptions, Picker, type PickOption } from "../pi
 import { Sheet } from "../overlay";
 import { DraftList, JobList, teamJobs } from "../shell/Panel";
 import { Button, Card, cx, Empty, ErrorNote, Field, Icon, IconTile, inputCls, PageHeader, Pill, Ring, Segmented, Skeleton, Stat, StatGrid, TierBadge } from "../ui";
+import { GeneAlertStrip, GeneImpact } from "../genes";
 
 const KIND: Record<string, { label: string; icon: string; color: string; hint: string }> = {
   T0: { label: "Looks things up", icon: "visibility", color: "var(--c-blue)", hint: "Reads only. Changes nothing." },
@@ -414,14 +415,18 @@ export function QuickActions() {
 }
 
 // ---------------------------------------------------------------- team home, for work types without a bespoke screen
+const CLINICAL_GROUPS = new Set(["Doctors", "Nursing", "Pharmacy and allied health"]);
+
 export function TeamHome() {
-  const { manifest, tasks, role, approvals, go } = useHeal();
+  const { manifest, tasks, role, approvals, go, user } = useHeal();
+  const clinical = CLINICAL_GROUPS.has(user.work_types.find((w) => w.role === role)?.group ?? "");
   const jobs = teamJobs(tasks, manifest?.department, role);
   const waiting = approvals.filter((a) => a.status === "pending" && a.required_role === role);
   const urgent = jobs.filter((j) => j.payload?.priority && j.payload.priority !== "routine").length;
   return (
     <>
       <Greeting />
+      {clinical && <GeneAlertStrip title="Gene alerts in the hospital" />}
       <StatGrid>
         <Stat weight="hero" label="Open team jobs" value={jobs.length} icon="inbox" tone="info" hint={urgent ? `${urgent} urgent` : "None urgent"} />
         <Stat label="Urgent" value={urgent} icon="priority_high" tone={urgent ? "critical" : undefined} />
@@ -493,6 +498,7 @@ export function AdminHome() {
         <Stat label="Sign-offs waiting" info="Approval" value={pending.length} icon="front_hand" tone={pending.length ? "warn" : undefined} hint="Across the hospital" />
         <Stat weight="minor" label="Waiting room" value={waitingRoom} icon="chair" hint="You can cover the front desk" />
       </StatGrid>
+      <GeneImpact />
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
         {([["staff", "manage_accounts", "Staff", "Accounts, passwords and activity"], ["front-desk", "assignment_ind", "Cover reception", "Register a walk-in when the desk is short"],
           ["governance", "shield_person", "Agent governance", "Pause agents, check what they may do"]] as const).map(([v, icon, label, hint]) => (

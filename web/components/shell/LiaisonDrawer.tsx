@@ -240,8 +240,17 @@ export function draftInChat(text: string) {
   window.dispatchEvent(new CustomEvent("heal:chat-draft"));
 }
 
+// A question asked from outside the chat (the header's "Ask HEAL"). Held until the chat is open and ready, then sent.
+let queued: string | null = null;
+export function askLiaison(text: string) {
+  queued = text;
+  window.dispatchEvent(new Event("heal:ask"));
+}
+
 export function Chat() {
   const { role, reload } = useHeal();
+  const [asked, setAsked] = useState(0);
+  useEffect(() => { const f = () => setAsked((n) => n + 1); window.addEventListener("heal:ask", f); return () => window.removeEventListener("heal:ask", f); }, []);
   const { thread, setThread, error, setError, start } = useLiaisonThread();
   const [text, setText] = useState("");
   useEffect(() => {
@@ -299,6 +308,13 @@ export function Chat() {
       reload();
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   }
+
+  useEffect(() => {
+    if (!thread || busy || !queued) return;
+    const q = queued;
+    queued = null;
+    send(q);
+  }, [thread?.id, asked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const empty = thread && thread.messages.length === 0;
   const canSend = !!thread && !busy && !reading && (!!text.trim() || ready.length > 0);
