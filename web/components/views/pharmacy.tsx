@@ -130,7 +130,7 @@ function OrderDetail({ a }: { a: Approval }) {
 
   return (
     <div className="min-w-0 space-y-5">
-      <Card deep>
+      <Card plate>
         <PatientBanner p={p} extra={<span className="ml-auto flex gap-4 text-caption text-muted tnum">
           <span>{p.weight_kg == null ? "Weight not recorded" : `${p.weight_kg} kg`}</span>
           <span className={cx((p.egfr ?? 99) < 30 && "font-semibold text-critical")}>{p.egfr == null ? "Kidney function not recorded" : `eGFR ${p.egfr}`}</span>

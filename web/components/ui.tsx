@@ -55,14 +55,14 @@ export function Kbd({ children, className = "" }: { children: React.ReactNode; c
 }
 
 export function Card({
-  title, subtitle, action, children, className = "", bodyClass = "p-4", id, info, help, lift = false, deep = false,
+  title, subtitle, action, children, className = "", bodyClass = "p-4", id, info, help, lift = false, plate = false,
 }: {
   title?: React.ReactNode; subtitle?: React.ReactNode; icon?: string; action?: React.ReactNode; info?: string; help?: string;
   children: React.ReactNode; className?: string; bodyClass?: string; id?: string; lift?: boolean;
-  /** On green: only for the plate that says whose record this is. */ deep?: boolean;
+  /** On the tint: only for the plate that says whose record this is. */ plate?: boolean;
 }) {
   return (
-    <section id={id} className={cx("animate-rise rounded-card shadow-card", deep ? "deep deep-fill" : "bg-surface", lift && "lift", className)}>
+    <section id={id} className={cx("animate-rise rounded-card shadow-card", plate ? "tint tint-fill" : "bg-surface", lift && "lift", className)}>
       {title && (
         <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-1.5">
           {/* No coloured tile here. A filled icon chip on every heading is the look of a demo dashboard, and with
@@ -210,7 +210,7 @@ export function Stat({ label, value, hint, icon, tone, ring, info, weight = "maj
     // work screen look like a sales dashboard. The figure, its name and the ring are the whole card.
     return (
       <Tag onClick={onClick}
-        className={cx("lift relative col-span-2 @xl/page:col-span-3 @4xl/page:col-span-2 flex items-center gap-5 overflow-hidden rounded-card deep deep-fill px-5 py-4 text-left shadow-card", onClick && "cursor-pointer")}>
+        className={cx("lift relative col-span-2 @xl/page:col-span-3 @4xl/page:col-span-2 flex items-center gap-5 overflow-hidden rounded-card tint tint-fill px-5 py-4 text-left shadow-card", onClick && "cursor-pointer")}>
         <div className="relative min-w-0 flex-1">
           <div className={cx("flex items-center gap-2 text-caption font-semibold uppercase tracking-[0.05em]", tone ? "" : "text-muted")} style={tone ? { color } : undefined}>
             {alarm && <span className="h-2 w-2 rounded-full animate-pulse-ring" style={{ background: color }} />}
@@ -268,7 +268,7 @@ export function Figures({ items, className = "mb-5" }: { items: (Figure | false 
   const list = items.filter(Boolean) as Figure[];
   if (!list.length) return null;
   return (
-    <div className={cx("flex flex-wrap items-stretch gap-y-3 rounded-card deep deep-fill px-1 py-3.5 shadow-card", className)}>
+    <div className={cx("flex flex-wrap items-stretch gap-y-3 rounded-card tint tint-fill px-1 py-3.5 shadow-card", className)}>
       {list.map((f) => {
         const color = f.tone ? TONE_COLOR[f.tone] : undefined;
         const body = (

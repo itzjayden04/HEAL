@@ -12,7 +12,6 @@
  */
 @theme {
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Bricolage Grotesque Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Type scale. Five steps with real gaps, because the whole point of a scale is that size alone tells you
@@ -115,27 +114,26 @@
   }
 }
 
-/* Light: white cards on a sage page inside a bottle-green frame. The page has to be clearly darker than the cards,
-   or nothing on it stands out: paper on paper was the old look and it read as unfinished.
-   No surface is #fff; contrast between ink and surfaces still clears WCAG AA. */
+/* Light: white cards on a pale blue page, set into an aqua-to-sky frame. The colour lives in the frame and the plates,
+   so the cards can be plain white without the app looking empty. */
 :root {
   color-scheme: light;
-  --c-canvas: #dce7e0;
-  --c-surface: #fbfdfb;
-  --c-elevated: #fefffe;
-  --c-well: #eaf1ec;
-  --c-line: #d7e1da;
-  --c-line-strong: #b5c6bc;
-  --c-ink: #14231f;
-  --c-ink-2: #2f423b;
-  --c-muted: #4f615a;
+  --c-canvas: #eaf1f8;
+  --c-surface: #ffffff;
+  --c-elevated: #ffffff;
+  --c-well: #edf3f9;
+  --c-line: #dbe5ee;
+  --c-line-strong: #b4c5d4;
+  --c-ink: #0f1e2e;
+  --c-ink-2: #2a3c4e;
+  --c-muted: #4b5e71;
   /* Text colours are set to clear 4.5:1 on canvas, surface, well and their own tint (measured 23 Dec 2026).
-     Checked again on the sage page on 24 Dec 2026. */
-  --c-faint: #566860;
-  --c-primary: #0a6658;
-  --c-primary-hover: #085347;
-  --c-primary-soft: #dcf1ea;
-  --c-primary-line: #93cfc0;
+     Checked again on the blue page and the aqua frame on 24 Dec 2026. */
+  --c-faint: #526578;
+  --c-primary: #086b80;
+  --c-primary-hover: #065868;
+  --c-primary-soft: #dcf2f6;
+  --c-primary-line: #8fcfdb;
   --c-on-primary: #ffffff;
   --c-t1: #0053cc;
   --c-t1-bg: #eaf2ff;
@@ -179,29 +177,29 @@
   --c-pink-deep: #c4173f;
   --c-gray-deep: #5a5a5f;
   --c-seg: #ffffff;
-  --c-shadow-card: 0 1px 1px rgb(10 48 40 / 0.05), 0 10px 26px -16px rgb(10 48 40 / 0.34), 0 0 0 0.5px rgb(10 48 40 / 0.07);
-  --c-shadow-float: 0 22px 54px -14px rgb(8 40 34 / 0.38), 0 4px 12px -4px rgb(8 40 34 / 0.12), 0 0 0 0.5px rgb(8 40 34 / 0.08);
+  --c-shadow-card: 0 1px 2px rgb(20 55 90 / 0.05), 0 12px 28px -18px rgb(20 55 90 / 0.32), 0 0 0 0.5px rgb(20 55 90 / 0.08);
+  --c-shadow-float: 0 22px 54px -14px rgb(15 45 80 / 0.32), 0 4px 12px -4px rgb(15 45 80 / 0.1), 0 0 0 0.5px rgb(15 45 80 / 0.08);
 }
 
-/* Dark: the same green world at night, not grey on black. */
+/* Dark: the same blue world at night, not grey on black. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --c-canvas: #091714;
-  --c-surface: #12241f;
-  --c-elevated: #1a302a;
-  --c-well: #1b322b;
-  --c-line: #264039;
-  --c-line-strong: #3a574e;
-  --c-ink: #eff7f2;
-  --c-ink-2: #cbdad2;
-  --c-muted: #9fb4ab;
+  --c-canvas: #0b121b;
+  --c-surface: #141e2a;
+  --c-elevated: #1b2735;
+  --c-well: #1d2a39;
+  --c-line: #263546;
+  --c-line-strong: #3c4f63;
+  --c-ink: #f0f5fa;
+  --c-ink-2: #ccd8e4;
+  --c-muted: #a0b1c2;
   /* Was #636366, the same value as --c-seg, so the count in a selected segment was invisible (1.00:1). */
-  --c-faint: #93a9a0;
-  --c-primary: #4fd6b8;
-  --c-primary-hover: #7ee6cf;
-  --c-primary-soft: #123a32;
-  --c-primary-line: #23665a;
-  --c-on-primary: #04201d;
+  --c-faint: #94a6b8;
+  --c-primary: #5cd0e4;
+  --c-primary-hover: #8ae1f0;
+  --c-primary-soft: #10333f;
+  --c-primary-line: #1f6272;
+  --c-on-primary: #04202a;
   --c-t1: #64a8ff;
   --c-t1-bg: #0f2240;
   --c-t1-line: #1e3d6b;
@@ -243,7 +241,7 @@
   --c-purple-deep: #9a46c2;
   --c-pink-deep: #d41f48;
   --c-gray-deep: #6a6a70;
-  --c-seg: #335a4f;
+  --c-seg: #35495e;
   --c-shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 0 0 0.5px rgb(255 255 255 / 0.05), 0 12px 28px -18px rgb(0 0 0 / 0.8);
   --c-shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.7), 0 0 0 0.5px rgb(255 255 255 / 0.1);
 }
@@ -257,8 +255,6 @@
     line-height: var(--text-body--line-height);
     font-feature-settings: "cv11", "ss01";
   }
-  /* Headings carry the character. Numbers, doses and everything read closely stay in Inter. */
-  h1, h2 { font-family: var(--font-display); }
   ::selection { background: color-mix(in srgb, var(--c-primary) 25%, transparent); }
   /* One focus ring for the whole app: solid primary at full strength (4.64:1 on canvas, 11.28:1 in dark),
      never a 25% tint. Components must not set `outline-none`; a wrapper that owns the ring uses `focus-ring`. */
@@ -361,17 +357,17 @@
  *   glass-dark  dark glass for toasts and tooltips, the same in both themes.
  * Readers who ask for less transparency, and browsers without backdrop-filter, get near-solid surfaces. */
 :root {
-  --glass-tint: rgb(250 253 251 / 0.8);
-  --glass-tint-pill: rgb(253 252 250 / 0.72);
+  --glass-tint: rgb(252 254 255 / 0.84);
+  --glass-tint-pill: rgb(255 255 255 / 0.78);
   --glass-tint-bar: rgb(251 251 249 / 0.70);
   --glass-edge: rgb(0 0 0 / 0.08);
   --glass-hi: rgb(255 255 255 / 0.85);
   --glass-blur: blur(28px) saturate(185%);
 }
 :root[data-theme="dark"] {
-  --glass-tint: rgb(24 46 40 / 0.78);
-  --glass-tint-pill: rgb(24 46 40 / 0.78);
-  --glass-tint-bar: rgb(12 28 24 / 0.72);
+  --glass-tint: rgb(24 36 50 / 0.82);
+  --glass-tint-pill: rgb(24 36 50 / 0.82);
+  --glass-tint-bar: rgb(14 22 32 / 0.76);
   --glass-edge: rgb(255 255 255 / 0.10);
   --glass-hi: rgb(255 255 255 / 0.10);
   --glass-blur: blur(28px) saturate(160%);
@@ -419,69 +415,30 @@
 @utility press { transition: transform 0.12s ease; &:active { transform: scale(0.97); } }
 
 /* ===================================================================== frame
- * .deep is the bottle-green material: the menu, the top bar, the figures strip and a patient's name plate. It only
- * swaps the colour names, so every component drawn on it stays as it is and its text stays readable.
- * .paper goes back to the page's own colours: anything floating (.glass) and any safety panel sitting on green.
- * Leaf green (--leaf) is the brand mark and "you are here". It is never a status: safe is still --color-ok. */
-:root { --leaf: #c6ea70; --leaf-ink: #15362f; --deep-1: #135247; --deep-2: #0b3730; --wash: #c3d9cc; }
-:root[data-theme="dark"] { --deep-1: #12352d; --deep-2: #0a211c; --wash: #10291f; }
-.deep {
-  --color-canvas: #0e4037; --color-surface: rgb(255 255 255 / 0.12); --color-elevated: rgb(255 255 255 / 0.16);
-  --color-well: rgb(255 255 255 / 0.1); --color-line: rgb(255 255 255 / 0.14); --color-line-strong: rgb(255 255 255 / 0.32);
-  --color-ink: #f4faf6; --color-ink-2: #dbe9e1; --color-muted: #b9d0c5; --color-faint: #abc5b9;
-  --color-primary: var(--leaf); --color-primary-hover: #d6f28f; --color-primary-soft: rgb(198 234 112 / 0.16);
-  --color-primary-line: rgb(198 234 112 / 0.45); --color-on-primary: var(--leaf-ink);
-  --color-t1: #a9ccff; --color-t1-bg: #143c5e; --color-t1-line: #2c5f8c;
-  --color-t2: #ffd18c; --color-t2-bg: #4b3a14; --color-t2-line: #7d6124;
-  --color-critical: #ffbdb6; --color-critical-bg: #5c2320; --color-critical-line: #97443e;
-  --color-ok: #a8ecba; --color-ok-bg: #1a5537; --color-ok-line: #2f7d53;
-  --color-seg: rgb(255 255 255 / 0.2);
-  color: var(--color-ink);
-}
+ * One material, aqua running into sky. The menu and the bars are one sheet of it (.frame-fill), and the plates that say
+ * whose record this is, or hold the page's main figures, are cut from the same sheet (.tint-fill).
+ * .tint is for anything drawn on it: boxes turn into clear glass, so the colour shows through, and grey text darkens.
+ * .paper goes back to the page's own boxes: anything floating (.glass) and any safety panel sitting on a plate.
+ * The two colours are never a status. */
+:root { --aqua: #b5e6e6; --sky: #bfd8fb; --aqua-soft: #cdeff0; --sky-soft: #d3e4fd; --glass-box: rgb(255 255 255 / 0.55); --glass-line: rgb(16 60 100 / 0.13); }
+:root[data-theme="dark"] { --aqua: #0f2c38; --sky: #13233f; --aqua-soft: #123744; --sky-soft: #182c4d; --glass-box: rgb(255 255 255 / 0.08); --glass-line: rgb(255 255 255 / 0.12); }
+.tint { --color-well: var(--glass-box); --color-surface: var(--glass-box); --color-line: var(--glass-line); --color-faint: var(--c-muted); }
 .paper, .glass {
-  --color-canvas: var(--c-canvas);
-  --color-surface: var(--c-surface);
-  --color-elevated: var(--c-elevated);
-  --color-well: var(--c-well);
-  --color-line: var(--c-line);
-  --color-line-strong: var(--c-line-strong);
-  --color-ink: var(--c-ink);
-  --color-ink-2: var(--c-ink-2);
-  --color-muted: var(--c-muted);
-  --color-faint: var(--c-faint);
-  --color-primary: var(--c-primary);
-  --color-primary-hover: var(--c-primary-hover);
-  --color-primary-soft: var(--c-primary-soft);
-  --color-primary-line: var(--c-primary-line);
-  --color-on-primary: var(--c-on-primary);
-  --color-t1: var(--c-t1);
-  --color-t1-bg: var(--c-t1-bg);
-  --color-t1-line: var(--c-t1-line);
-  --color-t2: var(--c-t2);
-  --color-t2-bg: var(--c-t2-bg);
-  --color-t2-line: var(--c-t2-line);
-  --color-critical: var(--c-critical);
-  --color-critical-bg: var(--c-critical-bg);
-  --color-critical-line: var(--c-critical-line);
-  --color-ok: var(--c-ok);
-  --color-ok-bg: var(--c-ok-bg);
-  --color-ok-line: var(--c-ok-line);
-  --color-seg: var(--c-seg);
+  --color-surface: var(--c-surface); --color-well: var(--c-well); --color-line: var(--c-line); --color-faint: var(--c-faint);
   color: var(--color-ink);
 }
-@utility deep-fill { background: radial-gradient(120% 160% at 100% 0%, color-mix(in srgb, var(--leaf) 13%, transparent), transparent 55%), linear-gradient(160deg, var(--deep-1), var(--deep-2)); }
-/* One frame: the menu and the top bar are the same sheet of green, so the page looks set into it. */
-@utility frame-fill { background: linear-gradient(180deg, var(--deep-1), var(--deep-2) 78%); }
-.deep .glass-pill { --glass-hi: rgb(255 255 255 / 0.16); --glass-tint-pill: rgb(255 255 255 / 0.13); --c-primary: var(--leaf); }
-/* On green the ring keeps its colour and the sign inside it turns white, so it can be read. */
-.deep .glass-pill .ring-mark { color: var(--color-ink) !important; }
+@utility tint-fill { background: linear-gradient(115deg, var(--aqua-soft), var(--sky-soft)); }
+@utility frame-fill { background: linear-gradient(150deg, var(--aqua), var(--sky) 72%); }
 /* Tone colours are light at night, so the sign on them turns dark. */
-:root[data-theme="dark"] .on-tone { color: #08201a; }
-/* The chosen page: a leaf tab, dark text on it. */
-.deep .fx-nav > .glide { background: var(--leaf); }
-.deep .fx-nav[aria-current="page"] { color: var(--leaf-ink); --color-primary: var(--leaf-ink); --color-ink: var(--leaf-ink); }
-/* Light falls on the top of the page and fades down it. */
-@utility page-wash { background: radial-gradient(90% 420px at 88% -120px, color-mix(in srgb, var(--leaf) 26%, transparent), transparent 72%), linear-gradient(180deg, var(--wash), var(--c-canvas) 360px); }
+:root[data-theme="dark"] .on-tone { color: #08161f; }
+/* In the status pill the ring keeps its colour and the sign inside it uses the text colour, so it can be read. */
+.glass-pill .ring-mark { color: var(--color-ink) !important; }
+/* The chosen page: a white card lifted off the frame. */
+.tint .fx-nav > .glide { background: var(--c-elevated); box-shadow: 0 1px 2px rgb(20 55 90 / 0.1), 0 6px 14px -8px rgb(20 55 90 / 0.4); }
+.tint .fx-nav[aria-current="page"] { --color-well: var(--c-primary-soft); }
+:root[data-theme="dark"] .tint .fx-nav > .glide { background: var(--c-seg); }
+/* A little of the frame's colour falls onto the top of the page. */
+@utility page-wash { background: linear-gradient(180deg, color-mix(in srgb, var(--sky-soft) 60%, var(--c-canvas)), var(--c-canvas) 320px); }
 
 /* ==================================================================== motion
  * One vocabulary, used everywhere. Buttons get a family by purpose, and every button of that purpose moves alike:
@@ -568,33 +525,33 @@ main:has(> .page-in) { overflow-x: clip; }
 .ring-draw { stroke-dashoffset: var(--off); transition: stroke-dashoffset 0.6s var(--ease-out); }
 @starting-style { .ring-draw { stroke-dashoffset: var(--ring); } }
 
-/* The checking line (components/checkline.tsx): a pale machine on the green. */
+/* The checking line (components/checkline.tsx): an ice-white machine on the tint. */
 .checkline { --anatomy-weight: 0.8px;
-  --anatomy-top: #e4f2e9; --anatomy-paper: #a9cfc0; --anatomy-face: #c9e2d6;
-  --anatomy-shade-0: #6a9f8d; --anatomy-shade-1: #7fb09e; --anatomy-shade-2: #9cc6b6; --anatomy-shade-3: #bcdccf;
-  --anatomy-lit-top: #fafdfb; --anatomy-lit-shade: #d3e8dd;
-  --anatomy-hi: #0f3d34; --anatomy-mid: #37695c; --anatomy-lo: #6d9d8d; --anatomy-faint: #a6c8ba; --anatomy-lit: #0f3d34;
-  --anatomy-halo: #041f1a; --anatomy-halo-opacity: 0.55; --anatomy-dot: #0f3d34; }
+  --anatomy-top: #ffffff; --anatomy-paper: #d5e4f3; --anatomy-face: #e4eef8;
+  --anatomy-shade-0: #9fbad6; --anatomy-shade-1: #b3cae2; --anatomy-shade-2: #cbdcee; --anatomy-shade-3: #e0ebf6;
+  --anatomy-lit-top: #ffffff; --anatomy-lit-shade: #e6eff8;
+  --anatomy-hi: #173a5e; --anatomy-mid: #5a7fa5; --anatomy-lo: #93b0cd; --anatomy-faint: #c3d5e7; --anatomy-lit: #173a5e;
+  --anatomy-halo: #2c5688; --anatomy-halo-opacity: 0.42; --anatomy-dot: #173a5e; }
 .checkline .iso-face-text { font-family: var(--font-sans); font-weight: 750; letter-spacing: 0.05em; }
-.checkline .cl-belt { --anatomy-top: #1f5d50; --anatomy-shade-0: #123f36; --anatomy-shade-1: #15473d; --anatomy-shade-2: #184f44; --anatomy-shade-3: #1b564a; --anatomy-paper: #184f44; --anatomy-mid: #0e352d; }
-.checkline [data-p="seams"] { --anatomy-faint: #3f8a78; }
-.checkline .cl-bottle { --anatomy-top: #ffffff; --anatomy-shade-0: #b9d3c8; --anatomy-shade-1: #d3e5dc; --anatomy-shade-2: #ebf5ef; --anatomy-shade-3: #ffffff; --anatomy-paper: #ebf5ef; }
+.checkline .cl-belt { --anatomy-top: #1d5f7c; --anatomy-shade-0: #123f58; --anatomy-shade-1: #154963; --anatomy-shade-2: #18526d; --anatomy-shade-3: #1b5976; --anatomy-paper: #18526d; --anatomy-mid: #0e3449; }
+.checkline [data-p="seams"] { --anatomy-faint: #4a93b3; }
+.checkline .cl-bottle { --anatomy-top: #ffffff; --anatomy-shade-0: #bccfe2; --anatomy-shade-1: #d6e3f0; --anatomy-shade-2: #edf4fb; --anatomy-shade-3: #ffffff; --anatomy-paper: #edf4fb; }
 .checkline .cl-shadow { filter: blur(3px); --anatomy-halo-opacity: 0.5; }
-.checkline .cl-cap { --anatomy-top: #d9f394; --anatomy-shade-0: #8bb033; --anatomy-shade-1: #a3cb45; --anatomy-shade-2: #bbe05e; --anatomy-shade-3: #cdee7c; --anatomy-paper: #bbe05e; --anatomy-lo: #7b9d2d; }
-.checkline .cl-label { --anatomy-shade-0: #6f9a1f; --anatomy-shade-1: #86b42e; --anatomy-shade-2: #a0ce46; --anatomy-shade-3: #b3de5b; --anatomy-paper: #a0ce46; --anatomy-lo: #5f861a; }
+.checkline .cl-cap { --anatomy-top: #a5efe4; --anatomy-shade-0: #1c9d92; --anatomy-shade-1: #2fb5a9; --anatomy-shade-2: #4fcbbf; --anatomy-shade-3: #74dcd1; --anatomy-paper: #4fcbbf; --anatomy-lo: #148277; }
+.checkline .cl-label { --anatomy-shade-0: #12887e; --anatomy-shade-1: #1b9b90; --anatomy-shade-2: #33b3a8; --anatomy-shade-3: #55c8bd; --anatomy-paper: #33b3a8; --anatomy-lo: #0d6e66; }
 .checkline .cl-unsafe .cl-label { --anatomy-shade-0: #3f63b8; --anatomy-shade-1: #5279cf; --anatomy-shade-2: #6c93e6; --anatomy-shade-3: #84a8f3; --anatomy-paper: #6c93e6; --anatomy-lo: #34549f; }
 .checkline .cl-unsafe .cl-cap { --anatomy-top: #dbe6ff; --anatomy-shade-0: #7d97d0; --anatomy-shade-1: #97afe2; --anatomy-shade-2: #b1c6f1; --anatomy-shade-3: #c9d9fb; --anatomy-paper: #b1c6f1; --anatomy-lo: #6b84bb; }
 .checkline .cl-arm { --anatomy-top: #ffd3cd; --anatomy-shade-0: #c9453b; --anatomy-shade-1: #dc5a4f; --anatomy-shade-2: #ee7468; --anatomy-shade-3: #f78f84; --anatomy-paper: #ee7468; }
 .checkline .cl-tray { --anatomy-top: #ffdcd7; --anatomy-shade-0: #d0776e; --anatomy-shade-1: #dd8c83; --anatomy-shade-2: #ebaaa2; --anatomy-shade-3: #f4c2bc; --anatomy-paper: #ebaaa2; --anatomy-mid: #8c3d35; }
 .checkline .cl-paper { --anatomy-top: #ffffff; }
 .checkline .cl-sign { fill: none; stroke: #123f78; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; vector-effect: none; }
-.checkline .cl-nib { fill: #f3e3b8; stroke: #0f3d34; stroke-width: 0.8; }
-.checkline .cl-barrel { fill: #ffb84d; stroke: #0f3d34; stroke-width: 0.8; }
-.checkline .cl-glow { opacity: 0; fill: var(--leaf); filter: blur(9px); transition: opacity 0.25s, fill 0.1s; }
-.checkline .cl-lamp { --anatomy-top: #cfe3d9; --anatomy-paper: #a9cabc; --anatomy-shade-0: #7ea595; --anatomy-shade-1: #92b7a8; --anatomy-shade-2: #a9cabc; --anatomy-shade-3: #bdd8cc; }
-.checkline .cl-lamp[data-s="scan"] { --anatomy-top: #ffffff; --anatomy-shade-3: #ffffff; --anatomy-shade-2: #f4fbe2; }
-.checkline .cl-lamp[data-s="scan"] .cl-glow { opacity: 0.45; fill: #ffffff; }
-.checkline .cl-lamp[data-s="ok"] { --anatomy-top: #ecffb8; --anatomy-paper: #c6ea70; --anatomy-shade-0: #8fb536; --anatomy-shade-1: #aad24c; --anatomy-shade-2: #c6ea70; --anatomy-shade-3: #d9f394; }
+.checkline .cl-nib { fill: #f3e3b8; stroke: #173a5e; stroke-width: 0.8; }
+.checkline .cl-barrel { fill: #ffb84d; stroke: #173a5e; stroke-width: 0.8; }
+.checkline .cl-glow { opacity: 0; fill: #19c9b6; filter: blur(9px); transition: opacity 0.25s, fill 0.1s; }
+.checkline .cl-lamp { --anatomy-top: #f0f6fc; --anatomy-paper: #c9dbed; --anatomy-shade-0: #95b1cd; --anatomy-shade-1: #aec6de; --anatomy-shade-2: #c9dbed; --anatomy-shade-3: #dbe8f4; }
+.checkline .cl-lamp[data-s="scan"] { --anatomy-top: #ffffff; --anatomy-shade-3: #ffffff; --anatomy-shade-2: #e4f7ff; }
+.checkline .cl-lamp[data-s="scan"] .cl-glow { opacity: 0.9; fill: #ffffff; }
+.checkline .cl-lamp[data-s="ok"] { --anatomy-top: #c9fff4; --anatomy-paper: #2fd0bd; --anatomy-shade-0: #13978a; --anatomy-shade-1: #1fb4a5; --anatomy-shade-2: #2fd0bd; --anatomy-shade-3: #a5efe4; }
 .checkline .cl-lamp[data-s="ok"] .cl-glow { opacity: 0.75; }
 .checkline .cl-lamp[data-s="stop"] { --anatomy-top: #ffd9d4; --anatomy-paper: #ff5a4d; --anatomy-shade-0: #c22c21; --anatomy-shade-1: #e2443a; --anatomy-shade-2: #ff5a4d; --anatomy-shade-3: #ff8379; }
 .checkline .cl-lamp[data-s="stop"] .cl-glow { opacity: 0.95; fill: #ff4a3d; }

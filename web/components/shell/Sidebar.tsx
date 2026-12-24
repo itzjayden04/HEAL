@@ -110,7 +110,7 @@ export function Sidebar({ side = "left" }: { side?: "left" | "right" }) {
   );
 
   return (
-    <aside className={cx("hidden w-[68px] shrink-0 flex-col md:flex lg:w-60 deep", side === "left" ? "slide-from-left" : "slide-from-right")}>
+    <aside className={cx("hidden w-[68px] shrink-0 flex-col md:flex lg:w-60 tint", side === "left" ? "slide-from-left" : "slide-from-right")}>
       <p className="hidden h-11 shrink-0 items-end truncate px-5 pb-2 text-caption font-semibold uppercase tracking-[0.06em] text-faint lg:flex">{manifest?.display_name ?? "Workspace"}</p>
       <nav className="flex-1 overflow-y-auto px-3 pt-3 pb-3 scrollbar-thin lg:pt-0">
         <div data-glide className="isolate">
@@ -165,7 +165,7 @@ export function MobileNav() {
   );
   return (
     <>
-      <nav aria-label="Workspace" data-glide className="deep frame-fill isolate fixed inset-x-0 bottom-0 z-30 flex pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label="Workspace" data-glide className="tint frame-fill isolate fixed inset-x-0 bottom-0 z-30 flex pb-[env(safe-area-inset-bottom)] md:hidden">
         {items.map((n) => tab(n.id, n.label, n.icon, view === n.id || (view === "patient" && n.id === "patients"),
           DOTTED.has(n.id) && !!counts[n.id], () => go(n.id), n.id === SIGN_OFF ? counts[n.id] : undefined))}
         {tab("more", "More", "menu", inMore || more, rest.some((n) => DOTTED.has(n.id) && counts[n.id]), () => setMore(true))}

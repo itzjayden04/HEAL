@@ -208,7 +208,7 @@ function Profile({ p, enc, lens }: { p: Patient; enc?: Encounter; lens: Section[
       <button onClick={() => go("patients")} className="flex items-center gap-1 text-caption font-medium text-muted hover:text-ink @4xl/page:hidden">
         <Icon name="arrow_back" size={15} />All patients
       </button>
-      <div className="deep deep-fill rounded-card p-4 shadow-card animate-rise">
+      <div className="tint tint-fill rounded-card p-4 shadow-card animate-rise">
         <div className="flex flex-wrap items-center gap-3">
           <Avatar name={p.full_name} size={48} />
           <div className="min-w-0 flex-1">

@@ -407,7 +407,7 @@ function AccountMenu() {
 
 export function Header() {
   return (
-    <header className="deep relative z-40 flex h-14 shrink-0 items-center gap-2 px-3 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-3 md:px-5">
+    <header className="tint relative z-40 flex h-14 shrink-0 items-center gap-2 px-3 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-3 md:px-5">
       {/* No skip link here: app/page.tsx puts one ahead of this header, which is earlier in the tab order and
           clears the whole workspace menu. Two would make a keyboard user press Tab twice for one jump. */}
       <div className="flex shrink-0 items-center md:min-w-0 md:flex-1"><WorkspaceSearch /></div>

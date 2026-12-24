@@ -67,9 +67,9 @@ const Checkline = dynamic(() => import("@/components/checkline"), { ssr: false, 
 function Welcome({ signingIn }: { signingIn: boolean }) {
   const H = signingIn ? "p" : "h1";
   return (
-    <section className={cx("deep deep-fill px-5 pt-5 pb-5 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:px-12 lg:py-8", signingIn && "max-lg:hidden")}>
-      <div className="flex items-center gap-2.5"><Mark size={36} /><span className="font-display text-heading font-bold tracking-[-0.02em]">HEAL</span></div>
-      <H className="mt-5 max-w-[15ch] font-display text-[30px] leading-[1.08] font-bold tracking-[-0.03em] lg:mt-8 lg:text-[clamp(36px,3.7vw,56px)]">Unsafe medicines, stopped before anyone signs.</H>
+    <section className={cx("tint frame-fill px-5 pt-5 pb-5 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:px-12 lg:py-8", signingIn && "max-lg:hidden")}>
+      <div className="flex items-center gap-2.5"><Mark size={36} /><span className="text-heading font-bold tracking-[-0.02em]">HEAL</span></div>
+      <H className="mt-5 max-w-[15ch] text-[30px] leading-[1.08] font-bold tracking-[-0.03em] lg:mt-8 lg:text-[clamp(36px,3.7vw,56px)]">Unsafe medicines, stopped before anyone signs.</H>
       <p className="mt-3 max-w-[60ch] text-title text-muted">Checked against genes, kidneys and allergies. A person decides.</p>
       <div className="mx-auto mt-1 w-full max-w-[330px] lg:my-auto lg:max-w-[min(660px,68dvh)]"><Checkline /></div>
     </section>

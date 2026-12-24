@@ -155,7 +155,7 @@ function TriageDetail({ e }: { e: Encounter }) {
 
   return (
     <div className="min-w-0 space-y-5">
-      <Card deep>
+      <Card plate>
         <PatientBanner p={p} extra={<span className="ml-auto"><Acuity level={e.triage_level} /></span>} />
         <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-line pt-4 sm:grid-cols-5">
           <KeyValue label="Complaint">{e.chief_complaint}</KeyValue>
