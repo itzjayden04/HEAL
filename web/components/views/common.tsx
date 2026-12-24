@@ -88,7 +88,7 @@ export function Approvals() {
         eyebrow="Waiting for your signature"
         title="Sign-offs"
         info="Sign-off"
-        subtitle="Agents can only suggest clinical actions. Each one waits here until the right clinician signs or rejects it."
+        help="Agents only suggest. Each suggestion waits here until the right clinician signs or rejects it."
       />
       <Tabs className="mb-5" value={tab} onChange={setTab} tabs={[
         { id: "mine", label: "For you", count: pending.length },
@@ -104,7 +104,7 @@ export function Approvals() {
       {list.length === 0 ? (
         <Card>
           <Empty icon="verified" title={tab === "mine" ? "Nothing waiting for you" : "Nothing here"}>
-            {tab === "mine" ? "Every suggestion for your role has been reviewed. New ones appear here as agents draft them." : "No suggestions in this list."}
+            {tab === "mine" ? "New suggestions appear here." : "No suggestions in this list."}
           </Empty>
         </Card>
       ) : (
@@ -135,7 +135,7 @@ export function AuditLog() {
 
   return (
     <>
-      <PageHeader eyebrow="Governance" title="Audit log" info="Audit log" subtitle="Every agent tool call and every human decision, append-only." />
+      <PageHeader eyebrow="Governance" title="Audit log" info="Audit log" help="Every agent action and human decision. Entries cannot be changed." />
       <Card bodyClass="">
         <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
           <Segmented value={who} onChange={setWho} options={[{ id: "all", label: "Everyone" }, { id: "agent", label: "Agents" }, { id: "human", label: "Humans" }]} />
@@ -168,7 +168,7 @@ export function AuditLog() {
                           : <Avatar name={e.actor} size={24} />}
                         <span className="font-medium">{face ? face.label : e.actor}</span>
                         {face ? <span className="text-caption text-muted">agent</span>
-                          : e.role && <span className="text-caption text-muted">{ROLE_LABEL[e.role] ?? e.role}</span>}
+                          : e.role && (ROLE_LABEL[e.role] ?? e.role) !== e.actor && <span className="text-caption text-muted">{ROLE_LABEL[e.role] ?? e.role}</span>}
                       </span>
                     </td>
                     {/* A real button, so the row opens with the keyboard too. The row click still works. */}

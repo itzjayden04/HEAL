@@ -97,7 +97,7 @@ export function ChatActivity() {
   return (
     <>
       <PageHeader eyebrow="Your work" title="Activity" info="Activity"
-        subtitle="Everything you asked Chat to do, and where each one stands now. It moves on its own when someone signs, finishes or replies."
+        help="Everything you asked Chat to do, and where it stands now."
         actions={<>
           <span className="text-caption text-muted">{data ? "Live, updates every 20 seconds" : ""}</span>
           <Button variant="primary" onClick={() => { if (!liaisonOpen) toggleLiaison(); }} className="pl-1.5">
@@ -142,7 +142,7 @@ export function ChatActivity() {
         {data && shown.length === 0 && (
           <Empty icon="forum" title={items.length ? "Nothing matches" : "Nothing asked yet"}
             action={items.length ? undefined : <Button variant="primary" icon="forum" onClick={() => { if (!liaisonOpen) toggleLiaison(); }}>Open Chat</Button>}>
-            {items.length ? "Try another filter." : "Ask Chat for something, like a bed, a triage or a dose check. It shows up here and keeps its status up to date."}
+            {items.length ? "Try another filter." : "Ask Chat for a bed, a triage or a dose check."}
           </Empty>
         )}
 

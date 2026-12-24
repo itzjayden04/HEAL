@@ -165,7 +165,7 @@ export function Unscheduled(s: Schedule) {
           : <p className="rounded-card bg-surface px-3.5 py-3 text-body text-muted shadow-card">Every open task has a time.</p>}
         {none.length > 0 && (
           <p className="mt-2 px-1 text-caption text-muted">
-            {none.some(s.canMove) ? "Drag a task onto the day, or press its time to use the next free slot." : "These belong to other teams, so only they can set a time."}
+            {none.some(s.canMove) ? "Drag onto the day, or tap its time." : "Only their team can set a time."}
           </p>
         )}
       </section>

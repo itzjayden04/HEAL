@@ -170,7 +170,7 @@ export function Inbox() {
           <ul className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
             {/* "All caught up" is only true once the list has actually arrived: a failed or pending load says so. */}
             {items.length === 0 && (error
-              ? <li className="px-4 py-8 text-center text-body text-muted">Messages could not be loaded, so this list is not complete.</li>
+              ? <li className="px-4 py-8 text-center text-body text-muted">Messages did not load. This list is not complete.</li>
               : !rows && box !== "alerts"
                 ? <li className="px-4 py-8 text-center text-body text-muted">Loading your messages…</li>
                 : <Empty icon="mark_email_read" title={q ? "Nothing matches" : "You’re all caught up"}>{q ? "Try other words." : "New messages land here."}</Empty>)}
@@ -217,7 +217,7 @@ export function Inbox() {
         <section className={cx("min-h-0 flex-col", open ? "flex" : "hidden @5xl/page:flex")}>
           {open?.startsWith("m") ? <Reader key={open} id={Number(open.slice(1))} onBack={() => setOpen(null)} onChange={refresh} />
             : open?.startsWith("a") ? <AlertReader note={notes.find((n) => `a${n.id}` === open)} onBack={() => setOpen(null)} />
-            : <div className="grid flex-1 place-items-center p-8 text-center"><div><Icon name="drafts" size={40} className="text-faint" /><p className="mt-2 font-medium">Pick a message to read it</p><p className="text-body text-muted">Critical and urgent ones are marked on the left edge.</p></div></div>}
+            : <div className="grid flex-1 place-items-center p-8 text-center"><div><Icon name="drafts" size={40} className="text-faint" /><p className="mt-2 font-medium">Pick a message</p></div></div>}
         </section>
       </div>
 
@@ -335,7 +335,7 @@ function Compose({ dir, start, onClose, onSent }: { dir: Directory; start: { cha
     : channel === "personnel" ? dir.people.map((p) => ({ value: p.username, label: p.name, sub: p.role_label, group: dir.departments.find((d) => d.key === p.department)?.label }))
     : channel === "group" ? dir.groups.map((g) => ({ value: String(g.id), label: g.name, sub: `${g.members.length} members` })) : [];
   return (
-    <Sheet open onClose={onClose} width={560} title="New message" subtitle={CHANNEL[channel].hint}>
+    <Sheet open onClose={onClose} width={560} title="New message" help={CHANNEL[channel].hint}>
       <div className="space-y-4">
         <div className="grid grid-cols-4 gap-1.5">
           {(Object.keys(CHANNEL) as Channel[]).map((c) => {
@@ -362,7 +362,7 @@ function Compose({ dir, start, onClose, onSent }: { dir: Directory; start: { cha
               </button>
             ))}
           </div>
-          {priority === "critical" && <p className="mt-1.5 text-caption text-critical">Critical goes to the top of everyone’s list. Use it for things that can’t wait.</p>}
+          {priority === "critical" && <p className="mt-1.5 text-caption text-critical">Goes to the top of everyone’s list.</p>}
         </div>
         <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" className={cx(inputCls, "h-11 font-semibold")} maxLength={200} />
         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={5} placeholder="Message" className={cx(inputCls, "h-auto py-2.5")} />
@@ -387,7 +387,7 @@ function NewGroup({ dir, onClose, onMade }: { dir: Directory; onClose: () => voi
     try { onMade(await post<Group>("/api/message-groups", { name, description, members })); } finally { setBusy(false); }
   }
   return (
-    <Sheet open onClose={onClose} width={520} title="New group" subtitle="For a team that crosses departments. You are added automatically.">
+    <Sheet open onClose={onClose} width={520} title="New group" help="For a team across departments. You are added automatically.">
       <div className="space-y-3">
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Group name, e.g. Night shift ED" className={cx(inputCls, "h-11 font-semibold")} />
         <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What it is for (optional)" className={inputCls} />

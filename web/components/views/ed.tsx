@@ -68,7 +68,7 @@ export function Triage() {
       <PageHeader
         eyebrow="Emergency department"
         title="Triage"
-        subtitle="Record vitals, ask the Triage Agent for a level, then confirm it. The level only changes when you approve."
+        help="Record vitals, get a suggested level, then confirm it. Only you can change the level."
         actions={<><Pill tone={untriaged ? "warn" : "ok"} icon={untriaged ? "schedule" : "check"}>{untriaged} waiting for triage</Pill></>}
       />
       <div className="grid gap-5 @4xl/page:grid-golden-list">
@@ -107,10 +107,10 @@ export function Triage() {
           : movedOn ? (
             <Card>
               <Empty icon="person_off" title="This patient has moved on">
-                They are no longer in the triage queue. Pick the next patient from the list.
+                Pick the next patient.
               </Empty>
             </Card>
-          ) : <Card><Empty title="Nobody waiting">New arrivals from the front desk appear here.</Empty></Card>}
+          ) : <Card><Empty title="Nobody waiting">New arrivals appear here.</Empty></Card>}
       </div>
     </>
   );
@@ -196,7 +196,7 @@ function TriageDetail({ e }: { e: Encounter }) {
         </Card>
 
         <div className="space-y-3">
-          <Card info="Triage level" title="Triage Agent" icon="smart_toy" subtitle="Fixed early-warning score. You confirm the level.">
+          <Card info="Triage level" title="Triage Agent" icon="smart_toy" help="A fixed early-warning score suggests a level. You confirm it.">
             <p className="text-muted">
               {!hasVitals ? "Record vitals first, then ask for a suggestion."
                 : suggestion?.status === "pending" ? "A suggestion is waiting for you below."
@@ -211,7 +211,7 @@ function TriageDetail({ e }: { e: Encounter }) {
           {/* keyed on the suggestion: a new score must never be signed with the level the last one held */}
           {suggestion && <ApprovalCard key={suggestion.id} a={suggestion} />}
           {(role === "ed_nurse" || role === "ed_physician") && (
-            <Card title="Set the level yourself" icon="emergency" subtitle="Your judgement. A pending suggestion is closed with your level.">
+            <Card title="Set the level yourself" icon="emergency" help="Your level closes any pending suggestion.">
               <div className="grid grid-cols-5 gap-1.5">
                 {[1, 2, 3, 4, 5].map((l) => (
                   <button key={l} type="button" disabled={busy !== null} onClick={() => run("set", () => post(`/api/encounters/${e.id}/triage`, { level: l }))}
@@ -246,9 +246,9 @@ export function EdBoard({ mine = false }: { mine?: boolean }) {
 
   return (
     <>
-      <PageHeader eyebrow="Emergency department" title={mine ? "My patients" : "ED board"} info="ED board" subtitle="Live census, sorted by acuity then wait." />
+      <PageHeader eyebrow="Emergency department" title={mine ? "My patients" : "ED board"} info="ED board" help="Live, sickest first, then longest wait." />
       <StatGrid className="mb-5">
-        <Stat weight="hero" info="Triage" label="Untriaged" value={ed.filter((e) => !e.triage_level).length} icon="monitor_heart" tone={ed.some((e) => !e.triage_level) ? "critical" : "ok"} ring={ed.length ? ed.filter((e) => e.triage_level).length / ed.length : 1} hint="Ring shows how many are triaged" />
+        <Stat weight="hero" info="Triage" label="Untriaged" value={ed.filter((e) => !e.triage_level).length} icon="monitor_heart" tone={ed.some((e) => !e.triage_level) ? "critical" : "ok"} ring={ed.length ? ed.filter((e) => e.triage_level).length / ed.length : 1} />
         <Stat label="Waiting for a bed" value={ed.filter((e) => e.status === "waiting").length} icon="chair" tone={ed.some((e) => e.status === "waiting") ? "warn" : undefined} />
         <Stat label="In department" value={ed.length} icon="groups" tone="info" ring={ed.length ? ed.filter((e) => e.bed_id).length / ed.length : 0} hint={`${ed.filter((e) => e.bed_id).length} in cubicles`} />
         {/* When the arrival times themselves are out, the tile says so rather than reporting a median of them. */}
@@ -291,9 +291,9 @@ export function EdBoard({ mine = false }: { mine?: boolean }) {
                       <td className="max-w-64 truncate text-ink-2" title={e.chief_complaint ?? ""}>{e.chief_complaint}</td>
                       {/* each value stands on its own: a low SpO2 must show even when no heart rate was taken */}
                       <td className="whitespace-nowrap text-ink-2 tnum">
-                        {v.hr != null ? v.hr : <span className="text-faint">not taken</span>}
-                        <span className="text-faint"> · </span>
-                        {v.spo2 != null
+                        {v.hr != null ? v.hr : <span className="text-faint">{v.spo2 == null ? "not taken" : "–"}</span>}
+                        {(v.hr != null || v.spo2 != null) && <span className="text-faint"> · </span>}
+                        {v.hr == null && v.spo2 == null ? null : v.spo2 != null
                           ? <span className={cx(v.spo2 < 94 && "font-semibold text-critical")}>{v.spo2}%</span>
                           : <span className="text-faint">not taken</span>}
                       </td>
@@ -326,7 +326,7 @@ export function PhysicianOverview() {
   return (
     <>
       <PageHeader eyebrow="Emergency department" title="Needs your sign-off" info="Sign-off"
-        subtitle="Your agents drafted these. Nothing clinical happens until you sign."
+        help="Your agents drafted these. Nothing clinical happens until you sign."
         actions={pending.length > 0
           ? <Button size="sm" variant="ghost" onClick={() => go("approvals")}>Open queue <Icon name="arrow_forward" size={15} /></Button>
           : undefined} />
@@ -360,7 +360,7 @@ export function PhysicianOverview() {
       <div className="mb-6 grid gap-5 @4xl/page:grid-golden">
         <section className="min-w-0">
           {pending.length === 0 ? (
-            <Card><Empty title="Nothing waiting for you">New agent suggestions will appear here.</Empty></Card>
+            <Card><Empty title="Nothing waiting for you">New suggestions appear here.</Empty></Card>
           ) : (
             <div className="space-y-3">{pending.map((a) => <ApprovalCard key={a.id} a={a} compact />)}</div>
           )}

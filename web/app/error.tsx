@@ -13,8 +13,7 @@ export default function ScreenError({ error, reset }: { error: Error & { digest?
       <div className="w-full max-w-[420px]">
         <h1 className="text-display font-bold tracking-[-0.02em]">This screen stopped working</h1>
         <p className="mt-2 text-title text-ink-2">
-          Nothing was signed, sent or recorded because of it, and no patient record was changed. The rest of HEAL
-          is still running.
+          Nothing was signed, sent or recorded because of it.
         </p>
         <div className="mt-6 flex flex-wrap gap-2">
           <button onClick={reset}
@@ -32,7 +31,7 @@ export default function ScreenError({ error, reset }: { error: Error & { digest?
           {error.digest && <p className="mt-1 text-caption text-faint">Reference {error.digest}</p>}
         </details>
         <p className="mt-6 text-body text-faint">
-          If this keeps happening, tell your administrator and give them the reference above.
+          Still happening? Tell your administrator.
         </p>
       </div>
     </main>

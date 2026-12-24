@@ -10,7 +10,7 @@ import { AllergyTag } from "../genes";
 import { NoteSheet } from "../notes";
 import { Sheet } from "../overlay";
 import { encounterOptions, Picker, type PickOption } from "../picker";
-import { Button, Chip, ChipField, cx, ErrorNote, Icon, inputCls, Pill } from "../ui";
+import { Button, Chip, ChipField, cx, ErrorNote, Icon, Info, inputCls, Pill } from "../ui";
 import { AddOther, Control } from "./steps";
 
 interface Pres { key: string; label: string; symptoms: string[]; signs: string[]; results: string[]; diagnoses: string[] }
@@ -54,7 +54,7 @@ function Grouped({ groups, value, onChange, otherLabel }: { groups: { label: str
           ))}
           <AddOther label={`Add ${otherLabel.toLowerCase()}`} onAdd={(t) => !value.includes(t) && onChange([...value, t])} />
         </div>
-        <p className="mt-1.5 text-caption text-faint">Typed findings go in the note. HEAL’s table can’t weigh them, so they don’t move its ranking.</p>
+        <p className="mt-1.5 text-caption text-faint">Typed findings go in the note only, not the ranking.</p>
       </div>
     </div>
   );
@@ -145,7 +145,7 @@ export function DiagnosisSheet({ agent, onClose, onPrescribe }: { agent: string;
     <Control f={field(label, label, "multi", opts)} value={v} onChange={(x) => set((x as string[]) ?? [])} onPicked={() => {}} bare />
   );
   return (
-    <Sheet open onClose={onClose} width={680} title="Diagnosis: compare my thinking" subtitle="Write down what you think first. Then see HEAL's view of the same findings, side by side.">
+    <Sheet open onClose={onClose} width={680} title="Diagnosis: compare my thinking" help="Write what you think first. Then see HEAL's view side by side.">
       <Rail labels={labels} at={at} done={done} onPick={(i) => (i <= 1 || pres.length > 0) && setAt(i)} />
       {!cat ? <p className="text-muted">Loading…</p> : at === 0 ? (
         <section className="animate-rise space-y-3">
@@ -155,13 +155,13 @@ export function DiagnosisSheet({ agent, onClose, onPrescribe }: { agent: string;
             if (v !== enc) { setRes(null); setNote(null); setSym([]); setSigns([]); setResults([]); setAside([]); setDx(undefined); setOther(""); setDiffs([]); setOnset(undefined); }
             setEnc(v); if (v) setAt(1);
           }} options={options} placeholder="Choose a patient in hospital…" />
-          <p className="text-body text-muted">Abnormal charted vitals start ticked as findings, for example a heart rate over 100. You can untick them.</p>
+          <p className="text-body text-muted">Abnormal vitals start ticked. Untick any that do not fit.</p>
           <Nav onNext={() => setAt(1)} disabled={!enc} />
         </section>
       ) : at === 1 ? (
         <section className="animate-rise">
           <h3 className="text-heading font-bold tracking-[-0.02em]">What is the presentation?</h3>
-          <p className="mt-1 mb-4 text-body text-muted">Pick every one that applies, for example chest pain with shortness of breath. HEAL ranks the diagnoses of all of them together.</p>
+          <p className="mt-1 mb-4 text-body text-muted">Pick all that apply.</p>
           <Control bare f={field("p", "Presentation", "multi", cat.presentations.map((x) => x.label))} value={picked.map((x) => x.label)}
             onChange={(v) => {
               const keys = cat.presentations.filter((x) => ((v as string[]) ?? []).includes(x.label)).map((x) => x.key);
@@ -182,7 +182,7 @@ export function DiagnosisSheet({ agent, onClose, onPrescribe }: { agent: string;
           </div>
           <Grouped groups={picked.map((x) => ({ label: x.label, options: x.symptoms }))} value={sym} onChange={(v) => { setSym(v); setRes(null); }} otherLabel="Another symptom" />
           {fromChart.length > 0 && (
-            <ChipField label="From the chart" hint="Counted as findings. Untick any you don't think belong, for example a fast pulse from pain.">
+            <ChipField label="From the chart" hint="Untick any that do not fit.">
               {fromChart.map((f) => <Chip key={f} on={!aside.includes(f)} onClick={() => { setAside(aside.includes(f) ? aside.filter((x) => x !== f) : [...aside, f]); setRes(null); }}>
                 <span className="inline-flex items-center gap-1.5"><Icon name="monitor_heart" size={15} />{f}</span></Chip>)}
             </ChipField>
@@ -340,7 +340,7 @@ function GeneStrip({ pat, onSaved }: { pat: Patient; onSaved: () => void }) {
         ))}
         {SAMPLE_REPORT[pat.mrn] && (
           <a href={`/samples/${SAMPLE_REPORT[pat.mrn]}`} target="_blank" rel="noreferrer" className="ml-auto text-muted hover:text-primary hover:underline"
-            title="A fictional lab report for this sample patient. Download it, then add it here.">Sample report</a>
+            title="A made-up report to try">Sample report</a>
         )}
         <button onClick={() => input.current?.click()} disabled={busy}
           className={cx(!SAMPLE_REPORT[pat.mrn] && "ml-auto", "inline-flex items-center gap-1 font-semibold text-primary hover:underline disabled:opacity-50")}>
@@ -357,8 +357,7 @@ function GeneStrip({ pat, onSaved }: { pat: Patient; onSaved: () => void }) {
             <span>{replace.why}</span>
           </p>
           <p className="text-ink-2">
-            A result that changes prescribing would be replaced by one that does not. Read both reports first:
-            the safety checks for {pat.full_name} change with it.
+            Read both reports first. This changes the safety checks for {pat.full_name}.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" icon="swap_horiz" disabled={busy} onClick={() => send(replace.file, true)}>
@@ -370,7 +369,7 @@ function GeneStrip({ pat, onSaved }: { pat: Patient; onSaved: () => void }) {
       )}
       {genes.length > 0 && (
         <button onClick={() => go("patient", pat.id)} className="inline-flex items-center gap-1 text-muted hover:text-primary hover:underline">
-          <Icon name="genetics" size={14} />Precision review: options, risk and patients like this one
+          <Icon name="genetics" size={14} />Compare options
         </button>
       )}
     </div>
@@ -401,8 +400,8 @@ export function PrescriptionSheet({ agent, onClose, start }: { agent: string; on
   // The server leaves out any line it cannot dose, so a medicine must never be sent while its verdict is unclear.
   const held = (res?.lines ?? []).filter((c) => c.verdict === "incomplete" || c.verdict === "unknown");
   const holdReason = !res ? "Check it with HEAL first."
-    : res.verdict === "block" ? "One medicine is blocked. Change it before you send."
-    : held.length ? `${held.map((c) => c.drug).join(", ")} ${held.length === 1 ? "has no complete dose" : "have no complete dose"}. Finish ${held.length === 1 ? "it" : "them"} or take ${held.length === 1 ? "it" : "them"} out, or ${held.length === 1 ? "it" : "they"} will be left out of what you sign.`
+    : res.verdict === "block" ? "One medicine is blocked. Change it."
+    : held.length ? `${held.map((c) => c.drug).join(", ")} ${held.length === 1 ? "has no complete dose" : "have no complete dose"}. Finish or remove ${held.length === 1 ? "it" : "them"}.`
     : "";
 
   async function run(send: boolean) {
@@ -419,11 +418,11 @@ export function PrescriptionSheet({ agent, onClose, start }: { agent: string; on
   }
 
   return (
-    <Sheet open onClose={onClose} width={760} title="Prescription: compare my plan" subtitle="Write your prescription. HEAL checks each line for this patient. You sign it; pharmacy verifies.">
+    <Sheet open onClose={onClose} width={760} title="Prescription: compare my plan" help="HEAL checks each line for this patient. You sign, then pharmacy verifies.">
       {sent ? (
         <div className="space-y-3 rounded-card border border-t2-line bg-t2-bg/60 p-4 animate-rise">
           <p className="flex items-center gap-1.5 font-semibold text-t2"><Icon name="front_hand" size={18} fill /> {sent.length} order{sent.length === 1 ? "" : "s"} waiting for your signature.</p>
-          <p className="text-ink-2">Nothing is given until you sign. After that, pharmacy verifies each one.</p>
+          <p className="text-ink-2">Nothing is given until you sign.</p>
           <div className="flex gap-2"><Button variant="primary" icon="task_alt" onClick={() => { onClose(); h.go("approvals"); }}>Sign now</Button><Button onClick={onClose}>Later</Button></div>
         </div>
       ) : (
@@ -506,7 +505,7 @@ export function PrescriptionSheet({ agent, onClose, start }: { agent: string; on
             </div>
           )}
           {err && <ErrorNote error={err} />}
-          <p className="text-caption text-faint">{res?.advisory ?? "Second opinion only. HEAL checks against the hospital formulary; you decide and sign."}</p>
+          <p className="flex items-center gap-1 text-caption text-faint">Second opinion only. You decide.<Info text={res?.advisory ?? "HEAL checks against the hospital formulary. You decide and sign."} label="About this check" /></p>
           <div className="flex gap-2">
             <Button className="flex-1" icon="fact_check" disabled={!ready || busy} onClick={() => run(false)}>{busy && !res ? "Checking…" : res ? "Check again" : "Check with HEAL"}</Button>
             <Button className="flex-1" variant="primary" icon="front_hand" disabled={!res || busy || !!holdReason} onClick={() => run(true)}>Send for my signature</Button>

@@ -6,7 +6,7 @@ import { DEPARTMENT_LABEL, ROLE_ICON, ROLE_LABEL, roleColor } from "@/lib/roles"
 import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { Agent, ManifestSummary, Tier, Tool } from "@/lib/types";
-import { Card, cx, ErrorNote, Figures, Icon, IconTile, PageHeader, Pill, Tabs, TierBadge, tableCls } from "../ui";
+import { Card, cx, ErrorNote, Figures, Icon, IconTile, Info, PageHeader, Pill, Tabs, TierBadge, tableCls } from "../ui";
 
 function Toggle({ on, onChange, disabled }: { on: boolean; onChange: () => void; disabled?: boolean }) {
   return (
@@ -34,16 +34,16 @@ export function Governance() {
 
   return (
     <>
-      <PageHeader eyebrow="Administration" title="Agent governance" info="Tier" subtitle="Which agents run, which tools they hold, and how far each tool may act on its own." />
+      <PageHeader eyebrow="Administration" title="Agent governance" info="Tier" help="Which agents run, their tools, and how far each may act alone. Agents never change a clinical record by themselves." />
       <div className="mb-5 flex items-start gap-3 rounded-xl border border-t2-line bg-t2-bg/70 p-4">
         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-surface text-t2"><Icon name="gpp_maybe" size={19} /></span>
         <div>
           <p className="font-semibold text-ink">Agents can only ask. A person signs.</p>
-          <p className="mt-0.5 text-ink-2">An agent can never change a clinical record by itself, and some actions are never given to an agent.</p>
+          <p className="mt-0.5 text-ink-2">Agents never change a clinical record.</p>
         </div>
       </div>
       <Figures items={[
-        { label: "Agents running", value: `${agents.filter((a) => a.enabled).length}/${agents.length}`, hint: "Pause any from the list below" },
+        { label: "Agents running", value: `${agents.filter((a) => a.enabled).length}/${agents.length}` },
         { label: "Done without asking", value: tierCount("T1"), info: "T1" },
         { label: "Needs a signature", value: tierCount("T2"), info: "T2" },
         { label: "Read only", value: tierCount("T0"), info: "T0" },
@@ -65,8 +65,7 @@ export function Governance() {
               <li key={a.name} className="flex flex-wrap items-center gap-4 px-4 py-3.5">
                 <IconTile icon={face.icon} size={36} neutral className={cx(!a.enabled && "opacity-40")} />
                 <div className="min-w-48 flex-1">
-                  <p className="font-medium">{face.label} <span className="font-normal text-muted">agent</span> <span className="ml-1 font-mono text-caption text-faint">{a.name}</span></p>
-                  <p className="text-body text-muted">{a.description}</p>
+                  <p className="font-medium">{face.label} <Info text={a.description} label={`About ${face.label} agent`} /></p>
                 </div>
                 <Pill>{DEPARTMENT_LABEL[a.department] ?? a.department}</Pill>
                 <span className="w-24 text-caption text-muted tnum">{a.tools.length} tools</span>

@@ -114,7 +114,7 @@ function WorkspaceSearch() {
           {!flat.length && (
             <div className="px-4 py-6 text-center">
               <p className="font-medium">No page or record matches “{q}”</p>
-              <p className="mt-1 text-caption text-muted">Ask HEAL below, or try a patient name, MRN, bed (3A-02) or page.</p>
+              <p className="mt-1 text-caption text-muted">Try a name, MRN, bed or page.</p>
             </div>
           )}
           {groups.map((g) => (
@@ -152,7 +152,7 @@ function WorkspaceSearch() {
                 <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[9px] bg-primary text-on-primary"><Icon name="auto_awesome" size={17} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">Ask HEAL: “{q.trim()}”</span>
-                  <span className="block truncate text-caption text-muted">Olive answers, checks a medicine, or routes it to the right team</span>
+                  <span className="block truncate text-caption text-muted">Ask Olive</span>
                 </span>
                 {at === flat.length && <Icon name="keyboard_return" size={16} className="shrink-0 text-faint" />}
               </button>
@@ -358,7 +358,7 @@ function AccountMenu() {
         <span className={cx("flex items-center gap-2 rounded-full py-1 pr-1 pl-2.5 transition-colors hover:bg-well", open && "bg-well")}>
           <span className="hidden min-w-0 flex-col items-end leading-tight md:flex">
             <span className="max-w-[160px] truncate text-body font-semibold text-ink">{h.user.display_name}</span>
-            <span className="max-w-[160px] truncate text-caption text-muted">{h.persona.title}</span>
+            {h.persona.title !== h.user.display_name && <span className="max-w-[160px] truncate text-caption text-muted">{h.persona.title}</span>}
           </span>
           <Avatar name={h.persona.name} size={30} />
         </span>
@@ -367,7 +367,7 @@ function AccountMenu() {
           <Avatar name={h.persona.name} size={42} />
           <div className="min-w-0">
             <p className="truncate text-title font-semibold">{h.user.display_name}</p>
-            <p className="truncate text-caption text-muted">@{h.user.username} · {h.persona.title}</p>
+            <p className="truncate text-caption text-muted">@{h.user.username}{h.persona.title !== h.user.display_name ? ` · ${h.persona.title}` : ""}</p>
           </div>
         </div>
         <MenuSection title="Appearance">

@@ -21,7 +21,7 @@ import { StepSheet } from "./steps";
 type Section = "all" | "watch" | "write" | "decide" | "handoff";
 
 const SECTIONS: { id: Exclude<Section, "all">; label: string; hint: string; icon: string; color: string }[] = [
-  { id: "watch", label: "Keeps watch", hint: "Live lists and boards. Reads only.", icon: "visibility", color: "var(--c-blue)" },
+  { id: "watch", label: "Keeps watch", hint: "Live lists and boards. Reads only, changes nothing.", icon: "visibility", color: "var(--c-blue)" },
   { id: "write", label: "Writes it for you", hint: "Drafts the paperwork. You read and sign.", icon: "edit_document", color: "var(--c-green)" },
   { id: "decide", label: "Helps you decide", hint: "Scores, checks and suggestions. Clinical ones wait for a signature.", icon: "neurology", color: "var(--c-orange)" },
   { id: "handoff", label: "Hands off", hint: "Sends a job to another team's list.", icon: "send", color: "var(--c-indigo, var(--c-primary))" },
@@ -35,14 +35,14 @@ const TONE_CLS: Record<string, string> = {
 /** What a feature may do on its own, in plain words. */
 function chip(tool: AgentTool | undefined, f: AssistantFeature): { label: string; cls: string } {
   if (f.unavailable) return { label: "Not available yet", cls: "bg-well text-faint" };
-  if (f.special === "diagnosis") return { label: "Advice, file it if you want", cls: "bg-t1-bg text-t1" };
-  if (f.special === "prescription") return { label: "You sign, pharmacy verifies", cls: "bg-t2-bg text-t2" };
-  if (f.image_ai) return { label: "AI pre-read, a radiologist signs", cls: "bg-t2-bg text-t2" };
+  if (f.special === "diagnosis") return { label: "Advice only", cls: "bg-t1-bg text-t1" };
+  if (f.special === "prescription") return { label: "You sign", cls: "bg-t2-bg text-t2" };
+  if (f.image_ai) return { label: "Radiologist signs", cls: "bg-t2-bg text-t2" };
   if (f.view) return { label: "Opens a page", cls: "bg-well text-muted" };
   if (!tool) return { label: "", cls: "" };
   if (tool.tier === "T2") return { label: tool.approver_role ? `Signed by ${approverText(tool.approver_role)}` : "Needs a signature", cls: "bg-t2-bg text-t2" };
   if (tool.tier === "T1") return { label: f.section === "handoff" ? "Sends now" : "Drafts, you sign", cls: "bg-ok-bg text-ok" };
-  return f.section === "decide" ? { label: "Advice only, changes nothing", cls: "bg-t1-bg text-t1" } : { label: "Reads only", cls: "bg-t1-bg text-t1" };
+  return f.section === "decide" ? { label: "Advice only", cls: "bg-t1-bg text-t1" } : { label: "Reads only", cls: "bg-t1-bg text-t1" };
 }
 
 export function RoleAssistant() {
@@ -91,13 +91,12 @@ export function RoleAssistant() {
         <Mascot size={64} ring />
         <div className="min-w-0 flex-1">
           <p className="text-caption font-semibold uppercase tracking-[0.06em]" style={{ color: roleColor(manifest?.color) }}>
-            Olive · {manifest?.display_name} assistant
+            Olive · {manifest?.display_name}
           </p>
-          <h1 className="text-display font-bold tracking-[-0.03em]">{a.mission}</h1>
-          <p className="mt-1 text-muted">
-            {isAdmin ? "Everything you govern, one tap away." : `${agentLook.name} works only for you. Every step is logged in your name.`}
-            {waiting > 0 && <button onClick={() => go("approvals")} className="ml-2 font-medium text-t2 hover:underline">{waiting} waiting for your signature</button>}
-          </p>
+          <h1 className="flex items-center gap-2 text-display font-bold tracking-[-0.03em]">My agent
+            <Info label="What my agent does" below className="mt-1"
+              text={`${a.mission}. ${isAdmin ? "Everything you govern, one tap away." : `${agentLook.name} works only for you. Every step is logged in your name.`}`} /></h1>
+          {waiting > 0 && <button onClick={() => go("approvals")} className="mt-1 font-medium text-t2 hover:underline">{waiting} waiting for your signature</button>}
         </div>
       </header>
 
@@ -120,7 +119,7 @@ export function RoleAssistant() {
             <section key={s.id}>
               <h2 className="mb-2 flex items-center gap-2 text-body font-semibold text-ink-2">
                 <IconTile icon={s.icon} color={s.color} size={22} />{s.label}
-                <span className="font-normal text-faint">{s.hint}</span>
+                <Info text={s.hint} label={`About ${s.label}`} />
               </h2>
               <div className="stagger grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
                 {list.map((f) => {
@@ -146,8 +145,8 @@ export function RoleAssistant() {
                       <Info label={`About ${f.title}`} align="end" className="relative z-[1]">
                         <span className="block font-semibold">{f.title}</span>
                         <span className="mt-0.5 block text-white/80">{f.blurb}</span>
-                        {f.unavailable && <span className="mt-1.5 block text-white/70">No open model is good enough for this yet. It appears here when there is one.</span>}
-                        {off && !f.unavailable && <span className="mt-1.5 block text-white/70">Your agent is switched off by an administrator.</span>}
+                        {f.unavailable && <span className="mt-1.5 block text-white/70">Not available yet.</span>}
+                        {off && !f.unavailable && <span className="mt-1.5 block text-white/70">Switched off by an administrator.</span>}
                         {f.steps && <span className="mt-1.5 block text-white/70">Steps: {f.steps.filter((x) => x.name !== "_notes").map((x) => x.label).join(" → ")}</span>}
                         {f.basis && <span className="mt-1.5 block text-white/70">Based on {f.basis}</span>}
                         {c.label && <span className="mt-1.5 block text-white/70">{c.label}{t?.tier === "T2" ? ". Nothing happens until it is signed." : t?.tier === "T1" ? ". Logged in your name." : "."}</span>}
@@ -304,7 +303,7 @@ function CalcSheet({ feature, agent, tool, onClose, onDone }: {
   if (note) return <NoteSheet key={note.id} note={note} onClose={() => { setNote(null); onClose(); }} />;
   const signer = tool.tier === "T2" ? approverText(tool.approver_role ?? "") : null;
   return (
-    <Sheet open onClose={onClose} width={560} title={feature.title} subtitle={feature.blurb}>
+    <Sheet open onClose={onClose} width={560} title={feature.title} help={feature.blurb}>
       <div className="space-y-4">
         <div className="space-y-3 rounded-card bg-surface p-4 shadow-card">
           {asked.length > 1 && (
@@ -316,8 +315,8 @@ function CalcSheet({ feature, agent, tool, onClose, onDone }: {
           {rest.map((f) => {
             const c = chart(f);
             const hint = f.type === "encounter" ? (enc ? "Fills weight, age, sex and charted vitals" : f.help ?? undefined)
-              : auto.includes(f.name) && vals[f.name] !== undefined ? "From the record. Change it if it’s out of date."
-              : c !== undefined && (vals[f.name] === undefined || vals[f.name] === "") ? `Chart says ${c}${f.unit ? ` ${f.unit}` : ""}. Used unless you ${f.type === "choice" ? "pick" : "type"} a newer one.`
+              : auto.includes(f.name) && vals[f.name] !== undefined ? "From the record"
+              : c !== undefined && (vals[f.name] === undefined || vals[f.name] === "") ? `Chart says ${c}${f.unit ? ` ${f.unit}` : ""}. `
               : f.help ?? (f.required ? undefined : "Optional");
             return (
               <Field key={f.name} label={f.label} hint={hint}>

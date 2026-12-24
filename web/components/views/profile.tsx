@@ -441,7 +441,7 @@ function StayTab({ p, enc, forms }: { p: Patient; enc: Encounter; forms?: StayFo
   if (!can) {
     const lines = answerLines(forms.stay, enc.stay as Record<string, unknown>);
     return (
-      <Card title="Room and services" icon="room_service" subtitle="Set by the ward and front desk">
+      <Card title="Room and services" icon="room_service">
         <dl className="grid grid-cols-[140px_1fr] gap-x-3 gap-y-1.5 text-body">
           <dt className="text-muted">Bed</dt><dd>{b ? `${b.ward} ${b.label}` : "No bed"}</dd>
           {lines.map(([k, v]) => <Fragment key={k}><dt className="text-muted">{k}</dt><dd>{v}</dd></Fragment>)}
@@ -466,7 +466,7 @@ function StayTab({ p, enc, forms }: { p: Patient; enc: Encounter; forms?: StayFo
           </div>
         </div>
       </Card>
-      <Card title="Room, meals and care" icon="room_service" subtitle="Changes reach the kitchen, housekeeping and infection control by themselves">
+      <Card title="Room, meals and care" icon="room_service" help="The kitchen, housekeeping and infection control are told automatically.">
         <ChoiceForm fields={forms.stay} answers={answers} onChange={setAnswers} />
         <div className="mt-5 flex flex-wrap items-center gap-2">
           <Button variant="primary" icon="check" disabled={busy || !mineChanged} onClick={() => save({ answers: changedOnly(answers, opened.current) })}>{busy ? "Saving…" : "Save"}</Button>
@@ -491,7 +491,7 @@ function DetailsTab({ p, forms }: { p: Patient; forms?: StayForms | null }) {
   if (!forms.can_edit_profile) {
     const lines = answerLines(forms.profile, start as Record<string, unknown>);
     return (
-      <Card title="Front-desk details" icon="badge" subtitle="Kept by reception, nursing and records">
+      <Card title="Front-desk details" icon="badge">
         {lines.length ? <dl className="grid grid-cols-[160px_1fr] gap-x-3 gap-y-1.5 text-body">
           {lines.map(([k, v]) => <Fragment key={k}><dt className="text-muted">{k}</dt><dd>{v}</dd></Fragment>)}
         </dl> : <p className="text-muted">Nothing recorded yet.</p>}
@@ -508,7 +508,7 @@ function DetailsTab({ p, forms }: { p: Patient; forms?: StayForms | null }) {
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }
   return (
-    <Card title="Front-desk details" icon="badge" subtitle="Identity, next of kin, payer and language">
+    <Card title="Front-desk details" icon="badge">
       <ChoiceForm fields={forms.profile} answers={answers} onChange={setAnswers} />
       {err && <div className="mt-3"><ErrorNote error={err} /></div>}
       <div className="mt-5 flex flex-wrap items-center gap-2">

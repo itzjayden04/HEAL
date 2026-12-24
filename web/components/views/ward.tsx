@@ -99,7 +99,7 @@ export function Ward() {
 
   return (
     <>
-      <PageHeader eyebrow="Inpatient" title={ward} subtitle="Tap a bed to open the patient."
+      <PageHeader eyebrow="Inpatient" title={ward} help="Tap a bed to open the patient."
         actions={wards.length > 4
           ? <select value={ward} onChange={(e) => setWard(e.target.value)} aria-label="Ward" className="h-9 rounded-full border border-line bg-surface px-3 text-body">{wards.map((w) => <option key={w}>{w}</option>)}</select>
           : <Segmented value={ward} onChange={setWard} options={wards.map((w) => ({ id: w, label: w.replace("Ward ", "") }))} />} />
@@ -243,7 +243,7 @@ function DosesDue({ ward, bedIds }: { ward: string; bedIds: Set<number> }) {
           );
         })}
       </ul>
-      {due.length > 0 && <p className="px-2 pt-2 pb-1 text-caption text-muted">Open a dose to record it as given, late or not given.</p>}
+      {due.length > 0 && <p className="px-2 pt-2 pb-1 text-caption text-muted">Open a dose to record it.</p>}
     </Card>
   );
 }
@@ -275,7 +275,7 @@ export function Handover() {
 
   return (
     <>
-      <PageHeader eyebrow="Inpatient" title="Shift handover" info="SBAR" subtitle="Olive drafts the SBAR from the live record. Edit it, tick the checklist, pick who takes over and sign." />
+      <PageHeader eyebrow="Inpatient" title="Shift handover" info="SBAR" help="Olive drafts it from the live record. Edit, tick the checklist, pick who takes over, then sign." />
       <div className="grid gap-5 @4xl/page:grid-golden-list">
         <Card bodyClass="p-2" className="self-start">
           {ward.map((x) => {
@@ -312,6 +312,7 @@ function HandoverForm({ e, sbar }: { e: Encounter; sbar: string[][] }) {
   const [err, setErr] = useState<string | null>(null);
   const nurses = (dir?.people ?? []).filter((x) => /nurse|midwife/i.test(x.role_label));
   const others = (dir?.people ?? []).filter((x) => !nurses.includes(x));
+  const person = (x: (typeof others)[number]) => <option key={x.username} value={x.username}>{x.name === x.role_label ? x.name : `${x.name} · ${x.role_label}`}</option>;
   const missing = (form?.fields ?? []).filter((f) => f.required && !answers[f.name]);
   // A handover is not signed off a checklist nobody could read: until it loads, Sign stays off.
   const checklistReady = !!form;
@@ -366,8 +367,8 @@ function HandoverForm({ e, sbar }: { e: Encounter; sbar: string[][] }) {
         <Field label="Hand over to" className="min-w-56 flex-1">
           <select value={to} disabled={done} onChange={(ev) => setTo(ev.target.value)} className={inputCls}>
             <option value="">Just file it in the case folder</option>
-            {nurses.length > 0 && <optgroup label="Nursing">{nurses.map((x) => <option key={x.username} value={x.username}>{x.name} · {x.role_label}</option>)}</optgroup>}
-            {others.length > 0 && <optgroup label="Everyone else">{others.map((x) => <option key={x.username} value={x.username}>{x.name} · {x.role_label}</option>)}</optgroup>}
+            {nurses.length > 0 && <optgroup label="Nursing">{nurses.map(person)}</optgroup>}
+            {others.length > 0 && <optgroup label="Everyone else">{others.map(person)}</optgroup>}
           </select>
         </Field>
         {done ? <Pill tone="ok" icon="verified">Signed</Pill> : (
@@ -398,7 +399,7 @@ export function Discharges() {
   }
   return (
     <>
-      <PageHeader eyebrow="Inpatient" title="Discharges" info="Discharge" subtitle="Each step unlocks when the one before it is done. The bed is released last."
+      <PageHeader eyebrow="Inpatient" title="Discharges" info="Discharge" help="Each step unlocks after the one before. The bed is released last."
         actions={others.length > 0 && (
           <div className="flex items-center gap-2">
             <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Patient" className="h-9 rounded-full border border-line bg-surface px-3 text-body">
@@ -444,7 +445,7 @@ function DischargeChoices({ e }: { e: Encounter }) {
         {err && <div className="mt-3"><ErrorNote error={err} /></div>}
         <div className="mt-4 flex items-center gap-2">
           <Button variant="primary" icon="check" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>
-          <p className="text-caption text-faint">Transport, follow-up and equipment go to their teams by themselves.</p>
+          <p className="text-caption text-faint">The other teams are told automatically.</p>
         </div>
       </div>
     </details>
@@ -551,7 +552,7 @@ export function BedBoard() {
 
   return (
     <>
-      <PageHeader eyebrow="Patient flow" title="Bed board" info="Bed board" subtitle="Every bed in the hospital, live. Pick a bed to see who is in it and what is pending."
+      <PageHeader eyebrow="Patient flow" title="Bed board" info="Bed board" help="Every bed, live. Pick one to see who is in it."
         actions={<Segmented value={filter} onChange={setFilter} options={[{ id: "all", label: "All" }, { id: "free", label: "Free" }, { id: "cleaning", label: "Cleaning" }, { id: "reserved", label: "Held" }, { id: "occupied", label: "Occupied" }, { id: "blocked", label: "Out of service" }]} />} />
       <StatGrid className="mb-5">
         <Stat weight="hero" info="Occupancy" label="Occupancy" ring={occ / 100} value={`${occ}%`} icon="donut_large" hint={`${count("occupied")} of ${beds.length} beds`} tone={occ > 90 ? "critical" : occ > 80 ? "warn" : undefined} />

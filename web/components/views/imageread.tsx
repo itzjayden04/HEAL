@@ -7,7 +7,7 @@ import { post } from "@/lib/api";
 import { useHeal } from "@/lib/store";
 import { encounterOptions, Picker } from "../picker";
 import { Sheet } from "../overlay";
-import { Button, cx, Empty, ErrorNote, Field, Icon, Segmented } from "../ui";
+import { Button, cx, Empty, ErrorNote, Field, Icon, Info, Segmented } from "../ui";
 
 type Kind = "chest" | "wrist";
 interface Finding { label: string; confidence: number; level: "likely" | "possible"; urgency: string; rank: number; box?: [number, number, number, number] }
@@ -101,7 +101,7 @@ export function ImageReadSheet({ title, blurb, kinds, agent, onClose }: {
   const basis = items.find((i) => i.read?.basis)?.read?.basis;
 
   return (
-    <Sheet open onClose={onClose} width={680} title={title} subtitle={blurb}>
+    <Sheet open onClose={onClose} width={680} title={title} help={blurb}>
       <div className="space-y-4">
         <div className="space-y-3 rounded-card bg-surface p-4 shadow-card">
           {kinds.length > 1 && (
@@ -117,10 +117,10 @@ export function ImageReadSheet({ title, blurb, kinds, agent, onClose }: {
             {/* Locked while a read is running: changing the films or the kind under it mislabels the result. */}
             <Button icon="add_photo_alternate" disabled={!!busy} onClick={() => files.current?.click()}>Choose images</Button>
             <Button icon="folder_open" disabled={!!busy} onClick={() => folder.current?.click()}>Choose a folder</Button>
-            <span className="self-center text-caption text-faint">PNG or JPEG, up to {MAX_FILES}. Export DICOM to PNG first.</span>
+            <span className="self-center text-caption text-faint">PNG or JPEG, up to {MAX_FILES}</span>
           </div>
           {skipped > 0 && <p className="text-caption text-muted">{skipped} file{skipped > 1 ? "s" : ""} skipped (not PNG or JPEG, or over {MAX_FILES}).</p>}
-          <Field label="Patient" hint="Needed only to send a pre-read for sign-off">
+          <Field label="Patient" hint="Needed to send for sign-off">
             <Picker value={encounter} onChange={setEncounter} options={encounterOptions(h)} placeholder="Choose a patient in hospital…"
               searchPlaceholder="Name, MRN, bed or complaint" empty="No patients in hospital right now." />
           </Field>
@@ -131,7 +131,7 @@ export function ImageReadSheet({ title, blurb, kinds, agent, onClose }: {
           {busy ?? (items.length ? `Read ${items.length} image${items.length > 1 ? "s" : ""}` : "Choose images to read")}
         </Button>
 
-        {!items.length && <Empty icon="radiology" title="No images yet">Findings come back per image, most urgent first.</Empty>}
+        {!items.length && <Empty icon="radiology" title="No images yet">Most urgent show first.</Empty>}
         {done > 0 && <p className="text-body text-muted">{flagged} of {done} with findings. Most urgent first.</p>}
 
         <ul className="space-y-2.5">
@@ -178,9 +178,8 @@ export function ImageReadSheet({ title, blurb, kinds, agent, onClose }: {
           ))}
         </ul>
         <p className="text-caption text-faint">
-          {basis ?? (kind === "chest" ? "TorchXRayVision chest X-ray model" : "YOLOv7 model trained on children's wrist X-rays")}. A research model, not a
-          certified medical device: it can miss findings and flag normal films. A radiologist reviews the images; nothing is filed until they sign.
-          {kind === "chest" ? " For frontal (PA or AP) chest films." : " Trained on children's wrists; adult and other joints are outside what it has seen."}
+          Research model, not a medical device. It can miss findings. {kind === "chest" ? "Frontal chest films only." : "Children's wrists only."} A radiologist must sign.{" "}
+          <Info text={`${basis ?? (kind === "chest" ? "TorchXRayVision chest X-ray model" : "YOLOv7 model trained on children's wrist X-rays")}. It can also flag normal films.`} label="About this model" />
         </p>
       </div>
     </Sheet>

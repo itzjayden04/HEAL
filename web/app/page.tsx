@@ -141,7 +141,7 @@ function NotUpdating() {
       <Icon name="sync_problem" size={17} className="shrink-0" />
       <span>
         <strong className="font-semibold">Not updating{updatedAt ? ` since ${clock(new Date(updatedAt).toISOString())}` : ""}.</strong>{" "}
-        Kidney, allergy and gene results on screen may be out of date. Check in the record before you sign.
+        Results may be out of date. Check the record before you sign.
       </span>
       <button
         onClick={async () => { setBusy(true); await reload(); setBusy(false); }}
@@ -174,7 +174,7 @@ function Offline() {
       <IconTile icon="cloud_off" size={56} color="var(--c-red)" className="mx-auto" />
       <h1 className="mt-4 text-heading font-semibold">Can’t reach the HEAL server</h1>
       <p className="mt-1 text-muted">
-        Agents are paused and nothing is lost. HEAL retries every 15 seconds.
+        Nothing is lost. Retrying every 15 seconds.
       </p>
       {error && (
         <details className="mt-4 text-left">

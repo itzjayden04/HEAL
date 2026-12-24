@@ -24,7 +24,7 @@ export function RadiologyWorklist() {
 
   return (
     <>
-      <PageHeader eyebrow="Radiology" title="Worklist" info="Worklist" subtitle="Studies appear once the agent suggests them. You can read a study after a physician orders it."
+      <PageHeader eyebrow="Radiology" title="Worklist" info="Worklist" help="Studies appear when suggested. You can read one after a physician orders it."
         actions={<Segmented value={f} onChange={setF} options={[{ id: "open", label: "Open" }, { id: "all", label: "All" }]} />} />
       <Figures items={[
         { label: "Ready to read", value: studies.filter((a) => a.status === "approved" && !a.payload.report).length, tone: "warn", hint: "Ordered, no report yet" },
@@ -33,7 +33,7 @@ export function RadiologyWorklist() {
         { label: "Triage 1 or 2", value: studies.filter((a) => (triage(a) ?? 9) <= 2).length, tone: "critical" },
       ]} />
       <Card bodyClass="">
-        {rows.length === 0 ? <Empty icon="radiology" title="Worklist clear">New imaging suggestions from the ED appear here.</Empty> : (
+        {rows.length === 0 ? <Empty icon="radiology" title="Worklist clear">New suggestions appear here.</Empty> : (
           <div className="overflow-x-auto">
             <table className={cx(tableCls, "min-w-[720px]")}>
               <thead>
@@ -138,9 +138,9 @@ export function RadiologyReport() {
       <Card>
         {moved
           ? <Empty icon="swap_horiz" title="This study has moved on" action={<Button variant="primary" onClick={() => { setChosen(null); go("worklist"); }}>Open worklist</Button>}>
-              Someone else reported it, or the order changed. Nothing was signed here. Pick the next study yourself.
+              It was reported or changed by someone else. Nothing was signed here.
             </Empty>
-          : <Empty icon="radiology" title="No studies ready" action={<Button onClick={() => go("worklist")}>Open worklist</Button>}>A study is ready once an ED physician approves the order.</Empty>}
+          : <Empty icon="radiology" title="No studies ready" action={<Button onClick={() => go("worklist")}>Open worklist</Button>}>Waiting for a physician to order one.</Empty>}
       </Card>
     </>
   );
@@ -223,7 +223,7 @@ export function RadiologyReport() {
             </ChipField>
             <Field label="Findings"><textarea disabled={!!signed} rows={6} value={show.findings} onChange={(e) => setFindings(e.target.value)} className={cx(inputCls, "h-auto py-2 leading-6 disabled:bg-canvas")} /></Field>
             <Field label="Impression"><textarea disabled={!!signed} rows={2} value={show.impression} onChange={(e) => setImpression(e.target.value)} className={cx(inputCls, "h-auto py-2 font-medium leading-6 disabled:bg-canvas")} /></Field>
-            <ChipField label="Result" hint="Urgent and critical results go straight to the ordering doctor, and to their team as a task.">
+            <ChipField label="Result" hint="Urgent and critical go straight to the ordering doctor.">
               {RESULTS.map((r) => <Chip key={r} on={show.result === r} disabled={!!signed} tone={r.startsWith("Critical") ? "critical" : r.includes("urgent") ? "warn" : undefined} onClick={() => setResult(r)}>{r}</Chip>)}
             </ChipField>
             {show.result.startsWith("Critical") && (
@@ -242,7 +242,7 @@ export function RadiologyReport() {
               </>
             ) : (
               <div className="flex items-center justify-between gap-3 border-t border-line pt-4">
-                <p className="text-caption text-muted">Signing is human only. No agent can sign a report.</p>
+                <p className="text-caption text-muted">Only a person can sign.</p>
                 <Button variant="primary" icon="draw" disabled={busy || !findings.trim() || !impression.trim() || role !== "radiologist" || (result.startsWith("Critical") && !told.trim())} onClick={sign}>{busy ? "Signing…" : "Sign report"}</Button>
               </div>
             )}

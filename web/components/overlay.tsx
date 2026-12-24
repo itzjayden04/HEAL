@@ -3,7 +3,7 @@
 // desktop, bottom sheet on phones). Both close on Escape and on a click outside.
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { cx, Icon, IconTile } from "./ui";
+import { cx, Icon, IconTile, Info } from "./ui";
 
 /**
  * Escape belongs to the layer on top. Every open layer joins this stack in the order it opened, and only the
@@ -97,8 +97,8 @@ export function MenuItem({ icon, label, detail, onClick, destructive, checked, t
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
-export function Sheet({ open, onClose, title, subtitle, children, width = 520, actions }: {
-  open: boolean; onClose: () => void; title: React.ReactNode; subtitle?: React.ReactNode; children: React.ReactNode;
+export function Sheet({ open, onClose, title, subtitle, help, children, width = 520, actions }: {
+  open: boolean; onClose: () => void; title: React.ReactNode; subtitle?: React.ReactNode; help?: string; children: React.ReactNode;
   width?: number; actions?: React.ReactNode;
 }) {
   const panel = useRef<HTMLElement>(null);
@@ -135,7 +135,10 @@ export function Sheet({ open, onClose, title, subtitle, children, width = 520, a
         <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-line-strong md:hidden" />
         <header className="flex items-start gap-3 px-5 pt-4 pb-3">
           <div className="min-w-0 flex-1">
-            <h2 id={titleId} tabIndex={-1} className="text-heading font-bold tracking-[-0.02em] outline-none">{title}</h2>
+            <div className="flex items-center gap-1.5">
+              <h2 id={titleId} tabIndex={-1} className="min-w-0 text-heading font-bold tracking-[-0.02em] outline-none">{title}</h2>
+              {help && <Info text={help} label="About this" below />}
+            </div>
             {subtitle && <p className="mt-0.5 text-muted">{subtitle}</p>}
           </div>
           {actions}

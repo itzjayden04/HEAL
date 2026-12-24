@@ -273,7 +273,7 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
             {all ? "Clear all" : "Tick all"}
           </button>
         </div>
-        {!all && list.length > 0 && onWhy && <p className="text-caption text-muted">Anything left unticked is listed as not done. Pick a reason so the record says why.</p>}
+        {!all && list.length > 0 && onWhy && <p className="text-caption text-muted">Unticked means not done. Pick a reason.</p>}
       </div>
     );
   }
@@ -326,7 +326,7 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
           ))}
         </div>
         <p className={cx("text-caption", odd.length ? "font-medium text-t2" : "text-faint")}>
-          {odd.length ? `Outside the usual adult range: ${odd.map((x) => x.label).join(", ")}.` : "Amber means outside the usual adult range. It never blocks saving."}
+          {odd.length ? `Outside the usual adult range: ${odd.map((x) => x.label).join(", ")}.` : "Amber: outside the usual adult range."}
         </p>
       </div>
     );
@@ -486,7 +486,7 @@ export function StepSheet({ feature, agent, tool, onClose, onDone }: {
   const pct = Math.round(((at < 0 ? 0 : Math.min(at, review)) / Math.max(1, review)) * 100);
 
   return (
-    <Sheet open onClose={onClose} width={620} title={feature.title} subtitle={feature.blurb}>
+    <Sheet open onClose={onClose} width={620} title={feature.title} help={feature.blurb}>
       {/* the steps, as a rail you can jump along */}
       <div className="sticky -top-px z-10 -mx-5 mb-4 border-b border-line/70 bg-canvas px-5 pb-3">
         <div className="h-1 overflow-hidden rounded-full bg-well"><div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${result ? 100 : pct}%` }} /></div>
@@ -511,7 +511,6 @@ export function StepSheet({ feature, agent, tool, onClose, onDone }: {
         <section className="animate-rise space-y-3">
           <p className="text-caption font-semibold uppercase tracking-[0.06em] text-faint">Who is this for?</p>
           <Picker value={encounter} onChange={pickPatient} options={options} placeholder="Choose a patient in hospital…" allowClear />
-          <p className="text-body text-muted">Picking the patient fills in what the record already knows, such as allergies, the reason for the visit and the latest vitals. You can change any of it.</p>
           <div className="flex justify-end gap-2 pt-2">
             {!needPatient && <Button onClick={() => setAt(0)}>{encounter ? "Next" : "No patient, continue"}</Button>}
             {needPatient && <Button variant="primary" icon="arrow_forward" disabled={!encounter} onClick={() => setAt(0)}>Next</Button>}
@@ -530,7 +529,7 @@ export function StepSheet({ feature, agent, tool, onClose, onDone }: {
           {["choice", "multi", "checklist"].includes(f.type) && f.options.length > 1 && (
             <p className="mt-3 hidden text-caption text-faint sm:block">Keys: 1–{Math.min(9, f.options.length)} to {f.type === "choice" ? "pick" : "tick"}, Enter for the next step.</p>
           )}
-          {f.prefill && filled(f, answers[f.name] as Val) && encounter && <p className="mt-2 flex items-center gap-1 text-caption text-muted"><Icon name="auto_awesome" size={14} /> Filled from the record. Change it if it’s out of date.</p>}
+          {f.prefill && filled(f, answers[f.name] as Val) && encounter && <p className="mt-2 flex items-center gap-1 text-caption text-muted"><Icon name="auto_awesome" size={14} /> From the record</p>}
           <div className="mt-6 flex items-center gap-2">
             <Button icon="arrow_back" onClick={() => setAt(at - 1)}>Back</Button>
             <span className="flex-1" />
@@ -576,7 +575,7 @@ export function StepSheet({ feature, agent, tool, onClose, onDone }: {
           {err && <ErrorNote error={err} />}
           <p className="text-caption text-muted">
             {kind === "suggest" ? `Nothing happens until ${tool.approver_role ? approverText(tool.approver_role) : "the right person"} signs it.`
-              : kind === "request" ? "It goes straight into the other team’s job list." : "Your answers become the document word for word. You read it and sign."}
+              : kind === "request" ? "Goes straight to the team’s list." : "You read it before you sign."}
           </p>
           <Button variant="primary" className="w-full" icon={kind === "request" ? "send" : kind === "suggest" ? "front_hand" : "draw"}
             disabled={busy || missing.length > 0 || (needPatient && !encounter)} onClick={run}>

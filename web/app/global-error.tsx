@@ -12,7 +12,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
         <div style={{ maxWidth: 420, width: "100%" }}>
           <h1 style={{ margin: 0, font: "700 24px/30px inherit", letterSpacing: "-0.02em" }}>HEAL could not start</h1>
           <p style={{ margin: "8px 0 0", color: "#4a4842" }}>
-            Nothing was signed, sent or recorded, and no patient record was changed.
+            Nothing was signed, sent or recorded.
           </p>
           <div style={{ display: "flex", gap: 8, marginTop: 24, flexWrap: "wrap" }}>
             <button onClick={reset} style={{ height: 44, padding: "0 20px", border: 0, borderRadius: 12,

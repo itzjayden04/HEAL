@@ -74,8 +74,8 @@ export function ActivityLog() {
 
   return (
     <>
-      <PageHeader eyebrow="Reference" title="Log" info="Log" subtitle={h.role === "admin"
-        ? "Everything that happened across the hospital, in plain words. The audit log keeps the technical record."
+      <PageHeader eyebrow="Reference" title="Log" info="Log" help={h.role === "admin"
+        ? "Everything that happened, in plain words. The audit log has the technical record."
         : "What you, your agent and your team did, newest first."} />
       {/* No figures row here: the counts repeated the filter buttons right below them, and nobody acts on
           "team events today". The log itself is what the page is for. */}
@@ -172,8 +172,8 @@ export function ActivityLog() {
           {data && rows.length === 0 && (
             <Empty icon="history" title="Nothing here yet">
               {q || who !== "all" ? "Try another filter."
-                : kind === "decisions" ? "No decisions yet. Sign-ins and workspace switches are under All events."
-                : "Your actions and your agent's runs will show up here."}
+                : kind === "decisions" ? "Sign-ins are under All events."
+                : "Your actions show up here."}
             </Empty>
           )}
         </div>

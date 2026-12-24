@@ -94,7 +94,7 @@ function MessageFrame({ frame, busy, onAnswer }: { frame: Extract<ChatFrame, { t
           </button>
         ))}
       </div>
-      {blocked && <p className="mt-1.5 text-caption text-critical">Only the administrator and team leads post to everyone. Pick a department, person or group.</p>}
+      {blocked && <p className="mt-1.5 text-caption text-critical">Only the administrator and team leads post to everyone.</p>}
       {channel !== "general" && <div className="mt-2"><Picker value={tgt} onChange={setTarget} options={options} placeholder="Who to?" /></div>}
       <div className="mt-2 grid grid-cols-4 gap-1">
         {(Object.keys(PRIORITY) as Priority[]).map((k) => (

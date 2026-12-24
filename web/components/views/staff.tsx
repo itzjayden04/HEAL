@@ -37,13 +37,13 @@ export function Staff() {
   return (
     <>
       <PageHeader eyebrow="Administration" title="Staff" info="Staff"
-        subtitle="Every account, what each person has done this week, and their sign-in details. Only you can set passwords."
+        help="Every account and its activity this week. Only you can set passwords."
         actions={<><SearchInput value={q} onChange={setQ} placeholder="Search staff" className="w-56" /><Button variant="primary" icon="person_add" onClick={() => setEdit("new")}>Add staff</Button></>} />
       <Figures items={[
         { label: "Signed in now", value: t ? t.online : "–", info: "Online", hint: t ? `of ${t.active} active accounts` : undefined },
         { label: "Actions in 24 hours", value: t?.actions_24h ?? "–", hint: "Sign-offs, jobs, notes, sign-ins" },
         { label: "Never signed in", value: t?.never_signed_in ?? "–", tone: t?.never_signed_in ? "warn" : undefined, hint: t?.disabled ? `${t.disabled} disabled` : "No disabled accounts" },
-        { label: "Password views, 7 days", value: t?.password_views_7d ?? "–", info: "Audit log", hint: "Each one is in the audit log" },
+        { label: "Password views, 7 days", value: t?.password_views_7d ?? "–", info: "Audit log" },
       ]} />
       <div className="mb-4 flex items-center gap-3">
         <Segmented value={sort} onChange={setSort} options={[{ id: "role", label: "By role" }, { id: "active", label: "Most active" }, { id: "online", label: "Online" }]} />
@@ -81,10 +81,10 @@ function StaffRow({ u, s, onOpen }: { u: StaffUser; s?: StaffStat; onOpen: () =>
         </span>
         <span className="min-w-0 flex-1">
           <span className={cx("block truncate font-semibold", !u.active && "text-faint line-through")}>{u.display_name}</span>
-          <span className="block truncate text-caption text-muted">@{u.username} · {ROLE_LABEL[u.role]}{u.work_types.length > 1 ? ` · also ${u.work_types.filter((w) => w !== u.role).map((w) => ROLE_LABEL[w]).join(", ")}` : ""}</span>
+          <span className="block truncate text-caption text-muted">@{u.username}{ROLE_LABEL[u.role] !== u.display_name ? ` · ${ROLE_LABEL[u.role]}` : ""}{u.work_types.length > 1 ? ` · also ${u.work_types.filter((w) => w !== u.role).map((w) => ROLE_LABEL[w]).join(", ")}` : ""}</span>
         </span>
         {!u.active && <Pill tone="critical">Disabled</Pill>}
-        {s && (
+        {s && s.actions_7d + s.approvals_7d + s.tasks_done_7d > 0 && (
           <span className="hidden items-center gap-4 text-caption text-muted tnum md:flex">
             <span title="Actions in the last 7 days"><b className="text-ink">{s.actions_7d}</b> actions</span>
             <span title="Approvals, verifications and reports in 7 days"><b className="text-ink">{s.approvals_7d}</b> sign-offs</span>
@@ -127,7 +127,7 @@ function PasswordReveal({ userId }: { userId: number }) {
         <Button size="sm" variant="secondary" icon={pw ? "visibility_off" : "visibility"} disabled={busy} onClick={reveal}>{pw ? "Hide" : "Show"}</Button>
       </div>
       {failed && <p role="alert" className="mt-1.5 text-caption text-critical">{failed}</p>}
-      <p className="mt-1.5 text-caption text-muted">{note ?? "Showing it is recorded in the audit log. It hides again after 15 seconds."}</p>
+      <p className="mt-1.5 text-caption text-muted">{note ?? "Viewing this is logged."}</p>
     </div>
   );
 }
@@ -157,7 +157,7 @@ function StaffSheet({ target, stat, roles, onClose, onSaved }: {
   }
 
   return (
-    <Sheet open={!!target} onClose={onClose} title={isNew ? "Add staff" : f.display_name} subtitle={isNew ? "You set their password. They can't change it themselves." : `@${f.username}`} width={460}>
+    <Sheet open={!!target} onClose={onClose} title={isNew ? "Add staff" : f.display_name} subtitle={isNew ? "You set their password." : `@${f.username}`} width={460}>
       {stat && (
         <div className="mb-4 grid grid-cols-3 gap-2 text-center">
           {[["Actions", stat.actions_7d], ["Sign-offs", stat.approvals_7d], ["Notes signed", stat.notes_signed]].map(([k, v]) => (
@@ -207,7 +207,7 @@ function StaffSheet({ target, stat, roles, onClose, onSaved }: {
         )}
         {u && (
           <div>
-            <p className="mb-1 flex items-center gap-1 text-caption font-medium text-ink-2">Current password <Info text="Only administrators can see this. Staff can't change their own password, so you set it below." /></p>
+            <p className="mb-1 flex items-center gap-1 text-caption font-medium text-ink-2">Current password <Info text="Only administrators see this. Staff cannot change it." /></p>
             <PasswordReveal userId={u.id} />
           </div>
         )}

@@ -1,6 +1,6 @@
 // HEAL design system primitives. Restyle here, not in every screen.
 "use client";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Tier } from "@/lib/types";
 import { GLOSSARY } from "./glossary";
 import { CountText } from "./motion";
@@ -55,9 +55,9 @@ export function Kbd({ children, className = "" }: { children: React.ReactNode; c
 }
 
 export function Card({
-  title, subtitle, action, children, className = "", bodyClass = "p-4", id, info, lift = false,
+  title, subtitle, action, children, className = "", bodyClass = "p-4", id, info, help, lift = false,
 }: {
-  title?: React.ReactNode; subtitle?: React.ReactNode; icon?: string; action?: React.ReactNode; info?: string;
+  title?: React.ReactNode; subtitle?: React.ReactNode; icon?: string; action?: React.ReactNode; info?: string; help?: string;
   children: React.ReactNode; className?: string; bodyClass?: string; id?: string; lift?: boolean;
 }) {
   return (
@@ -72,7 +72,7 @@ export function Card({
               {/* Section headings wrap; they do not truncate. "Waiting for your sign-off" was being cut to
                   "Waiting for your sign…" at ordinary widths, and a heading is how a reader knows what they are
                   looking at — it is the last thing on a card that should be sacrificed for space. */}
-              <h2 className="flex items-center gap-1.5 text-title font-semibold tracking-[-0.01em]">{title}{info && <Info term={info} />}</h2>
+              <h2 className="flex items-center gap-1.5 text-title font-semibold tracking-[-0.01em]">{title}{(info || help) && <Info term={info} text={help} below />}</h2>
               {subtitle && <p className="text-caption text-muted">{subtitle}</p>}
             </div>
           </div>
@@ -84,14 +84,15 @@ export function Card({
   );
 }
 
-export function PageHeader({ eyebrow, title, subtitle, actions, info }: {
-  eyebrow?: React.ReactNode; title: React.ReactNode; subtitle?: React.ReactNode; actions?: React.ReactNode; info?: string;
+/** `subtitle` is for live facts. How a page works goes in `help`, behind the (i), so the page itself stays quiet. */
+export function PageHeader({ eyebrow, title, subtitle, actions, info, help }: {
+  eyebrow?: React.ReactNode; title: React.ReactNode; subtitle?: React.ReactNode; actions?: React.ReactNode; info?: string; help?: string;
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
         {eyebrow && <p className="mb-1 text-caption font-semibold uppercase tracking-[0.06em] text-primary">{eyebrow}</p>}
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-[-0.03em]">{title}{info && <Info term={info} className="mt-1" />}</h1>
+        <h1 className="flex items-center gap-2 text-display font-bold tracking-[-0.03em]">{title}{(info || help) && <Info term={info} text={help} below className="mt-1" />}</h1>
         {subtitle && <p className="mt-1 max-w-2xl text-muted">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -583,23 +584,37 @@ export const tableCls =
   "[&_td]:px-3 [&_td]:py-2.5 [&_th:first-child]:pl-4 [&_td:first-child]:pl-4 [&_th:last-child]:pr-4 [&_td:last-child]:pr-4 [&_tbody_tr]:border-t [&_tbody_tr]:border-line";
 
 /** (i) button that explains a term on hover, focus or tap. Pass a GLOSSARY key, or your own text. */
-export function Info({ term, text, children, label, className = "", align = "center" }: {
-  term?: string; text?: string; children?: React.ReactNode; label?: string; className?: string; align?: "center" | "end";
+export function Info({ term, text, children, label, className = "", align = "center", below = false }: {
+  term?: string; text?: string; children?: React.ReactNode; label?: string; className?: string; align?: "center" | "end"; below?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  // A tap fires hover and focus before its click, so the click asks whether it was open before the finger landed.
+  const wasOpen = useRef(false);
+  // The bubble is centred on a small button, so near an edge it is moved back inside the sheet or the screen.
+  const tip = useRef<HTMLSpanElement>(null);
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    const el = tip.current;
+    if (!open || !el) { setShift(0); return; }
+    const r = el.getBoundingClientRect(), box = el.closest("[role=dialog]")?.getBoundingClientRect();
+    const lo = Math.max(0, box?.left ?? 0) + 8, hi = Math.min(document.documentElement.clientWidth, box?.right ?? Infinity) - 8;
+    setShift(r.left < lo ? lo - r.left : r.right > hi ? hi - r.right : 0);
+  }, [open]);
   const body = children ?? text ?? (term ? GLOSSARY[term] : undefined);
   if (!body) return null;
   return (
     <span className={cx("group/info relative inline-flex align-middle", className)}
       onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
       <button type="button" aria-label={label ?? `What is ${term ?? "this"}?`} aria-expanded={open}
-        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(!open); }}
+        onPointerDown={() => { wasOpen.current = open; }}
+        onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(e.detail === 0 ? !open : !wasOpen.current); }}
         onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
         className="tap grid h-5 w-5 place-items-center rounded-full text-muted transition-colors hover:bg-well hover:text-primary focus-visible:text-primary">
         <Icon name="info" size={15} />
       </button>
       {open && (
-        <span role="tooltip" className={cx("absolute bottom-full z-[60] mb-1.5 w-64 rounded-xl glass-dark px-3 py-2 text-left text-caption font-normal normal-case tracking-normal text-white animate-rise",
+        <span role="tooltip" ref={tip} style={{ marginLeft: shift, marginRight: -shift }} className={cx("absolute z-[60] w-64 rounded-xl glass-dark px-3 py-2 text-left text-caption font-normal normal-case tracking-normal text-white animate-rise",
+          below ? "top-full mt-1.5" : "bottom-full mb-1.5",
           align === "end" ? "right-0" : "left-1/2 -translate-x-1/2")}>
           {term && <span className="mb-0.5 block font-semibold">{term}</span>}
           {body}

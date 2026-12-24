@@ -137,8 +137,7 @@ function RolePicker({ roles, error, onPick }: { roles: WorkTypeOption[] | null; 
           Unsafe medicines, stopped before anyone signs.
         </h1>
         <p className="mt-3 text-title text-muted">
-          Before a medicine is drafted, HEAL checks it against this patient’s genes, kidneys and allergies.
-          A named person makes the call, and every step is logged.
+          Checked against genes, kidneys and allergies. A person decides.
         </p>
       </header>
 
@@ -199,7 +198,7 @@ function RolePicker({ roles, error, onPick }: { roles: WorkTypeOption[] | null; 
           )
       )}
 
-      <p className="mt-8 px-3.5 text-body text-faint">Accounts and passwords are managed by your administrator.</p>
+      <p className="mt-8 px-3.5 text-body text-faint">Forgot your password? Ask your administrator.</p>
     </main>
   );
 }
