@@ -96,7 +96,7 @@ export function PageHeader({ eyebrow, title, subtitle, actions, info, help }: {
         <h1 className="flex items-center gap-2 text-display font-bold tracking-[-0.03em]">{title}{(info || help) && <Info term={info} text={help} below className="mt-1" />}</h1>
         {subtitle && <p className="mt-1 max-w-2xl text-muted">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div>}
     </div>
   );
 }
@@ -416,14 +416,14 @@ export function Segmented<T extends string>({ options, value, onChange }: {
   options: { id: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void;
 }) {
   return (
-    <div data-glide className="isolate inline-flex rounded-[9px] bg-well p-0.5">
+    <div data-glide className="isolate inline-flex max-w-full overflow-x-auto scrollbar-none rounded-[9px] bg-well p-0.5">
       {options.map((o) => (
         <button
           key={o.id}
           onClick={() => onChange(o.id)}
           aria-pressed={value === o.id}
           className={cx(
-            "fx-toggle relative flex h-7 coarse:h-11 items-center gap-1.5 rounded-[7px] px-3 text-caption font-semibold",
+            "fx-toggle relative flex h-7 coarse:h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[7px] px-3 text-caption font-semibold",
             value === o.id ? "text-ink" : "text-muted hover:text-ink",
           )}
         >

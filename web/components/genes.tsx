@@ -2,6 +2,8 @@
 // Precision prescribing building blocks: the safety strip, gene chips, the "Prescribe safely" check, the gene alert
 // strip on overviews and the impact numbers. Every verdict comes from the backend's deterministic rules
 // (app/pgx.py, app/dosing.py); nothing here decides anything clinical.
+import { PinBar } from "./charts";
+import { VITAL, type VitalWay } from "@/lib/vitals";
 import { useEffect, useState } from "react";
 import { api, post } from "@/lib/api";
 import { age } from "@/lib/format";
@@ -11,7 +13,7 @@ import type {
   AllergyStatus, Approval, CheckKey, CheckState, DosePreview, Drug, Encounter, GeneAlerts, GeneFinding,
   Patient, SafetyCheck, Vitals,
 } from "@/lib/types";
-import { Button, Card, cx, ErrorNote, Icon, IconTile, Info, Pill, Stat, TierBadge } from "./ui";
+import { Button, Card, cx, ErrorNote, Icon, IconTile, Info, Pill, TierBadge } from "./ui";
 
 // ---------------------------------------------------------------- data
 let cache: { key: string; at: number; p: Promise<GeneAlerts>; data?: GeneAlerts } | null = null;
@@ -252,7 +254,7 @@ export function SafetyStrip({ p }: { p: Patient }) {
 
 /** Which way a vital is wrong. GCS 13/15, SpO₂ 90%, a temperature of 35.2 and a heart rate of 44 are all abnormal
  *  because they are LOW; one up arrow for all of them says the opposite of what happened. */
-export type VitalOff = "high" | "low" | null;
+export type VitalOff = VitalWay;
 export const OFF_LOOK: Record<"high" | "low", { icon: string; said: string }> = {
   high: { icon: "arrow_upward", said: "above normal range" },
   low: { icon: "arrow_downward", said: "below normal range" },
@@ -263,26 +265,16 @@ export function OffNote({ off }: { off: VitalOff }) {
   return off ? <span className="sr-only">, {OFF_LOOK[off].said}</span> : null;
 }
 
-const VITAL_CHIPS: { key: keyof Vitals; label: string; unit: string; off: (v: number) => VitalOff }[] = [
-  { key: "hr", label: "HR", unit: "", off: (v) => (v > 100 ? "high" : v < 50 ? "low" : null) },
-  { key: "sbp", label: "BP", unit: "", off: (v) => (v > 180 ? "high" : v < 100 ? "low" : null) },
-  { key: "rr", label: "RR", unit: "", off: (v) => (v > 20 ? "high" : v < 10 ? "low" : null) },
-  { key: "spo2", label: "SpO₂", unit: "%", off: (v) => (v < 94 ? "low" : null) },
-  { key: "temp", label: "Temp", unit: "°", off: (v) => (v >= 38 ? "high" : v < 36 ? "low" : null) },
-  { key: "gcs", label: "GCS", unit: "", off: (v) => (v < 15 ? "low" : null) },
-  { key: "pain", label: "Pain", unit: "/10", off: (v) => (v >= 7 ? "high" : null) },
-];
-
 /** Latest vitals as a compact row, abnormal values in red. */
 export function VitalChips({ vitals }: { vitals: Vitals }) {
-  const shown = VITAL_CHIPS.filter(({ key }) => vitals[key] != null);
+  const shown = VITAL.filter(({ key }) => vitals[key] != null);
   if (!shown.length) return <span className="text-caption text-muted">No vitals recorded for this visit.</span>;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <span className="mr-1 flex items-center gap-1 text-caption font-semibold uppercase tracking-[0.06em] text-faint">
         <Icon name="monitor_heart" size={14} /> Vitals
       </span>
-      {shown.map(({ key, label, unit, off }) => {
+      {shown.map(({ key, short: label, chipUnit: unit, off }) => {
         const v = vitals[key] as number;
         const way = off(v);
         return (
@@ -738,25 +730,21 @@ export function GeneAlertStrip({ patientIds, title = "Gene alerts in your care" 
   );
 }
 
-/** What precision prescribing has done so far: the numbers that show impact. */
+/** What precision prescribing has done so far, as bars: each one is a share of the one above it. */
 export function GeneImpact() {
   const alerts = useGeneAlerts();
+  const { patients } = useHeal();
   if (!alerts) return null;
   const i = alerts.impact;
   return (
-    <section className="mb-6">
-      <h2 className="mb-3 flex items-center gap-2 text-title font-semibold">
-        <Icon name="genetics" size={20} className="text-primary" /> Precision prescribing impact
-        <Info text="Live counts from gene results, pharmacy alerts and drafts marked unsafe." />
-      </h2>
-      <div className="stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Unsafe drafts flagged" value={i.unsafe_drafts_flagged} icon="block" tone={i.unsafe_drafts_flagged ? "critical" : "ok"}
-          hint={`${i.unsafe_drafts_stopped} rejected by a doctor`} />
-        <Stat label="Patients with risky genes" value={i.actionable} icon="genetics" tone={i.actionable ? "warn" : undefined} hint={`of ${i.genotyped} genotyped`} />
-        <Stat label="Pharmacy gene alerts" value={i.pharmacy_alerts} icon="notifications_active" />
-        <Stat weight="minor" label="Genotyped patients" value={i.genotyped} icon="biotech" />
+    <Card title="Gene safety" help="Live counts from gene results, pharmacy alerts and drafts marked unsafe.">
+      <div className="space-y-3.5">
+        <PinBar label="Patients with gene results" value={i.genotyped} total={patients.length} words={`${i.genotyped} of ${patients.length}`} />
+        <PinBar label="Of those, genes that change prescribing" value={i.actionable} total={i.genotyped} words={`${i.actionable} of ${i.genotyped}`} />
+        <PinBar label="Unsafe drafts a doctor rejected" value={i.unsafe_drafts_stopped} total={i.unsafe_drafts_flagged} words={`${i.unsafe_drafts_stopped} of ${i.unsafe_drafts_flagged} flagged`} />
+        <p className="flex items-center gap-1.5 text-caption text-muted"><Icon name="notifications_active" size={15} className="text-primary" /><b className="text-ink tnum">{i.pharmacy_alerts}</b> gene alerts sent to pharmacy</p>
       </div>
-    </section>
+    </Card>
   );
 }
 

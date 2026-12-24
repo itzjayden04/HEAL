@@ -113,3 +113,33 @@ def test_the_inbox_costs_the_same_however_full_it_is():
     assert a == b and len(many) == 40
     assert [m["where"] for m in few] == ["Sepsis watch", "Nurse N", "Emergency", "Everyone"]
     assert few[1]["patient"] == {"id": 1, "name": "Patient 1", "mrn": "M1"}
+
+
+def test_a_chat_joins_everything_between_two_people(client):
+    doc, pharm, ward = _as(client, "ed_physician"), _as(client, "pharmacist"), _as(client, "ward_nurse")
+    send = lambda who, to, body, **more: client.post("/api/messages", headers=who, json={  # noqa: E731
+        "channel": "personnel", "target": to, "subject": body[:40], "body": body, **more})
+    first = send(doc, "pharmacist", "Is the ceftriaxone ready?", patient_id=1, card={"kind": "order", "id": 1})
+    assert first.status_code == 201
+    row = next(c for c in client.get("/api/messages/chats", headers=pharm).json() if c["key"] == "p:ed_physician")
+    assert row["unread"] == 1 and row["last"] == "Is the ceftriaxone ready?"
+    send(pharm, "ed_physician", "Ten minutes.")
+    client.post(f"/api/messages/{first.json()['id']}/reply", headers=pharm, json={"body": "On its way."})
+    said = client.get("/api/messages/chats/p:pharmacist", headers=doc).json()
+    assert [m["body"] for m in said] == ["Is the ceftriaxone ready?", "Ten minutes.", "On its way."]
+    assert said[0]["card"] == {"kind": "order", "id": 1} and said[0]["mine"] and not said[1]["mine"]
+    # Opening it reads it, and nobody else can.
+    assert next(c for c in client.get("/api/messages/chats", headers=doc).json() if c["key"] == "p:pharmacist")["unread"] == 0
+    assert client.get("/api/messages/chats/p:pharmacist", headers=ward).json() == []
+    assert send(doc, "pharmacist", "x", card={"kind": "password", "id": 1}).status_code == 422
+
+
+def test_vitals_history_and_the_hospital_pulse(client):
+    nurse, porter = _as(client, "ed_nurse"), _as(client, "housekeeping")
+    assert client.get("/api/encounters/1/vitals", headers=nurse).json() == []  # nothing recorded by staff yet
+    for hr in (110, 96):
+        client.post("/api/encounters/1/vitals", headers=nurse, json={"vitals": {"hr": hr}})
+    assert [x["vitals"]["hr"] for x in client.get("/api/encounters/1/vitals", headers=nurse).json()] == [110, 96]
+    assert client.get("/api/encounters/1/vitals", headers=porter).status_code == 403
+    pulse = client.get("/api/hospital/pulse", headers=nurse).json()
+    assert len(pulse["arrivals"]) == len(pulse["discharges"]) == 24 and sum(pulse["arrivals"]) >= 9

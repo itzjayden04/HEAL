@@ -23,8 +23,8 @@ interface Row {
 }
 interface Thread extends Row { messages: { id: number; sender: string; sender_username: string | null; sender_role: string | null; body: string; created_at: string; mine: boolean }[] }
 interface Summary { unread: number; critical: number; channels: Record<Channel, number>; groups: Record<string, number>; starred: number; can_broadcast: boolean; department: { key: string; label: string } }
-interface Group { id: number; name: string; description: string | null; icon: string; members: string[]; created_by: string | null }
-export interface Directory { departments: { key: string; label: string; roles: string[] }[]; people: { username: string; name: string; role: string; role_label: string; department: string }[]; groups: Group[]; can_broadcast: boolean; my_department: string }
+export interface Group { id: number; name: string; description: string | null; icon: string; members: string[]; created_by: string | null }
+export interface Directory { departments: { key: string; label: string; roles: string[] }[]; people: { username: string; name: string; role: string; role_label: string; department: string; online?: boolean }[]; groups: Group[]; can_broadcast: boolean; my_department: string }
 
 /** One list entry: a staff message, or one of HEAL's own alerts. */
 type Item = { type: "msg"; row: Row } | { type: "alert"; note: Note; priority: Priority };
@@ -59,7 +59,7 @@ const itemTime = (i: Item) => +new Date(i.type === "msg" ? i.row.last_activity_a
 const itemUnread = (i: Item) => (i.type === "msg" ? i.row.unread : i.note.kind !== "update");
 const itemSender = (i: Item) => (i.type === "msg" ? i.row.sender : "HEAL");
 
-export function Inbox() {
+export function Mailbox({ switcher }: { switcher: React.ReactNode }) {
   const h = useHeal();
   const [box, setBox] = useState<string>("inbox");
   const [q, setQ] = useState("");
@@ -118,7 +118,7 @@ export function Inbox() {
           <p className="text-caption font-semibold uppercase tracking-[0.06em] text-faint">Inbox</p>
           <h1 className="text-display leading-8 font-bold tracking-[-0.03em]">{boxTitle}</h1>
         </div>
-        <Button variant="primary" icon="edit_square" onClick={() => setCompose({})}>New message</Button>
+        <div className="flex flex-wrap items-center gap-2">{switcher}<Button variant="primary" icon="edit_square" onClick={() => setCompose({})}>New message</Button></div>
       </div>
       <div className="grid h-[calc(100dvh-11.5rem)] min-h-[520px] overflow-hidden rounded-card bg-surface shadow-card @5xl/page:grid-cols-[13.75rem_minmax(18rem,1fr)_minmax(0,1.618fr)]">
         {/* channels */}
@@ -375,7 +375,7 @@ function Compose({ dir, start, onClose, onSent }: { dir: Directory; start: { cha
   );
 }
 
-function NewGroup({ dir, onClose, onMade }: { dir: Directory; onClose: () => void; onMade: (g: Group) => void }) {
+export function NewGroup({ dir, onClose, onMade }: { dir: Directory; onClose: () => void; onMade: (g: Group) => void }) {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [members, setMembers] = useState<string[]>([]);

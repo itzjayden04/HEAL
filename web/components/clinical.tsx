@@ -1,5 +1,6 @@
 "use client";
 // Clinical building blocks shared by several screens.
+import { VITAL } from "@/lib/vitals";
 import { Mascot } from "./buddy";
 import { useEffect, useRef, useState } from "react";
 import { post } from "@/lib/api";
@@ -33,22 +34,10 @@ export function PatientLine({ p, sub, size = "md" }: { p?: Patient; sub?: React.
   );
 }
 
-// Each vital says which way it is wrong, not only that it is wrong: a GCS of 13 and a temperature of 35.2 are
-// abnormal because they are low, and an up arrow on them reads as the opposite finding.
-const VITALS: { key: keyof Vitals; label: string; unit: string; off: (v: number) => VitalOff }[] = [
-  { key: "hr", label: "Heart rate", unit: "bpm", off: (v) => (v > 100 ? "high" : v < 50 ? "low" : null) },
-  { key: "sbp", label: "Blood pressure", unit: "mmHg", off: (v) => (v > 180 ? "high" : v < 100 ? "low" : null) },
-  { key: "rr", label: "Resp rate", unit: "/min", off: (v) => (v > 20 ? "high" : v < 10 ? "low" : null) },
-  { key: "spo2", label: "SpO₂", unit: "%", off: (v) => (v < 94 ? "low" : null) },
-  { key: "temp", label: "Temp", unit: "°C", off: (v) => (v >= 38 ? "high" : v < 36 ? "low" : null) },
-  { key: "gcs", label: "GCS", unit: "/15", off: (v) => (v < 15 ? "low" : null) },
-  { key: "pain", label: "Pain", unit: "/10", off: (v) => (v >= 7 ? "high" : null) },
-];
-
 export function VitalsGrid({ vitals, cols = 4 }: { vitals: Vitals; cols?: 3 | 4 }) {
   return (
     <div className={cx("grid gap-2", cols === 4 ? "grid-cols-[repeat(auto-fill,minmax(142px,1fr))]" : "grid-cols-2 sm:grid-cols-3")}>
-      {VITALS.map(({ key, label, unit, off }) => {
+      {VITAL.map(({ key, label, unit, off }) => {
         const v = vitals[key];
         const way = v == null ? null : off(v);
         const value = key === "sbp" && v != null ? `${v}/${vitals.dbp ?? "–"}` : v ?? "–";

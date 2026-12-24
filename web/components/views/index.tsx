@@ -5,12 +5,13 @@ import { Empty } from "../ui";
 import { ViewBoundary } from "../shell/boundary";
 import { Governance } from "./admin";
 import { AdminHome, TeamHome } from "./agent";
+import { Appointments } from "./appointments";
 import { RoleAssistant } from "./assistant";
 import { ActivityLog } from "./activity";
 import { ChatActivity } from "./requests";
 import { Approvals, AuditLog } from "./common";
 import { TaskList } from "./tasks";
-import { Inbox } from "./inbox";
+import { Inbox } from "./chats";
 import { Knowledge } from "./knowledge";
 import { EdBoard, PhysicianOverview, Triage } from "./ed";
 import { PatientProfile } from "./profile";
@@ -26,7 +27,7 @@ const HOME: Record<string, React.ComponentType> = {
 };
 
 const VIEWS: Record<string, React.ComponentType> = {
-  "front-desk": FrontDesk, arrivals: Arrivals, triage: Triage, "ed-board": () => <EdBoard />, "my-patients": () => <EdBoard mine />,
+  appointments: Appointments, "front-desk": FrontDesk, arrivals: Arrivals, triage: Triage, "ed-board": () => <EdBoard />, "my-patients": () => <EdBoard mine />,
   worklist: RadiologyWorklist, reports: RadiologyReport, verify: PharmacyVerify, formulary: Formulary,
   ward: Ward, handover: Handover, discharges: Discharges, approvals: Approvals, tasks: TaskList, beds: BedBoard,
   audit: AuditLog, activity: ActivityLog, requests: ChatActivity, notifications: Inbox, patient: PatientProfile, patients: PatientProfile, governance: Governance, staff: Staff, agent: RoleAssistant,

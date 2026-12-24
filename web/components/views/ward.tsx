@@ -7,8 +7,12 @@ import { dueOf, overdue } from "@/lib/schedule";
 import { useHeal } from "@/lib/store";
 import type { Bed, Encounter, StepField, Task, Vitals } from "@/lib/types";
 import { PatientBanner, VitalsGrid } from "../clinical";
+import { FlowLines, HalfGauge, PinBar, StackBar } from "../charts";
+import { BED_LOOK, BED_ORDER, bedParts, FloorMap } from "../floor";
+import { usePulse } from "./admin-home";
 import { answerLines, BedPicker, ChoiceForm } from "../stay";
 import { toast } from "@/lib/toast";
+import { news, SCORED, type News } from "@/lib/vitals";
 import { useApi } from "@/lib/useApi";
 import type { Answers } from "./steps";
 import type { Directory } from "./inbox";
@@ -16,42 +20,11 @@ import { doseNotGiven, doseWasGiven, isDoseTask, PHARMACY_WAIT, pharmacyVerified
 import { allergyStatusOf, allergyValue, genesFor, useGeneAlerts } from "../genes";
 import { blockerFor } from "./profile";
 import {
-  AllergyChip, Avatar, Button, Card, cx, Empty, ErrorNote, Field, Icon, inputCls, PageHeader, Pill, Segmented, Stat, StatGrid,
+  AllergyChip, Avatar, Button, Card, cx, Empty, ErrorNote, Field, Icon, Info, inputCls, PageHeader, Pill, Segmented, Skeleton,
 } from "../ui";
 
 const WARDS = ["Ward 3A", "Ward 3B"];
 
-/** Simplified NEWS2 from the latest vitals. Display only; the triage tool owns the real rule.
- *  A missing reading is never worth zero: without all five scored vitals there is no score at all, so nobody
- *  reads a calm "NEWS 0" for a patient nobody has measured. Consciousness is scored from GCS when it is on
- *  record (GCS under 15 scores 3, the NEWS2 value for anything below alert) and named as left out when it is not. */
-const SCORED: { key: keyof Vitals; label: string }[] = [
-  { key: "rr", label: "breathing rate" }, { key: "spo2", label: "SpO2" }, { key: "sbp", label: "blood pressure" },
-  { key: "hr", label: "pulse" }, { key: "temp", label: "temperature" },
-];
-
-export interface News {
-  /** null when any scored vital is missing: there is no honest total to show. */
-  score: number | null;
-  /** The scored vitals with no reading on record, in plain words. */
-  missing: string[];
-  /** True when GCS was on record and consciousness is in the score. */
-  consciousness: boolean;
-}
-
-export function news(v: Vitals): News {
-  const missing = SCORED.filter((x) => v[x.key] == null).map((x) => x.label);
-  const consciousness = v.gcs != null;
-  if (missing.length) return { score: null, missing, consciousness };
-  let s = 0;
-  s += v.rr! <= 8 || v.rr! >= 25 ? 3 : v.rr! >= 21 ? 2 : v.rr! <= 11 ? 1 : 0;
-  s += v.spo2! <= 91 ? 3 : v.spo2! <= 93 ? 2 : v.spo2! <= 95 ? 1 : 0;
-  s += v.sbp! <= 90 || v.sbp! >= 220 ? 3 : v.sbp! <= 100 ? 2 : v.sbp! <= 110 ? 1 : 0;
-  s += v.hr! <= 40 || v.hr! >= 131 ? 3 : v.hr! >= 111 ? 2 : v.hr! <= 50 || v.hr! >= 91 ? 1 : 0;
-  s += v.temp! <= 35 ? 3 : v.temp! >= 39.1 ? 2 : v.temp! <= 36 || v.temp! >= 38.1 ? 1 : 0;
-  if (consciousness) s += v.gcs! < 15 ? 3 : 0;
-  return { score: s, missing, consciousness };
-}
 /** No score is neutral, never the green "all well" tone. */
 const newsTone = (n: News): "critical" | "warn" | "ok" | "neutral" =>
   n.score == null ? "neutral" : n.score >= 5 ? "critical" : n.score >= 3 ? "warn" : "ok";
@@ -84,9 +57,6 @@ export function Ward() {
   const encFor = (b: Bed) => encounters.find((e) => e.bed_id === b.id);
   const occupied = wardBeds.filter((b) => b.status === "occupied");
   const mine = tasks.filter((t) => t.assigned_role === role && t.status !== "done");
-  const scores = occupied.map((b) => news(encFor(b)?.vitals ?? {}));
-  const high = scores.filter((n) => n.score != null && n.score >= 5).length;
-  const unscored = scores.filter((n) => n.score == null).length;
   // The open tasks for this nurse on the ward they are looking at, worst timing first.
   const wardBedIds = new Set(wardBeds.map((b) => b.id));
   const here = mine
@@ -104,13 +74,27 @@ export function Ward() {
           ? <select value={ward} onChange={(e) => setWard(e.target.value)} aria-label="Ward" className="h-9 rounded-full border border-line bg-surface px-3 text-body">{wards.map((w) => <option key={w}>{w}</option>)}</select>
           : <Segmented value={ward} onChange={setWard} options={wards.map((w) => ({ id: w, label: w.replace("Ward ", "") }))} />} />
       <DosesDue ward={ward} bedIds={wardBedIds} />
-      <StatGrid className="mb-5">
-        <Stat weight="hero" label="Occupancy" value={`${occupied.length}/${wardBeds.length}`} icon="bed" ring={occupied.length / Math.max(1, wardBeds.length)} tone="info" hint={`${Math.round((occupied.length / Math.max(1, wardBeds.length)) * 100)}% full`} />
-        <Stat weight="minor" label="Ready beds" value={wardBeds.filter((b) => b.status === "free").length} icon="check_circle" tone="ok" />
-        <Stat info="NEWS" label="NEWS 5 or more" value={high} icon="emergency" tone={high ? "critical" : unscored ? undefined : "ok"}
-          hint={unscored ? `${unscored} not scored yet, vitals missing` : undefined} />
-        <Stat label="Your open tasks" value={mine.length} icon="checklist" tone={mine.length ? "warn" : "ok"} />
-      </StatGrid>
+      <div className="mb-5 grid gap-4 @4xl/page:grid-golden">
+        <section className="tint tint-fill rounded-card p-4 shadow-card animate-rise">
+          <h2 className="flex items-center gap-1.5 text-title font-semibold">{ward}, bed by bed<Info label="About this map" below text="A drawing to find beds by, not a floor plan. Tap a bed to open its patient." /></h2>
+          <FloorMap key={ward} ward={ward} only={ward} bed={null} onBed={(id) => { const e = encounters.find((x) => x.bed_id === id); if (e) go("patient", e.patient_id); }} />
+          <div className="mt-1"><StackBar height={14} label={ward} parts={bedParts(wardBeds)} /></div>
+        </section>
+        <div className="grid content-start gap-4 @xl/page:grid-cols-2 @4xl/page:grid-cols-1">
+          <Card title="Occupancy">
+            <HalfGauge value={occupied.length / Math.max(1, wardBeds.length)} big={`${occupied.length}/${wardBeds.length}`} small={`${wardBeds.filter((b) => b.status === "free").length} ready now`} />
+          </Card>
+          <Card title="Sickest first" info="NEWS" action={mine.length > 0 ? <Button size="sm" variant="ghost" onClick={() => go("tasks")}>{mine.length} open task{mine.length === 1 ? "" : "s"}</Button> : undefined}>
+            {!occupied.length && <p className="text-muted">Nobody in this ward.</p>}
+            <div className="space-y-2.5">
+              {occupied.map((b) => ({ b, n: news(encFor(b)?.vitals ?? {}) })).sort((x, y) => (y.n.score ?? 99) - (x.n.score ?? 99)).slice(0, 6).map(({ b, n }) => (
+                <PinBar key={b.id} label={<><span className="mr-1.5 font-mono text-caption text-muted">{b.label}</span>{patient(b.patient_id)?.full_name}</>} value={n.score ?? 0} total={18}
+                  tone={n.score != null && n.score >= 5 ? "critical" : undefined} words={newsLabel(n)} onClick={() => { const e = encFor(b); if (e) go("patient", e.patient_id); }} />
+              ))}
+            </div>
+          </Card>
+        </div>
+      </div>
 
       <div className="grid gap-5 @5xl/page:grid-golden">
         <div className="grid grid-fill-52 gap-3">
@@ -542,6 +526,8 @@ export function BedBoard() {
   const { beds, patient, encounters, go, tasks } = useHeal();
   const [filter, setFilter] = useState<string>("all");
   const [sel, setSel] = useState<number | null>(null);
+  const [ward, setWard] = useState<string | null>(null);
+  const pulse = usePulse();
   const wards = [...new Set(beds.map((b) => b.ward))];
   const count = (s: string) => beds.filter((b) => b.status === s).length;
   const occ = Math.round((count("occupied") / Math.max(1, beds.length)) * 100);
@@ -554,45 +540,19 @@ export function BedBoard() {
     <>
       <PageHeader eyebrow="Patient flow" title="Bed board" info="Bed board" help="Every bed, live. Pick one to see who is in it."
         actions={<Segmented value={filter} onChange={setFilter} options={[{ id: "all", label: "All" }, { id: "free", label: "Free" }, { id: "cleaning", label: "Cleaning" }, { id: "reserved", label: "Held" }, { id: "occupied", label: "Occupied" }, { id: "blocked", label: "Out of service" }]} />} />
-      <StatGrid className="mb-5">
-        <Stat weight="hero" info="Occupancy" label="Occupancy" ring={occ / 100} value={`${occ}%`} icon="donut_large" hint={`${count("occupied")} of ${beds.length} beds`} tone={occ > 90 ? "critical" : occ > 80 ? "warn" : undefined} />
-        <Stat label="Ready now" value={count("free")} icon="check_circle" tone="ok" />
-        <Stat label="Being cleaned" value={count("cleaning")} icon="mop" />
-        <Stat weight="minor" label="Out of service" value={count("blocked")} icon="block" />
-      </StatGrid>
-      <div className="grid items-start gap-4 @4xl/page:grid-golden">
-        <div className="space-y-3">
-          {wards.map((w) => {
-            const list = beds.filter((b) => b.ward === w);
-            const shown = list.filter((b) => filter === "all" || b.status === filter);
-            if (!shown.length) return null;
-            const free = list.filter((b) => b.status === "free").length;
-            return (
-              <section key={w} className="rounded-card bg-surface p-3 shadow-card">
-                <h2 className="mb-2 flex items-baseline gap-2 px-1 text-body font-semibold">{w}<span className="font-normal text-muted">{free} of {list.length} free</span></h2>
-                <div className="flex flex-wrap gap-1.5">
-                  {shown.map((b) => {
-                    const pt = patient(b.patient_id);
-                    return (
-                      <button key={b.id} onClick={() => setSel(sel === b.id ? null : b.id)} aria-pressed={sel === b.id}
-                        title={`${b.label}: ${b.status}${pt ? `, ${pt.full_name}` : ""}`}
-                        className={cx("fx-toggle flex h-9 items-center gap-1.5 rounded-[9px] border px-2 font-mono text-caption font-semibold transition-shadow", TILE[b.status],
-                          sel === b.id && "ring-2 ring-primary ring-offset-1 ring-offset-surface")}>
-                        {b.label}
-                        {pt && <span className="grid h-5 w-5 place-items-center rounded-full bg-surface/70 font-sans text-caption text-ink-2">{pt.full_name.split(" ").map((x) => x[0]).slice(0, 2).join("")}</span>}
-                      </button>
-                    );
-                  })}
-                </div>
-              </section>
-            );
-          })}
-          <p className="flex flex-wrap gap-3 px-1 text-caption text-muted">
-            {(["free", "occupied", "cleaning", "reserved", "blocked"] as const).map((s) => <span key={s} className="flex items-center gap-1.5"><span className={cx("h-3 w-3 rounded-[4px] border", TILE[s])} />{s === "blocked" ? "out of service" : s === "reserved" ? "held" : s}</span>)}
-          </p>
-        </div>
-        <aside className="sticky top-2">
-          {cur ? (
+      <div className="mb-5 grid items-start gap-4 @4xl/page:grid-golden">
+        <section className="tint tint-fill rounded-card p-4 shadow-card animate-rise">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="flex items-center gap-1.5 text-title font-semibold">{ward ?? "Hospital map"}<Info label="About this map" below text="A drawing to find beds by, not a floor plan. Tap a ward to focus on it, or a bed to see who is in it. The list below holds the same beds." /></h2>
+            <span className="flex items-center gap-1.5 text-caption font-semibold text-ink-2"><span className="h-2 w-2 rounded-full bg-sys-green" />Live{ward && <button onClick={() => setWard(null)} className="ml-2 font-semibold text-primary hover:underline">Show all</button>}</span>
+          </div>
+          <FloorMap ward={ward} onWard={setWard} bed={sel} onBed={(id) => setSel(sel === id ? null : id)} dim={(b) => filter !== "all" && b.status !== filter} />
+          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-caption text-ink-2">
+            {BED_ORDER.map((x) => <li key={x} className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] ring-1 ring-ink/15" style={{ background: BED_LOOK[x].color }} />{BED_LOOK[x].label} <b className="tnum">{count(x)}</b></li>)}
+          </ul>
+        </section>
+        <div className="space-y-4">
+          {cur && (
             <div className="rounded-card bg-surface p-4 shadow-card animate-rise">
               <div className="flex items-center gap-2">
                 <span className={cx("rounded-[8px] border px-2 py-1 font-mono text-body font-bold", TILE[cur.status])}>{cur.label}</span>
@@ -620,12 +580,45 @@ export function BedBoard() {
               )}
               <BedActions key={cur.id} bed={cur} />
             </div>
-          ) : (
-            <div className="grid h-40 place-items-center rounded-card border border-dashed border-line-strong text-center text-body text-muted">
-              <div><Icon name="touch_app" size={28} className="text-faint" /><p className="mt-1">Pick a bed to see its details</p></div>
-            </div>
           )}
-        </aside>
+          <Card title="Occupancy" info="Occupancy">
+            <HalfGauge value={occ / 100} big={`${occ}%`} small={`${count("occupied")} of ${beds.length} beds`} tone={occ > 90 ? "critical" : occ > 80 ? "warn" : undefined} />
+          </Card>
+          {/* An open bed takes this place, so the panel stays about as tall as the map. */}
+          {!cur && <Card title="Patient flow" help="People who arrived at and left the hospital, hour by hour.">
+            {pulse ? <FlowLines a={pulse.arrivals} b={pulse.discharges} from={pulse.from} names={["Arrived", "Went home"]} /> : <Skeleton className="h-36" />}
+          </Card>}
+        </div>
+      </div>
+      <div>
+        <div className="grid items-start gap-3 @4xl/page:grid-cols-2">
+          {wards.filter((w) => !ward || w === ward).map((w) => {
+            const list = beds.filter((b) => b.ward === w);
+            const shown = list.filter((b) => filter === "all" || b.status === filter);
+            if (!shown.length) return null;
+            const free = list.filter((b) => b.status === "free").length;
+            return (
+              <section key={w} className="rounded-card bg-surface p-3 shadow-card">
+                <h2 className="mb-2 flex items-baseline gap-2 px-1 text-body font-semibold">{w}<span className="font-normal text-muted">{free} of {list.length} free</span></h2>
+                <div className="mb-2.5 px-1"><StackBar height={8} legend={false} label={w} parts={bedParts(list)} /></div>
+                <div className="flex flex-wrap gap-1.5">
+                  {shown.map((b) => {
+                    const pt = patient(b.patient_id);
+                    return (
+                      <button key={b.id} onClick={() => setSel(sel === b.id ? null : b.id)} aria-pressed={sel === b.id}
+                        title={`${b.label}: ${b.status}${pt ? `, ${pt.full_name}` : ""}`}
+                        className={cx("fx-toggle flex h-9 items-center gap-1.5 rounded-[9px] border px-2 font-mono text-caption font-semibold transition-shadow", TILE[b.status],
+                          sel === b.id && "ring-2 ring-primary ring-offset-1 ring-offset-surface")}>
+                        {b.label}
+                        {pt && <span className="grid h-5 w-5 place-items-center rounded-full bg-surface/70 font-sans text-caption text-ink-2">{pt.full_name.split(" ").map((x) => x[0]).slice(0, 2).join("")}</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            );
+          })}
+        </div>
       </div>
     </>
   );

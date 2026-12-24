@@ -138,8 +138,11 @@ def test_navigation_follows_the_agreed_order(client):
     assert nav[-8:] == ["approvals", "tasks", "beds", "patients", "agent", "requests", "knowledge", "activity"]
     admin = _as(client, "admin")
     anav = [n["id"] for n in client.get("/api/manifests/admin", headers=admin).json()["manifest"]["nav"]]
-    assert anav == ["front-desk", "approvals", "tasks", "beds", "patients", "staff", "agent", "requests", "knowledge",
+    assert anav == ["front-desk", "appointments", "approvals", "tasks", "beds", "patients", "staff", "agent", "requests", "knowledge",
                     "governance", "activity", "audit"]
+    for role, has in (("clinic_doctor", True), ("reception", True), ("ward_nurse", False), ("porter", False)):
+        ids = [n["id"] for n in client.get(f"/api/manifests/{role}", headers=_as(client, role)).json()["manifest"]["nav"]]
+        assert ("appointments" in ids) is has, role
     hk = _as(client, "housekeeping")
     assert "patients" not in [n["id"] for n in client.get("/api/manifests/housekeeping", headers=hk).json()["manifest"]["nav"]]
 

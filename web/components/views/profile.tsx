@@ -4,6 +4,8 @@
 // front-desk details, room and services; a porter sees where the patient is and how to move them; the kitchen
 // sees the diet and allergies. Every choice here (bed, room class, meals, special care, next of kin, payer) is the
 // person's own pick from full lists, saved with what follows it (kitchen, housekeeping, infection control told).
+import { Insight } from "../insight";
+import { useVitalHistory } from "./doctor-home";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { patch } from "@/lib/api";
 import { age, ago, duration, minutesSince } from "@/lib/format";
@@ -26,13 +28,13 @@ import { waitingForPharmacy } from "@/lib/dose";
 
 type Section = "summary" | "stay" | "care" | "clinical" | "documents" | "timeline" | "details";
 const LABEL: Record<Section, string> = {
-  summary: "Summary", stay: "Room and services", care: "Tasks", clinical: "Clinical", documents: "Documents",
+  summary: "Overview", stay: "Room and services", care: "Tasks", clinical: "Clinical", documents: "Documents",
   timeline: "Timeline", details: "Front-desk details",
 };
 
 /** What each kind of work needs to see about a patient. Anything not listed stays hidden for that work type.
- *  For anyone who prescribes, Clinical is first and opens first: the prescribing decision is what this product is
- *  for, and it was sitting one tab across from meals and payer. */
+ *  Anyone who treats the patient opens on Overview: the body, the readings and the medicines as pictures. Allergies,
+ *  kidneys and genes stay in the header above every tab, and Prescribe is one tap from the picture. */
 function lensFor(role: string, group: string | undefined): Section[] {
   if (role === "porter") return ["summary", "care"];
   if (role === "food_services") return ["summary", "stay"];
@@ -40,9 +42,9 @@ function lensFor(role: string, group: string | undefined): Section[] {
   if (role === "records_coder") return ["summary", "details", "documents", "timeline"];
   if (role === "reception" || role === "bed_manager") return ["summary", "stay", "care", "details", "timeline"];
   if (role === "social_worker") return ["summary", "stay", "care", "details", "documents", "timeline"];
-  if (role === "admin") return ["clinical", "summary", "stay", "care", "documents", "timeline", "details"];
+  if (role === "admin") return ["summary", "clinical", "stay", "care", "documents", "timeline", "details"];
   if (group === "Doctors" || group === "Nursing" || group === "Diagnostics" || group === "Pharmacy and allied health")
-    return ["clinical", "summary", "care", "stay", "documents", "timeline", "details"];
+    return ["summary", "clinical", "care", "stay", "documents", "timeline", "details"];
   return ["summary", "stay", "care", "timeline"];
 }
 const SEES_CLINICAL = (lens: Section[]) => lens.includes("clinical");
@@ -110,7 +112,7 @@ export function PatientProfile() {
   const lens = lensFor(role, manifest?.manifest.group);
 
   return (
-    <div className="grid items-start gap-5 @4xl/page:grid-golden-list">
+    <div className={cx("grid items-start gap-5", current ? "@4xl/page:grid-cols-[15rem_minmax(0,1fr)]" : "@4xl/page:grid-golden-list")}>
       <aside className={cx("min-w-0 space-y-3 @4xl/page:sticky @4xl/page:top-2", current && "hidden @4xl/page:block")}>
         <div>
           <p className="flex items-center gap-1 text-caption font-semibold uppercase tracking-[0.06em] text-primary">Patient profile<Info term="Patient profile" /></p>
@@ -158,11 +160,9 @@ export function PatientProfile() {
 function Profile({ p, enc, lens }: { p: Patient; enc?: Encounter; lens: Section[] }) {
   const { bed, tasks, approvals, go, manifest } = useHeal();
   const { data: forms } = useApi<StayForms>("/api/stay/forms");
-  // Anyone who prescribes lands on Clinical: genes, kidneys and allergies before a name goes on the order. A gene
-  // alert asked for this patient lands in the same place.
+  // A gene alert or a Prescribe button that asked for this patient lands on Clinical, where the checks are.
   const [tab, setTab] = useState<Section>(() => {
-    takeOpenOnClinical(p.id);
-    return lens.includes("clinical") ? "clinical" : "summary";
+    return takeOpenOnClinical(p.id) && lens.includes("clinical") ? "clinical" : "summary";
   });
   const b = bed(enc?.bed_id);
   const held = bed((enc?.stay?.reserved_bed_id as number | undefined) ?? null);
@@ -202,6 +202,7 @@ function Profile({ p, enc, lens }: { p: Patient; enc?: Encounter; lens: Section[
     todo.push({ label: "Add front-desk details", icon: "badge", run: () => setTab("details") });
   }
   const { shown: tabsShown, rest: tabsRest } = splitTabs(lens, tab);
+  const history = useVitalHistory(clinical ? enc : undefined);
 
   return (
     <div className="space-y-4">
@@ -217,19 +218,21 @@ function Profile({ p, enc, lens }: { p: Patient; enc?: Encounter; lens: Section[
           </div>
           {enc && clinical && <TriagePill level={enc.triage_level} withLabel />}
         </div>
-        <div className="mt-3 flex flex-wrap gap-1.5">
+        <div className="mt-3 flex flex-wrap items-center gap-1.5">
           <Pill icon="location_on">{enc ? (b ? `${b.ward} ${b.label}` : DEPARTMENT_LABEL[enc.department] ?? enc.department) : "Not in hospital"}</Pill>
           {enc && <Pill icon="login">{enc.encounter_type} · {duration(minutesSince(enc.arrived_at))}</Pill>}
           {typeof stay.room_class === "string" && <Pill icon="king_bed">{stay.room_class}</Pill>}
           {held && <Pill icon="event_seat">Bed held: {held.ward} {held.label}</Pill>}
           {/* Kitchen, porters and the front desk still need the allergies in full, and the truth when nobody asked. */}
           {!clinical && <AllergyTag p={p} />}
+          <span className="ml-auto flex gap-1.5">{manifest?.manifest.nav.some((n) => n.id === "appointments") && <Button size="sm" icon="calendar_add_on" onClick={() => go("appointments", `new-${p.id}`)}>Appointment</Button>}<Button size="sm" icon="forum" onClick={() => go("notifications", `about-${p.id}`)}>Message</Button></span>
         </div>
         {/* What must never be missed, on every tab: allergies, kidneys, age and genes, then the latest vitals. */}
         {clinical && (
           <div className="mt-3 space-y-2.5 rounded-[14px] paper bg-surface px-3 py-2.5">
             <SafetyStrip p={p} />
-            {enc && <VitalChips vitals={enc.vitals} />}
+            {/* On Overview the readings are graphs just below, so they are not said twice. */}
+            {enc && tab !== "summary" && <VitalChips vitals={enc.vitals} />}
           </div>
         )}
       </div>
@@ -254,6 +257,17 @@ function Profile({ p, enc, lens }: { p: Patient; enc?: Encounter; lens: Section[
       </div>
 
       <div key={tab} className="animate-rise">
+        {tab === "summary" && clinical && waiting.length > 0 && (
+          <button onClick={() => setTab("clinical")} className={cx("fx-soft mb-4 flex w-full items-center gap-3 rounded-card border px-4 py-3 text-left",
+            waiting.some((a) => a.payload.contraindicated || a.safety?.blocked) ? "border-critical-line bg-critical-bg text-critical" : "border-t2-line bg-t2-bg text-t2")}>
+            <Icon name={waiting.some((a) => a.payload.contraindicated || a.safety?.blocked) ? "block" : "draw"} size={21} />
+            <span className="min-w-0 flex-1 font-semibold">{waiting.some((a) => a.payload.contraindicated || a.safety?.blocked) ? "Unsafe medicine drafted" : `${waiting.length} waiting for a signature`}</span>
+            <span className="text-caption font-semibold">Review</span><Icon name="chevron_right" size={18} />
+          </button>
+        )}
+        {tab === "summary" && clinical && enc && (
+          <div className="mb-4"><Insight p={p} enc={enc} history={history} orders={suggestions.filter((a) => !a.encounter_id || a.encounter_id === enc.id)} tasks={work} onPrescribe={() => setTab("clinical")} /></div>
+        )}
         {tab === "summary" && (
           // Only tiles that carry something. A tile that says "not set" costs the reader a stop and tells them
           // nothing; what is missing is said once, at the end, as something to do.
@@ -276,15 +290,6 @@ function Profile({ p, enc, lens }: { p: Patient; enc?: Encounter; lens: Section[
                     lines={[worstTask.b.word, worstTask.t.title, worstTask.b.rule]} />
                 : <SummaryCard icon="checklist" title="Tasks" onOpen={() => setTab("care")}
                     lines={[open.length ? `${open.length} open` : "Nothing open", open[0]?.title ?? ""]} />
-            )}
-            {clinical && enc && (enc.chief_complaint || hasVitals) && (
-              <SummaryCard icon="monitor_heart" title="Reason and vitals" onOpen={() => setTab("clinical")}
-                lines={[enc.chief_complaint ?? "Reason not recorded",
-                  hasVitals ? `HR ${enc.vitals.hr ?? "–"} · BP ${enc.vitals.sbp ?? "–"}/${enc.vitals.dbp ?? "–"} · SpO2 ${enc.vitals.spo2 ?? "–"}%` : ""]} />
-            )}
-            {clinical && waiting.length > 0 && (
-              <SummaryCard icon="front_hand" title="Waiting for sign-off" onOpen={() => setTab("clinical")}
-                lines={[`${waiting.length} suggestion${waiting.length === 1 ? "" : "s"} pending`]} />
             )}
             {lens.includes("details") && (payer || nextOfKin) && (
               <SummaryCard icon="badge" title="Front-desk details" onOpen={() => setTab("details")}

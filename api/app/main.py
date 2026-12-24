@@ -9,7 +9,7 @@ from app.config import get_settings
 from app import hospital
 from app.db import SessionLocal, init_db
 from app.auth import at_work, ensure_accounts
-from app.routers import auth, clinical, health, imaging, knowledge, liaison, messages, registry
+from app.routers import auth, clinical, health, imaging, knowledge, liaison, messages, planning, registry
 
 logging.basicConfig(level=logging.INFO)
 
@@ -32,6 +32,10 @@ async def lifespan(_: FastAPI):
 
     with SessionLocal() as db:
         logging.getLogger("heal").info("Precision Prescribing samples: %s added", pgx_demo.ensure(db))
+    from app import appointments, rota
+
+    with SessionLocal() as db:
+        logging.getLogger("heal").info("Samples: %s shifts, %s appointments", rota.ensure_demo(db), appointments.ensure_demo(db))
     from app import imaging_ai
 
     imaging_ai.warm_up()  # loads the image models in the background
@@ -60,3 +64,4 @@ app.include_router(liaison.router, prefix="/api", dependencies=signed_in)
 app.include_router(imaging.router, prefix="/api", dependencies=signed_in)
 app.include_router(messages.router, prefix="/api", dependencies=signed_in)
 app.include_router(knowledge.router, prefix="/api", dependencies=signed_in)
+app.include_router(planning.router, prefix="/api", dependencies=signed_in)
