@@ -6,20 +6,21 @@ import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { ChatFrame, FrameField } from "@/lib/types";
 import { encounterOptions, Picker } from "../picker";
-import { Button, cx, Icon, inputCls, TierBadge } from "../ui";
+import { Button, cx, Icon, inputCls } from "../ui";
 import { CHANNEL, type Channel, type Directory, PRIORITY, type Priority } from "../views/inbox";
 
 /** What the person answered, as the server takes it, plus a line for the chat. */
 export interface FrameAnswer { text: string; answer: Record<string, unknown> }
 
-const small = "rounded-full px-3 py-1.5 text-[12px] font-semibold";
+const small = "rounded-full px-3 py-1.5 text-caption font-semibold";
 
-function Shell({ title, icon = "edit_note", tier, children }: { title: string; icon?: string; tier?: string; children: React.ReactNode }) {
+/** `tier` is taken and ignored on purpose: a frame is a form a person fills in, and an internal tier code on it
+ *  means nothing to the nurse reading it. The server still sends the field. */
+function Shell({ title, icon = "edit_note", children }: { title: string; icon?: string; tier?: string; children: React.ReactNode }) {
   return (
     <div className="mt-2 rounded-2xl border border-primary/25 bg-surface p-3 animate-rise">
-      <p className="mb-2 flex items-center gap-1.5 text-[12px] font-semibold text-ink">
+      <p className="mb-2 flex items-center gap-1.5 text-caption font-semibold text-ink">
         <Icon name={icon} size={16} className="text-primary" />{title}
-        {tier && <span className="ml-auto"><TierBadge tier={tier as "T0" | "T1" | "T2"} short /></span>}
       </p>
       {children}
     </div>
@@ -43,13 +44,13 @@ function FieldInput({ f, value, onChange }: { f: FrameField; value: string; onCh
         <div className="flex flex-wrap gap-1.5">
           {(f.options ?? []).map((o) => (
             <button key={o} type="button" onClick={() => onChange(value === o ? "" : o)}
-              className={cx("fx-toggle rounded-full border px-2.5 py-1 text-[12px] font-medium",
+              className={cx("fx-toggle rounded-full border px-2.5 py-1 text-caption font-medium",
                 value === o ? "border-primary bg-primary text-on-primary" : "border-line bg-canvas text-ink-2 hover:border-line-strong")}>{o}</button>
           ))}
         </div>
         {f.type === "choice_text" && (
           <input value={known ? "" : value} onChange={(e) => onChange(e.target.value)} placeholder="Or type it"
-            className={cx(inputCls, "h-9 text-[12.5px]")} />
+            className={cx(inputCls, "h-9 text-body")} />
         )}
       </div>
     );
@@ -60,8 +61,8 @@ function FieldInput({ f, value, onChange }: { f: FrameField; value: string; onCh
   return (
     <div className="flex items-center gap-2">
       <input value={value} onChange={(e) => onChange(e.target.value)} inputMode={f.type === "number" ? "numeric" : undefined}
-        type={f.type === "number" ? "number" : "text"} className={cx(inputCls, "h-9 text-[12.5px]", f.type === "number" && "w-28")} />
-      {f.unit && <span className="text-[12px] text-muted">{f.unit}</span>}
+        type={f.type === "number" ? "number" : "text"} className={cx(inputCls, "h-9 text-body", f.type === "number" && "w-28")} />
+      {f.unit && <span className="text-caption text-muted">{f.unit}</span>}
     </div>
   );
 }
@@ -87,25 +88,25 @@ function MessageFrame({ frame, busy, onAnswer }: { frame: Extract<ChatFrame, { t
         {(Object.keys(CHANNEL) as Channel[]).map((c) => (
           <button key={c} disabled={c === "general" && !frame.can_broadcast} onClick={() => { setChannel(c); setTarget(""); }}
             title={c === "general" && !frame.can_broadcast ? "Only the administrator and team leads post to everyone" : CHANNEL[c].hint}
-            className={cx("fx-toggle flex min-w-0 flex-col items-center gap-0.5 rounded-[10px] border px-1 py-1.5 text-[10.5px] font-semibold disabled:opacity-35",
+            className={cx("fx-toggle flex min-w-0 flex-col items-center gap-0.5 rounded-[10px] border px-1 py-1.5 text-caption font-semibold disabled:opacity-35",
               channel === c ? "border-primary bg-primary/12 text-ink" : "border-line bg-canvas text-ink-2")}>
             <Icon name={CHANNEL[c].icon} size={16} className={channel === c ? "text-primary" : "text-muted"} /><span className="w-full truncate text-center">{c === "department" ? "Dept." : CHANNEL[c].label}</span>
           </button>
         ))}
       </div>
-      {blocked && <p className="mt-1.5 text-[11.5px] text-critical">Only the administrator and team leads post to everyone. Pick a department, person or group.</p>}
+      {blocked && <p className="mt-1.5 text-caption text-critical">Only the administrator and team leads post to everyone. Pick a department, person or group.</p>}
       {channel !== "general" && <div className="mt-2"><Picker value={tgt} onChange={setTarget} options={options} placeholder="Who to?" /></div>}
       <div className="mt-2 grid grid-cols-4 gap-1">
         {(Object.keys(PRIORITY) as Priority[]).map((k) => (
           <button key={k} onClick={() => setPriority(k)} style={priority === k ? { background: PRIORITY[k].color } : undefined}
-            className={cx("fx-toggle flex items-center justify-center gap-1 rounded-[9px] border py-1.5 text-[11.5px] font-semibold",
+            className={cx("fx-toggle flex items-center justify-center gap-1 rounded-[9px] border py-1.5 text-caption font-semibold",
               priority === k ? "border-transparent text-white" : "border-line bg-canvas text-ink-2")}>
             {priority !== k && <span className="h-1.5 w-1.5 rounded-full" style={{ background: PRIORITY[k].color }} />}{PRIORITY[k].label}
           </button>
         ))}
       </div>
-      <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" maxLength={200} className={cx(inputCls, "mt-2 h-9 text-[12.5px] font-semibold")} />
-      <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} placeholder="Message" className={cx(inputCls, "mt-1.5 h-auto py-2 text-[12.5px]")} />
+      <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" maxLength={200} className={cx(inputCls, "mt-2 h-9 text-body font-semibold")} />
+      <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={3} placeholder="Message" className={cx(inputCls, "mt-1.5 h-auto py-2 text-body")} />
       <Actions submit="Send" busy={busy} disabled={!ready}
         onCancel={() => onAnswer({ text: "Cancel", answer: { cancel: true } })}
         onSubmit={() => onAnswer({ text: `Send to ${whereLabel} (${PRIORITY[priority].label.toLowerCase()})`,
@@ -129,8 +130,8 @@ export function Frame({ frame, active, busy, onAnswer }: { frame: ChatFrame; act
             <button onClick={() => (o.view ? h.go(o.view) : h.go("agent", o.tool ?? undefined))}
               className="fx-soft flex w-full items-center gap-2.5 rounded-2xl border border-line bg-canvas px-3 py-2 text-left hover:border-primary/40">
               <Icon name="assignment" size={17} className="text-primary" />
-              <span className="min-w-0 flex-1"><span className="block truncate text-[12.5px] font-semibold">{o.label}</span>
-                {o.hint && <span className="block truncate text-[11.5px] text-muted">{o.hint}</span>}</span>
+              <span className="min-w-0 flex-1"><span className="block truncate text-body font-semibold">{o.label}</span>
+                {o.hint && <span className="block truncate text-caption text-muted">{o.hint}</span>}</span>
               <Icon name="chevron_right" size={16} className="text-faint" />
             </button>
           </li>
@@ -139,7 +140,7 @@ export function Frame({ frame, active, busy, onAnswer }: { frame: ChatFrame; act
     );
   }
   if (!active) {
-    return <p className="mt-1.5 flex items-center gap-1 text-[11px] text-faint"><Icon name="task_alt" size={13} /> Answered</p>;
+    return <p className="mt-1.5 flex items-center gap-1 text-caption text-faint"><Icon name="task_alt" size={13} /> Answered</p>;
   }
   const cancel = () => onAnswer({ text: "Cancel", answer: { cancel: true } });
 
@@ -149,7 +150,7 @@ export function Frame({ frame, active, busy, onAnswer }: { frame: ChatFrame; act
     return (
       <Shell title={frame.title} icon="fact_check" tier={frame.tier}>
         {frame.facts.length > 0 && (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px]">
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-caption">
             {frame.facts.map(([k, v]) => <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd className="font-medium">{v}</dd></div>)}
           </dl>
         )}
@@ -164,8 +165,8 @@ export function Frame({ frame, active, busy, onAnswer }: { frame: ChatFrame; act
         <div className="space-y-1">
           {frame.options.map((o) => (
             <button key={String(o.value)} disabled={busy} onClick={() => onAnswer({ text: o.label, answer: { [frame.field]: o.value } })}
-              className="fx-soft flex w-full items-center justify-between rounded-xl bg-canvas px-3 py-2 text-left text-[12.5px] hover:text-primary">
-              <span className="font-semibold">{o.label}</span>{o.hint && <span className="font-mono text-[11px] text-faint">{o.hint}</span>}
+              className="fx-soft flex w-full items-center justify-between rounded-xl bg-canvas px-3 py-2 text-left text-body hover:text-primary">
+              <span className="font-semibold">{o.label}</span>{o.hint && <span className="font-mono text-caption text-faint">{o.hint}</span>}
             </button>
           ))}
         </div>
@@ -194,7 +195,7 @@ export function Frame({ frame, active, busy, onAnswer }: { frame: ChatFrame; act
       <div className="space-y-2.5">
         {frame.fields.map((f) => (
           <div key={f.name}>
-            <p className="mb-1 text-[11.5px] font-medium text-ink-2">{f.label}{!f.required && <span className="text-faint"> (optional)</span>}</p>
+            <p className="mb-1 text-caption font-medium text-ink-2">{f.label}{!f.required && <span className="text-faint"> (optional)</span>}</p>
             <FieldInput f={f} value={values[f.name] ?? ""} onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))} />
           </div>
         ))}

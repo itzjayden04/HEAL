@@ -2,7 +2,7 @@
 // Administrators manage every staff account: who is on, what they did this week, and their sign-in details.
 // Staff cannot change their own password; the administrator sets it here and can read the current one.
 // Passwords stay hidden until the administrator asks to see one, and every look is written to the audit log.
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, patch, post } from "@/lib/api";
 import { ago } from "@/lib/format";
 import { ROLE_LABEL } from "@/lib/roles";
@@ -11,7 +11,7 @@ import { toast } from "@/lib/toast";
 import { useApi } from "@/lib/useApi";
 import type { ManifestSummary, StaffStat, StaffStats, StaffUser } from "@/lib/types";
 import { Sheet } from "../overlay";
-import { Avatar, Button, Card, cx, Dot, Empty, ErrorNote, Field, Icon, Info, inputCls, PageHeader, Pill, SearchInput, Segmented, Skeleton, Stat, StatGrid } from "../ui";
+import { Avatar, Button, Card, cx, Dot, Empty, ErrorNote, Field, Figures, Icon, Info, inputCls, PageHeader, Pill, SearchInput, Segmented, Skeleton } from "../ui";
 
 type Sort = "role" | "active" | "online";
 
@@ -39,12 +39,12 @@ export function Staff() {
       <PageHeader eyebrow="Administration" title="Staff" info="Staff"
         subtitle="Every account, what each person has done this week, and their sign-in details. Only you can set passwords."
         actions={<><SearchInput value={q} onChange={setQ} placeholder="Search staff" className="w-56" /><Button variant="primary" icon="person_add" onClick={() => setEdit("new")}>Add staff</Button></>} />
-      <StatGrid>
-        <Stat weight="hero" label="Signed in now" info="Online" value={t ? t.online : "–"} icon="person_check" tone="ok" ring={t ? t.online / Math.max(1, t.active) : undefined} hint={t ? `of ${t.active} active accounts` : undefined} />
-        <Stat label="Actions in 24 hours" value={t?.actions_24h ?? "–"} icon="bolt" tone="info" hint="Sign-offs, jobs, notes, sign-ins" />
-        <Stat label="Never signed in" value={t?.never_signed_in ?? "–"} icon="person_off" tone={t?.never_signed_in ? "warn" : undefined} hint={t?.disabled ? `${t.disabled} disabled` : "No disabled accounts"} />
-        <Stat weight="minor" label="Password views, 7 days" info="Audit log" value={t?.password_views_7d ?? "–"} icon="key" hint="Each one is in the audit log" />
-      </StatGrid>
+      <Figures items={[
+        { label: "Signed in now", value: t ? t.online : "–", info: "Online", hint: t ? `of ${t.active} active accounts` : undefined },
+        { label: "Actions in 24 hours", value: t?.actions_24h ?? "–", hint: "Sign-offs, jobs, notes, sign-ins" },
+        { label: "Never signed in", value: t?.never_signed_in ?? "–", tone: t?.never_signed_in ? "warn" : undefined, hint: t?.disabled ? `${t.disabled} disabled` : "No disabled accounts" },
+        { label: "Password views, 7 days", value: t?.password_views_7d ?? "–", info: "Audit log", hint: "Each one is in the audit log" },
+      ]} />
       <div className="mb-4 flex items-center gap-3">
         <Segmented value={sort} onChange={setSort} options={[{ id: "role", label: "By role" }, { id: "active", label: "Most active" }, { id: "online", label: "Online" }]} />
       </div>
@@ -53,7 +53,7 @@ export function Staff() {
       <div className="space-y-6">
         {groups.map(([role, list]) => (
           <section key={role}>
-            <h2 className="mb-2 px-4 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">
+            <h2 className="mb-2 px-4 text-caption font-semibold uppercase tracking-[0.06em] text-muted">
               {sort !== "role" ? role : role === "admin" ? "Administrators" : ROLE_LABEL[role] ?? role}
             </h2>
             <Card bodyClass="p-0">
@@ -81,17 +81,17 @@ function StaffRow({ u, s, onOpen }: { u: StaffUser; s?: StaffStat; onOpen: () =>
         </span>
         <span className="min-w-0 flex-1">
           <span className={cx("block truncate font-semibold", !u.active && "text-faint line-through")}>{u.display_name}</span>
-          <span className="block truncate text-[12px] text-muted">@{u.username} · {ROLE_LABEL[u.role]}{u.work_types.length > 1 ? ` · also ${u.work_types.filter((w) => w !== u.role).map((w) => ROLE_LABEL[w]).join(", ")}` : ""}</span>
+          <span className="block truncate text-caption text-muted">@{u.username} · {ROLE_LABEL[u.role]}{u.work_types.length > 1 ? ` · also ${u.work_types.filter((w) => w !== u.role).map((w) => ROLE_LABEL[w]).join(", ")}` : ""}</span>
         </span>
         {!u.active && <Pill tone="critical">Disabled</Pill>}
         {s && (
-          <span className="hidden items-center gap-4 text-[12px] text-muted tnum md:flex">
+          <span className="hidden items-center gap-4 text-caption text-muted tnum md:flex">
             <span title="Actions in the last 7 days"><b className="text-ink">{s.actions_7d}</b> actions</span>
             <span title="Approvals, verifications and reports in 7 days"><b className="text-ink">{s.approvals_7d}</b> sign-offs</span>
             <span title="Jobs marked done in 7 days"><b className="text-ink">{s.tasks_done_7d}</b> jobs</span>
           </span>
         )}
-        <span className="hidden w-32 text-right text-[12px] text-faint sm:block">{u.last_login_at ? `Signed in ${ago(u.last_login_at)}` : "Never signed in"}</span>
+        <span className="hidden w-32 text-right text-caption text-faint sm:block">{u.last_login_at ? `Signed in ${ago(u.last_login_at)}` : "Never signed in"}</span>
         <Icon name="chevron_right" size={18} className="text-faint" />
       </button>
     </li>
@@ -101,25 +101,33 @@ function StaffRow({ u, s, onOpen }: { u: StaffUser; s?: StaffStat; onOpen: () =>
 function PasswordReveal({ userId }: { userId: number }) {
   const [pw, setPw] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // One timer, cleared on every reveal. An old timer used to hide a newer password early.
+  const hideAt = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (hideAt.current) clearTimeout(hideAt.current); }, []);
   async function reveal() {
+    if (hideAt.current) { clearTimeout(hideAt.current); hideAt.current = null; }
     if (pw) { setPw(null); return; }
-    setBusy(true);
+    setBusy(true); setFailed(null);
     try {
       const r = await api<{ password: string | null; note: string | null }>(`/api/users/${userId}/password`);
       setPw(r.password); setNote(r.note);
-      if (r.password) setTimeout(() => setPw(null), 15000);
-    } finally { setBusy(false); }
+      // A reveal that answered with no password is not a blank password: say which it was.
+      if (r.password) hideAt.current = setTimeout(() => setPw(null), 15000);
+      else if (!r.note) setFailed("There is no password on record for this account. Set one instead.");
+    } catch (e) { setFailed((e as Error).message); } finally { setBusy(false); }
   }
   return (
     <div className="rounded-[10px] bg-well px-3 py-2.5">
       <div className="flex items-center gap-2">
         <Icon name="key" size={17} className="text-faint" />
-        <span className="flex-1 font-mono text-[14px] tracking-wide">{pw ?? "••••••••"}</span>
+        <span className="flex-1 font-mono text-body tracking-wide">{pw ?? "••••••••"}</span>
         {pw && <Button size="sm" variant="ghost" icon="content_copy" onClick={() => { navigator.clipboard?.writeText(pw); toast("Password copied"); }}>Copy</Button>}
         <Button size="sm" variant="secondary" icon={pw ? "visibility_off" : "visibility"} disabled={busy} onClick={reveal}>{pw ? "Hide" : "Show"}</Button>
       </div>
-      <p className="mt-1.5 text-[11.5px] text-faint">{note ?? "Showing it is recorded in the audit log. It hides again after 15 seconds."}</p>
+      {failed && <p role="alert" className="mt-1.5 text-caption text-critical">{failed}</p>}
+      <p className="mt-1.5 text-caption text-muted">{note ?? "Showing it is recorded in the audit log. It hides again after 15 seconds."}</p>
     </div>
   );
 }
@@ -153,9 +161,9 @@ function StaffSheet({ target, stat, roles, onClose, onSaved }: {
       {stat && (
         <div className="mb-4 grid grid-cols-3 gap-2 text-center">
           {[["Actions", stat.actions_7d], ["Sign-offs", stat.approvals_7d], ["Notes signed", stat.notes_signed]].map(([k, v]) => (
-            <div key={k} className="rounded-card bg-surface py-2.5 shadow-card"><p className="text-[20px] font-bold tnum">{v}</p><p className="text-[11px] text-muted">{k}{k !== "Notes signed" ? ", 7 days" : ""}</p></div>
+            <div key={k} className="rounded-card bg-surface py-2.5 shadow-card"><p className="text-heading font-bold tnum">{v}</p><p className="text-caption text-muted">{k}{k !== "Notes signed" ? ", 7 days" : ""}</p></div>
           ))}
-          <p className="col-span-3 flex items-center justify-center gap-1.5 text-[12px] text-muted">
+          <p className="col-span-3 flex items-center justify-center gap-1.5 text-caption text-muted">
             <Dot className={stat.online ? "bg-sys-green" : "bg-line-strong"} />
             {stat.online ? `Signed in now${stat.online_as ? ` as ${ROLE_LABEL[stat.online_as]}` : ""}` : stat.last_action_at ? `Last active ${ago(stat.last_action_at)}` : "No activity this week"}
           </p>
@@ -176,11 +184,11 @@ function StaffSheet({ target, stat, roles, onClose, onSaved }: {
             <div className="flex flex-wrap gap-1.5">
               {extra.filter((w) => w !== f.role).map((w) => (
                 <button key={w} onClick={() => setExtra(extra.filter((x) => x !== w))}
-                  className="flex h-7 items-center gap-1 rounded-full bg-primary-soft pr-1.5 pl-2.5 text-[12.5px] font-medium text-primary">
+                  className="flex h-7 items-center gap-1 rounded-full bg-primary-soft pr-1.5 pl-2.5 text-body font-medium text-primary">
                   {label(w)} <Icon name="close" size={14} />
                 </button>
               ))}
-              <button onClick={() => setMore(!more)} className="flex h-7 items-center gap-1 rounded-full bg-well px-2.5 text-[12.5px] font-medium text-ink-2">
+              <button onClick={() => setMore(!more)} className="flex h-7 items-center gap-1 rounded-full bg-well px-2.5 text-body font-medium text-ink-2">
                 <Icon name={more ? "expand_less" : "add"} size={15} /> {more ? "Done" : "Add"}
               </button>
             </div>
@@ -199,7 +207,7 @@ function StaffSheet({ target, stat, roles, onClose, onSaved }: {
         )}
         {u && (
           <div>
-            <p className="mb-1 flex items-center gap-1 text-[12px] font-medium text-ink-2">Current password <Info text="Only administrators can see this. Staff can't change their own password, so you set it below." /></p>
+            <p className="mb-1 flex items-center gap-1 text-caption font-medium text-ink-2">Current password <Info text="Only administrators can see this. Staff can't change their own password, so you set it below." /></p>
             <PasswordReveal userId={u.id} />
           </div>
         )}

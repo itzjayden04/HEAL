@@ -5,20 +5,21 @@
 import { useEffect } from "react";
 import type { Device } from "@/lib/device";
 import type { Slot } from "@/lib/layout";
+import { useEscape } from "../overlay";
 import { cx } from "../ui";
 
 export function Floating({ side, device, full = false, onClose, label, children }: {
   side: Slot; device: Device; full?: boolean; onClose: () => void; label: string; children: React.ReactNode;
 }) {
+  // Escape closes the panel, but only when nothing (a menu, a sheet) is open on top of it.
+  useEscape(onClose);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("keydown", k);
     // The page behind must not scroll while a panel covers it.
     const main = document.getElementById("main");
     const prev = main?.style.overflowY;
     if (main) main.style.overflowY = "hidden";
-    return () => { document.removeEventListener("keydown", k); if (main) main.style.overflowY = prev ?? ""; };
-  }, [onClose]);
+    return () => { if (main) main.style.overflowY = prev ?? ""; };
+  }, []);
   const phone = device === "phone";
   const box = phone
     ? full ? "inset-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sheet-in"

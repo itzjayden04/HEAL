@@ -21,7 +21,7 @@ const BLUSH = "#ff8fa3";
 
 function Eyes({ y = 35, dx = 7, r = 2.7, color = INK }: { y?: number; dx?: number; r?: number; color?: string }) {
   return (
-    <g className="buddy-blink">
+    <g>
       <circle cx={32 - dx} cy={y} r={r} fill={color} />
       <circle cx={32 + dx} cy={y} r={r} fill={color} />
       <circle cx={32 - dx + 0.9} cy={y - 0.9} r={r * 0.32} fill="#fff" />
@@ -45,12 +45,12 @@ function Face({ id, uid }: { id: BuddyId; uid: string }) {
         <ellipse cx="11" cy="43" rx="3.2" ry="4.6" fill="#16a874" /><ellipse cx="53" cy="43" rx="3.2" ry="4.6" fill="#16a874" />
         <path d="M32 17 C47 17 54 28 54 40 C54 52 44 57.5 32 57.5 C20 57.5 10 52 10 40 C10 28 17 17 32 17 Z" fill={`url(#sprout-${uid})`} />
         <ellipse cx="22" cy="27" rx="6.5" ry="3.4" fill="#fff" opacity=".35" transform="rotate(-28 22 27)" />
-        <g className="sprout-sway">
+        <g>
           <path d="M32 18 V11" stroke="#0f8f62" strokeWidth="2.2" strokeLinecap="round" />
           <path d="M32 12 C26 4 18 6 19 11 C23 14.5 29 14 32 12 Z" fill="#86efac" />
           <path d="M32 11 C37 2 46 4 45.5 9.5 C41 13.5 35 13.5 32 11 Z" fill="#34d399" />
         </g>
-        <g className="buddy-blink">
+        <g>
           <ellipse cx="25" cy="37" rx="3" ry="3.6" fill="#12302a" /><ellipse cx="39" cy="37" rx="3" ry="3.6" fill="#12302a" />
           <circle cx="26" cy="35.7" r="1.1" fill="#fff" /><circle cx="40" cy="35.7" r="1.1" fill="#fff" />
         </g>
@@ -64,7 +64,7 @@ function Face({ id, uid }: { id: BuddyId; uid: string }) {
         <rect x="8" y="31" width="5" height="10" rx="2.5" fill="#6b8fd6" /><rect x="51" y="31" width="5" height="10" rx="2.5" fill="#6b8fd6" />
         <rect x="12" y="17" width="40" height="38" rx="13" fill="#9cc0ff" />
         <rect x="17" y="25" width="30" height="23" rx="9" fill="#1f2a44" />
-        <g className="buddy-blink"><rect x="22" y="31" width="5" height="6" rx="2.5" fill="#7cf3ff" /><rect x="37" y="31" width="5" height="6" rx="2.5" fill="#7cf3ff" /></g>
+        <g><rect x="22" y="31" width="5" height="6" rx="2.5" fill="#7cf3ff" /><rect x="37" y="31" width="5" height="6" rx="2.5" fill="#7cf3ff" /></g>
         <Smile y={41} w={3.2} color="#7cf3ff" />
         <Blush y={51} dx={13} />
       </>);
@@ -167,7 +167,7 @@ export function Buddy({ kind, size = 40, still = false, className = "", ring }: 
   return (
     <span className={cx("relative inline-grid shrink-0 place-items-center rounded-full", ring && "bg-primary-soft ring-2 ring-primary/30", className)}
       style={{ width: size, height: size }}>
-      <svg viewBox="0 0 64 64" width={ring ? size * 0.86 : size} height={ring ? size * 0.86 : size} aria-hidden className={still ? undefined : "buddy-bob"}>
+      <svg viewBox="0 0 64 64" width={ring ? size * 0.86 : size} height={ring ? size * 0.86 : size} aria-hidden >
         <Face id={id} uid={uid} />
       </svg>
     </span>

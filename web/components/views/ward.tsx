@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
 import { patch, post } from "@/lib/api";
-import { age, duration, minutesSince, titleCase } from "@/lib/format";
+import { age, clock, duration, minutesSince, titleCase } from "@/lib/format";
 import { ROLE_LABEL } from "@/lib/roles";
+import { dueOf, overdue } from "@/lib/schedule";
 import { useHeal } from "@/lib/store";
 import type { Bed, Encounter, StepField, Task, Vitals } from "@/lib/types";
 import { PatientBanner, VitalsGrid } from "../clinical";
@@ -11,27 +12,65 @@ import { toast } from "@/lib/toast";
 import { useApi } from "@/lib/useApi";
 import type { Answers } from "./steps";
 import type { Directory } from "./inbox";
+import { doseNotGiven, doseWasGiven, isDoseTask, PHARMACY_WAIT, pharmacyVerified, waitingForPharmacy } from "@/lib/dose";
+import { allergyStatusOf, allergyValue, genesFor, useGeneAlerts } from "../genes";
+import { blockerFor } from "./profile";
 import {
-  AllergyChip, Avatar, Button, Card, cx, Empty, ErrorNote, Field, Icon, inputCls, PageHeader, Pill, Segmented, Stat, StatGrid, TierBadge,
+  AllergyChip, Avatar, Button, Card, cx, Empty, ErrorNote, Field, Icon, inputCls, PageHeader, Pill, Segmented, Stat, StatGrid,
 } from "../ui";
 
 const WARDS = ["Ward 3A", "Ward 3B"];
 
-/** Simplified NEWS2 from the latest vitals. Display only; the triage tool owns the real rule. */
-export function news(v: Vitals) {
-  let s = 0;
-  if (v.rr != null) s += v.rr <= 8 || v.rr >= 25 ? 3 : v.rr >= 21 ? 2 : v.rr <= 11 ? 1 : 0;
-  if (v.spo2 != null) s += v.spo2 <= 91 ? 3 : v.spo2 <= 93 ? 2 : v.spo2 <= 95 ? 1 : 0;
-  if (v.sbp != null) s += v.sbp <= 90 || v.sbp >= 220 ? 3 : v.sbp <= 100 ? 2 : v.sbp <= 110 ? 1 : 0;
-  if (v.hr != null) s += v.hr <= 40 || v.hr >= 131 ? 3 : v.hr >= 111 ? 2 : v.hr <= 50 || v.hr >= 91 ? 1 : 0;
-  if (v.temp != null) s += v.temp <= 35 ? 3 : v.temp >= 39.1 ? 2 : v.temp <= 36 || v.temp >= 38.1 ? 1 : 0;
-  return s;
+/** Simplified NEWS2 from the latest vitals. Display only; the triage tool owns the real rule.
+ *  A missing reading is never worth zero: without all five scored vitals there is no score at all, so nobody
+ *  reads a calm "NEWS 0" for a patient nobody has measured. Consciousness is scored from GCS when it is on
+ *  record (GCS under 15 scores 3, the NEWS2 value for anything below alert) and named as left out when it is not. */
+const SCORED: { key: keyof Vitals; label: string }[] = [
+  { key: "rr", label: "breathing rate" }, { key: "spo2", label: "SpO2" }, { key: "sbp", label: "blood pressure" },
+  { key: "hr", label: "pulse" }, { key: "temp", label: "temperature" },
+];
+
+export interface News {
+  /** null when any scored vital is missing: there is no honest total to show. */
+  score: number | null;
+  /** The scored vitals with no reading on record, in plain words. */
+  missing: string[];
+  /** True when GCS was on record and consciousness is in the score. */
+  consciousness: boolean;
 }
-const newsTone = (s: number): "critical" | "warn" | "ok" => (s >= 5 ? "critical" : s >= 3 ? "warn" : "ok");
+
+export function news(v: Vitals): News {
+  const missing = SCORED.filter((x) => v[x.key] == null).map((x) => x.label);
+  const consciousness = v.gcs != null;
+  if (missing.length) return { score: null, missing, consciousness };
+  let s = 0;
+  s += v.rr! <= 8 || v.rr! >= 25 ? 3 : v.rr! >= 21 ? 2 : v.rr! <= 11 ? 1 : 0;
+  s += v.spo2! <= 91 ? 3 : v.spo2! <= 93 ? 2 : v.spo2! <= 95 ? 1 : 0;
+  s += v.sbp! <= 90 || v.sbp! >= 220 ? 3 : v.sbp! <= 100 ? 2 : v.sbp! <= 110 ? 1 : 0;
+  s += v.hr! <= 40 || v.hr! >= 131 ? 3 : v.hr! >= 111 ? 2 : v.hr! <= 50 || v.hr! >= 91 ? 1 : 0;
+  s += v.temp! <= 35 ? 3 : v.temp! >= 39.1 ? 2 : v.temp! <= 36 || v.temp! >= 38.1 ? 1 : 0;
+  if (consciousness) s += v.gcs! < 15 ? 3 : 0;
+  return { score: s, missing, consciousness };
+}
+/** No score is neutral, never the green "all well" tone. */
+const newsTone = (n: News): "critical" | "warn" | "ok" | "neutral" =>
+  n.score == null ? "neutral" : n.score >= 5 ? "critical" : n.score >= 3 ? "warn" : "ok";
+/** Short label for a tile or a row. */
+const newsLabel = (n: News) =>
+  n.score == null ? (n.missing.length === SCORED.length ? "No vitals" : "Some vitals missing") : `NEWS ${n.score}`;
+/** The same thing in a sentence, for the handover. */
+const newsSentence = (n: News) =>
+  n.score == null
+    ? (n.missing.length === SCORED.length
+      ? "No vitals recorded, so there is no NEWS."
+      : `No NEWS: ${n.missing.join(", ")} not recorded.`)
+    : `NEWS ${n.score}${n.consciousness ? "" : " (consciousness not included, no GCS on record)"}.`;
+const newsTitle = (n: News) => (n.missing.length ? `Not recorded: ${n.missing.join(", ")}` : undefined);
 
 const BED_STYLE: Record<string, { label: string; icon: string; cls: string }> = {
   free: { label: "Ready", icon: "check_circle", cls: "text-ok" },
   cleaning: { label: "Cleaning", icon: "mop", cls: "text-t1" },
+  reserved: { label: "Held for a patient", icon: "event_seat", cls: "text-sys-purple" },
   blocked: { label: "Out of service", icon: "block", cls: "text-faint" },
 };
 
@@ -46,17 +85,30 @@ export function Ward() {
   const occupied = wardBeds.filter((b) => b.status === "occupied");
   const mine = tasks.filter((t) => t.assigned_role === role && t.status !== "done");
   const scores = occupied.map((b) => news(encFor(b)?.vitals ?? {}));
+  const high = scores.filter((n) => n.score != null && n.score >= 5).length;
+  const unscored = scores.filter((n) => n.score == null).length;
+  // The open tasks for this nurse on the ward they are looking at, worst timing first.
+  const wardBedIds = new Set(wardBeds.map((b) => b.id));
+  const here = mine
+    .filter((t) => {
+      if (t.encounter_id == null) return true;
+      const e = encounters.find((x) => x.id === t.encounter_id);
+      return !!e && e.bed_id != null && wardBedIds.has(e.bed_id);
+    })
+    .sort((a, b) => Number(overdue(b)) - Number(overdue(a)) || (+(dueOf(a) ?? Infinity)) - (+(dueOf(b) ?? Infinity)) || a.id - b.id);
 
   return (
     <>
       <PageHeader eyebrow="Inpatient" title={ward} subtitle="Tap a bed to open the patient."
         actions={wards.length > 4
-          ? <select value={ward} onChange={(e) => setWard(e.target.value)} aria-label="Ward" className="h-9 rounded-full border border-line bg-surface px-3 text-[13px]">{wards.map((w) => <option key={w}>{w}</option>)}</select>
+          ? <select value={ward} onChange={(e) => setWard(e.target.value)} aria-label="Ward" className="h-9 rounded-full border border-line bg-surface px-3 text-body">{wards.map((w) => <option key={w}>{w}</option>)}</select>
           : <Segmented value={ward} onChange={setWard} options={wards.map((w) => ({ id: w, label: w.replace("Ward ", "") }))} />} />
+      <DosesDue ward={ward} bedIds={wardBedIds} />
       <StatGrid className="mb-5">
         <Stat weight="hero" label="Occupancy" value={`${occupied.length}/${wardBeds.length}`} icon="bed" ring={occupied.length / Math.max(1, wardBeds.length)} tone="info" hint={`${Math.round((occupied.length / Math.max(1, wardBeds.length)) * 100)}% full`} />
         <Stat weight="minor" label="Ready beds" value={wardBeds.filter((b) => b.status === "free").length} icon="check_circle" tone="ok" />
-        <Stat info="NEWS" label="NEWS 5 or more" value={scores.filter((s) => s >= 5).length} icon="emergency" tone={scores.some((s) => s >= 5) ? "critical" : "ok"} />
+        <Stat info="NEWS" label="NEWS 5 or more" value={high} icon="emergency" tone={high ? "critical" : unscored ? undefined : "ok"}
+          hint={unscored ? `${unscored} not scored yet, vitals missing` : undefined} />
         <Stat label="Your open tasks" value={mine.length} icon="checklist" tone={mine.length ? "warn" : "ok"} />
       </StatGrid>
 
@@ -66,48 +118,66 @@ export function Ward() {
             const e = encFor(b);
             const p = patient(e?.patient_id);
             if (!e || !p) {
-              const s = BED_STYLE[b.status] ?? BED_STYLE.free;
+              const s = BED_STYLE[b.status] ?? { label: titleCase(b.status), icon: "help", cls: "text-muted" };
               return (
                 <div key={b.id} className="flex min-h-[132px] flex-col justify-between rounded-xl border border-dashed border-line bg-transparent p-3.5">
-                  <span className="whitespace-nowrap font-mono text-[12px] font-semibold text-muted">{b.label}</span>
-                  <span className={cx("flex items-center gap-1.5 text-[12px]", s.cls)}><Icon name={s.icon} size={16} /> {s.label}</span>
+                  <span className="whitespace-nowrap font-mono text-caption font-semibold text-muted">{b.label}</span>
+                  <span className={cx("flex items-center gap-1.5 text-caption", s.cls)}><Icon name={s.icon} size={16} /> {s.label}</span>
                 </div>
               );
             }
-            const score = news(e.vitals);
+            const n = news(e.vitals);
             const open = tasks.filter((t) => t.encounter_id === e.id && t.status !== "done").length;
             return (
               <button key={b.id} onClick={() => go("patient", p.id)}
                 className={cx("animate-rise flex min-h-[132px] flex-col rounded-xl border bg-surface p-3.5 text-left shadow-card transition-all hover:-translate-y-px hover:shadow-float",
-                  score >= 5 ? "border-critical-line" : "border-line")}>
-                <div className="flex items-center justify-between">
-                  <span className="whitespace-nowrap font-mono text-[12px] font-semibold text-ink-2">{b.label}</span>
-                  <Pill tone={newsTone(score)}>NEWS {score}</Pill>
+                  n.score != null && n.score >= 5 ? "border-critical-line" : "border-line")}>
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="whitespace-nowrap font-mono text-caption font-semibold text-ink-2">{b.label}</span>
+                  <span title={newsTitle(n)}><Pill tone={newsTone(n)}>{newsLabel(n)}</Pill></span>
                 </div>
                 <p className="mt-2 truncate font-semibold">{p.full_name} <span className="font-normal text-muted">{age(p.date_of_birth)}{p.sex}</span></p>
-                <p className="truncate text-[12px] text-muted">{e.chief_complaint}</p>
-                <div className="mt-auto flex items-center justify-between pt-3 text-[11.5px] text-muted">
-                  {p.allergies.length ? <span className="flex items-center gap-1 font-medium capitalize text-critical"><Icon name="warning" size={14} />{p.allergies[0].length <= 5 ? p.allergies[0].toUpperCase() : p.allergies[0]}</span> : <span>Day {Math.max(1, Math.round(minutesSince(e.arrived_at) / 1440))}</span>}
-                  {open > 0 && <span className="flex items-center gap-1"><Icon name="checklist" size={14} />{open}</span>}
+                <p className="truncate text-caption text-muted">{e.chief_complaint}</p>
+                <div className="mt-auto flex items-start justify-between gap-2 pt-3 text-caption text-muted">
+                  {/* every allergy, never just the first: a warning is not shortened */}
+                  {p.allergies.length
+                    ? <span className="flex min-w-0 items-start gap-1 font-medium capitalize text-critical"><Icon name="warning" size={14} className="mt-px shrink-0" /><span className="min-w-0 break-words">{p.allergies.map((a) => (a.length <= 5 ? a.toUpperCase() : a)).join(", ")}</span></span>
+                    : <span>Day {Math.max(1, Math.round(minutesSince(e.arrived_at) / 1440))}</span>}
+                  {open > 0 && <span className="flex shrink-0 items-center gap-1"><Icon name="checklist" size={14} />{open}</span>}
                 </div>
               </button>
             );
           })}
         </div>
 
-        <Card title="Due now" icon="alarm" bodyClass="px-2 pb-2" action={<Button size="sm" variant="ghost" onClick={() => go("tasks")}>All tasks</Button>}>
-          {mine.length === 0 && <p className="px-2 py-4 text-muted">Nothing due. Nice.</p>}
+        <Card title="Open tasks on this ward" icon="alarm" bodyClass="px-2 pb-2" action={<Button size="sm" variant="ghost" onClick={() => go("tasks")}>All tasks</Button>}>
+          {here.length === 0 && <p className="px-2 py-4 text-muted">Nothing open for you on {ward}.</p>}
           <ul>
-            {mine.map((t) => (
-              <li key={t.id} className="flex items-start gap-3 rounded-lg px-2 py-2.5">
-                <Icon name={t.status === "in_progress" ? "progress_activity" : "radio_button_unchecked"} size={18} className="mt-px text-faint" />
-                <span className="min-w-0 flex-1">
-                  <span className="block">{t.title}</span>
-                  <span className="text-[12px] text-muted">{patient(encounters.find((e) => e.id === t.encounter_id)?.patient_id)?.full_name ?? "Ward"}</span>
-                </span>
-                <TierBadge tier={t.tier} short />
-              </li>
-            ))}
+            {here.map((t) => {
+              const waiting = waitingForPharmacy(t);
+              const who = patient(encounters.find((e) => e.id === t.encounter_id)?.patient_id)?.full_name;
+              return (
+                <li key={t.id}>
+                  {/* a row you can act on: it opens the task itself, instead of making the nurse find it again */}
+                  <button onClick={() => go("tasks", t.id)} className="flex w-full items-start gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-canvas">
+                    <Icon name={waiting ? "hourglass_top" : t.status === "in_progress" ? "progress_activity" : "radio_button_unchecked"}
+                      size={18} className={cx("mt-px", waiting ? "text-t2" : "text-muted")} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block">{t.title}</span>
+                      <span className="text-caption text-muted">
+                        {who ?? "Ward"}
+                        {t.payload?.due_at && <> · <span className={cx(overdue(t) && "font-semibold text-critical")}>{overdue(t) ? "Overdue" : "Due"} {clock(t.payload.due_at)}</span></>}
+                        {/* Green is the pharmacist's own flag, never "this task is not waiting". */}
+                        {t.payload?.approval_id && <> · {pharmacyVerified(t) ? <span className="text-ok">Verified, ready to give</span>
+                          : waiting ? <span className="font-medium text-t2">Waiting for pharmacy</span>
+                          : <span className="text-muted">Pharmacy did not check this order</span>}</>}
+                      </span>
+                    </span>
+                    <Icon name="chevron_right" size={16} className="mt-0.5 shrink-0 text-faint" />
+                  </button>
+                </li>
+              );
+            })}
           </ul>
           <div className="mt-1 grid grid-cols-2 gap-2 border-t border-line px-2 pt-3">
             <Button size="sm" icon="sync_alt" onClick={() => go("handover")}>Handover</Button>
@@ -116,6 +186,65 @@ export function Ward() {
         </Card>
       </div>
     </>
+  );
+}
+
+/** The nurse's one safety-critical question is "may I give this?", so the screen they land on answers it before
+ *  the bed board does. Every dose still to give is listed with the pharmacy check it has, or has not: silence is
+ *  never read as safe, and the row opens the record sheet where the dose is recorded. */
+function DosesDue({ ward, bedIds }: { ward: string; bedIds: Set<number> }) {
+  const { tasks, encounters, patient, bed, go } = useHeal();
+  const alerts = useGeneAlerts();
+  const encOf = (t: Task) => encounters.find((e) => e.id === t.encounter_id);
+  // Still to give: the order was not cancelled, nothing was recorded against it, and the task is open.
+  const due = tasks
+    .filter((t) => isDoseTask(t) && t.status !== "done" && !doseWasGiven(t) && !doseNotGiven(t))
+    .filter((t) => { const e = encOf(t); return !!e && e.bed_id != null && bedIds.has(e.bed_id); })
+    .sort((a, b) => Number(overdue(b)) - Number(overdue(a)) || (+(dueOf(a) ?? Infinity)) - (+(dueOf(b) ?? Infinity)) || a.id - b.id);
+  const unverified = due.filter((t) => !pharmacyVerified(t)).length;
+
+  return (
+    <Card title="Doses due" className="mb-5" bodyClass="px-2 pb-2"
+      action={due.length === 0 ? null : unverified > 0
+        ? <Pill tone="warn" icon="warning">{unverified} not verified</Pill>
+        : <Pill tone="ok" icon="verified">All verified</Pill>}>
+      {due.length === 0 && <p className="px-2 py-4 text-muted">No doses due on {ward}.</p>}
+      <ul>
+        {due.map((t) => {
+          const e = encOf(t)!;
+          const p = patient(e.patient_id);
+          const b = bed(e.bed_id);
+          const verified = pharmacyVerified(t);
+          // The patient's own gene and allergy record outranks the pharmacy stamp: both are said, the block first.
+          const bad = p ? blockerFor(t, genesFor(alerts, p.id), p) : null;
+          return (
+            <li key={t.id}>
+              <button onClick={() => go("tasks", t.id)} className={cx("flex w-full items-start gap-3 rounded-lg px-2 py-2.5 text-left",
+                bad?.blocked ? "bg-critical-bg" : "hover:bg-canvas")}>
+                <span className="w-11 shrink-0 pt-0.5 font-mono text-caption font-semibold text-ink-2">{b?.label ?? "–"}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium">{t.title}</span>
+                  <span className="block truncate text-caption text-muted">
+                    {p?.full_name ?? "Ward"}
+                    {t.payload?.due_at && <> · <span className={cx(overdue(t) && "font-semibold text-critical")}>{overdue(t) ? "Overdue" : "Due"} {clock(t.payload.due_at)}</span></>}
+                  </span>
+                  {/* The stamp is the pharmacist's own flag, never "the task is open". */}
+                  <span className="mt-1 flex flex-wrap items-center gap-1.5">
+                    {bad && <Pill tone={bad.blocked ? "critical" : "warn"} icon={bad.blocked ? "block" : "warning"}>{bad.word}</Pill>}
+                    {verified
+                      ? <Pill tone="ok" icon="verified">Verified by pharmacy</Pill>
+                      : <span title={PHARMACY_WAIT}><Pill tone="warn" icon="warning">Not verified — do not give</Pill></span>}
+                  </span>
+                  {bad && <span className="mt-0.5 block text-caption text-ink-2">{bad.rule}</span>}
+                </span>
+                <Icon name="chevron_right" size={16} className="mt-1 shrink-0 text-faint" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {due.length > 0 && <p className="px-2 pt-2 pb-1 text-caption text-muted">Open a dose to record it as given, late or not given.</p>}
+    </Card>
   );
 }
 
@@ -128,12 +257,19 @@ export function Handover() {
   if (!e) return <Empty icon="bed" title="No inpatients" />;
   const p = patient(e.patient_id)!;
   const open = tasks.filter((t) => t.encounter_id === e.id && t.status !== "done");
-  const score = news(e.vitals);
+  const n = news(e.vitals);
   const v = e.vitals;
+  const num = (x: number | undefined, unit = "") => (x == null ? "not recorded" : `${x}${unit}`);
+  // An empty allergy list means nobody has written one down. Only allergies_confirmed turns it into a fact,
+  // and until the field reaches this screen the handover says the safer of the two.
+  const allergyStatus = (p as { allergy_status?: string }).allergy_status;
+  const allergyLine = p.allergies.length ? `Allergic to ${p.allergies.join(", ")}.`
+    : allergyStatus === "none_confirmed" ? "No known allergies, confirmed."
+    : "Allergies not confirmed. Please ask the patient.";
   const sbar = [
     ["S", "Situation", `${p.full_name}, ${age(p.date_of_birth)}${p.sex}, in ${bed(e.bed_id)?.label}. Admitted with ${e.chief_complaint?.toLowerCase()}, day ${Math.max(1, Math.round(minutesSince(e.arrived_at) / 1440))}.`],
-    ["B", "Background", `${p.allergies.length ? `Allergic to ${p.allergies.join(", ")}.` : "No known drug allergies."} Weight ${p.weight_kg ?? "unknown"} kg, eGFR ${p.egfr ?? "unknown"}${(p.egfr ?? 99) < 30 ? " (renal dosing applies)" : ""}.`],
-    ["A", "Assessment", `NEWS ${score}. HR ${v.hr ?? "–"}, BP ${v.sbp ?? "–"}/${v.dbp ?? "–"}, RR ${v.rr ?? "–"}, SpO₂ ${v.spo2 ?? "–"}%, temp ${v.temp ?? "–"}°C.`],
+    ["B", "Background", `${allergyLine} Weight ${p.weight_kg == null ? "not recorded" : `${p.weight_kg} kg`}, eGFR ${p.egfr ?? "not recorded"}${(p.egfr ?? 99) < 30 ? " (renal dosing applies)" : ""}.`],
+    ["A", "Assessment", `${newsSentence(n)} HR ${num(v.hr)}, BP ${v.sbp == null && v.dbp == null ? "not recorded" : `${v.sbp ?? "–"}/${v.dbp ?? "–"}`}, RR ${num(v.rr)}, SpO₂ ${num(v.spo2, "%")}, temp ${num(v.temp, "°C")}.`],
     ["R", "Recommendation", open.length ? `Outstanding: ${open.map((t) => t.title.toLowerCase()).join("; ")}.` : "No outstanding tasks. Continue routine observations."],
   ];
 
@@ -147,9 +283,9 @@ export function Handover() {
             return (
               <button key={x.id} onClick={() => setSel(x.id)}
                 className={cx("flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left", x.id === e.id ? "bg-primary-soft/70" : "hover:bg-canvas")}>
-                <span className="w-11 font-mono text-[12px] text-muted">{bed(x.bed_id)?.label}</span>
+                <span className="w-11 font-mono text-caption text-muted">{bed(x.bed_id)?.label}</span>
                 <span className="min-w-0 flex-1 truncate font-medium">{xp?.full_name}</span>
-                <Pill tone={newsTone(news(x.vitals))}>{news(x.vitals)}</Pill>
+                <span title={newsTitle(news(x.vitals))}><Pill tone={newsTone(news(x.vitals))}>{newsLabel(news(x.vitals))}</Pill></span>
               </button>
             );
           })}
@@ -165,7 +301,7 @@ export function Handover() {
 function HandoverForm({ e, sbar }: { e: Encounter; sbar: string[][] }) {
   const { patient, reload } = useHeal();
   const p = patient(e.patient_id)!;
-  const form = useApi<{ fields: StepField[] }>("/api/handover/form").data;
+  const { data: form, error: formError, loading: formLoading, reload: reloadForm } = useApi<{ fields: StepField[] }>("/api/handover/form");
   const dir = useApi<Directory>("/api/messages/directory").data;
   const [text, setText] = useState<Record<string, string>>(() => Object.fromEntries(sbar.map(([, h, t]) => [h, t])));
   const [answers, setAnswers] = useState<Answers>({});
@@ -173,17 +309,23 @@ function HandoverForm({ e, sbar }: { e: Encounter; sbar: string[][] }) {
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
   const nurses = (dir?.people ?? []).filter((x) => /nurse|midwife/i.test(x.role_label));
   const others = (dir?.people ?? []).filter((x) => !nurses.includes(x));
   const missing = (form?.fields ?? []).filter((f) => f.required && !answers[f.name]);
+  // A handover is not signed off a checklist nobody could read: until it loads, Sign stays off.
+  const checklistReady = !!form;
 
   async function sign() {
-    setBusy(true);
+    setBusy(true); setErr(null);
     try {
       await post(`/api/encounters/${e.id}/handover`, { sbar: text, answers, handed_to: to || null });
       toast(to ? "Handover signed and sent" : "Handover signed into the case folder", "ok");
       setDone(true); await reload();
-    } catch (x) { toast((x as Error).message, "error"); } finally { setBusy(false); }
+    } catch (x) {
+      setErr(`Handover was not sent. Your text is still here. ${(x as Error).message}`);
+      toast((x as Error).message, "error");
+    } finally { setBusy(false); }
   }
 
   return (
@@ -204,7 +346,7 @@ function HandoverForm({ e, sbar }: { e: Encounter; sbar: string[][] }) {
             <label className="min-w-0 flex-1">
               <span className="text-label font-semibold uppercase text-faint">{h}</span>
               <textarea rows={2} value={text[h] ?? ""} disabled={done} onChange={(ev) => setText({ ...text, [h]: ev.target.value })}
-                className={cx(inputCls, "mt-1 h-auto resize-y py-2 text-[14px] leading-6")} />
+                className={cx(inputCls, "mt-1 h-auto resize-y py-2 text-body leading-6")} />
             </label>
           </div>
         ))}
@@ -212,7 +354,13 @@ function HandoverForm({ e, sbar }: { e: Encounter; sbar: string[][] }) {
       {Object.keys(e.vitals).length > 0 && <div className="mt-6 border-t border-line pt-5"><VitalsGrid vitals={e.vitals} /></div>}
       <div className="mt-6 border-t border-line pt-5">
         <p className="mb-3 text-label font-semibold uppercase text-faint">Handover checklist</p>
-        {form ? <ChoiceForm fields={form.fields} answers={answers} onChange={setAnswers} /> : <p className="text-muted">Loading…</p>}
+        {form ? <ChoiceForm fields={form.fields} answers={answers} onChange={setAnswers} />
+          : formError ? (
+            <div className="space-y-2">
+              <ErrorNote error="The handover checklist could not be loaded, so this handover cannot be signed yet." />
+              <Button size="sm" icon="refresh" disabled={formLoading} onClick={reloadForm}>{formLoading ? "Trying…" : "Try again"}</Button>
+            </div>
+          ) : <p className="text-muted">Loading the checklist…</p>}
       </div>
       <div className="mt-6 flex flex-wrap items-end justify-between gap-3 border-t border-line pt-5">
         <Field label="Hand over to" className="min-w-56 flex-1">
@@ -223,11 +371,12 @@ function HandoverForm({ e, sbar }: { e: Encounter; sbar: string[][] }) {
           </select>
         </Field>
         {done ? <Pill tone="ok" icon="verified">Signed</Pill> : (
-          <Button variant="primary" icon="draw" disabled={busy || missing.length > 0} onClick={sign}>
-            {busy ? "Signing…" : missing.length ? `Pick ${missing[0].label.toLowerCase()}` : to ? "Sign and send" : "Sign handover"}
+          <Button variant="primary" icon="draw" disabled={busy || !checklistReady || missing.length > 0} onClick={sign}>
+            {busy ? "Signing…" : !checklistReady ? "Waiting for the checklist" : missing.length ? `Pick ${missing[0].label.toLowerCase()}` : to ? "Sign and send" : "Sign handover"}
           </Button>
         )}
       </div>
+      {err && <div className="mt-3"><ErrorNote error={err} /></div>}
     </Card>
   );
 }
@@ -252,7 +401,7 @@ export function Discharges() {
       <PageHeader eyebrow="Inpatient" title="Discharges" info="Discharge" subtitle="Each step unlocks when the one before it is done. The bed is released last."
         actions={others.length > 0 && (
           <div className="flex items-center gap-2">
-            <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Patient" className="h-9 rounded-full border border-line bg-surface px-3 text-[13px]">
+            <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Patient" className="h-9 rounded-full border border-line bg-surface px-3 text-body">
               <option value="">Plan a discharge for…</option>
               {others.map((e) => <option key={e.id} value={e.id}>{patient(e.patient_id)!.full_name}{bed(e.bed_id) ? ` · ${bed(e.bed_id)!.label}` : ""}</option>)}
             </select>
@@ -286,7 +435,7 @@ function DischargeChoices({ e }: { e: Encounter }) {
   }
   return (
     <details className="mt-5 rounded-[14px] border border-line">
-      <summary className="flex cursor-pointer items-center gap-2 px-3.5 py-3 text-[13.5px] font-semibold">
+      <summary className="flex cursor-pointer items-center gap-2 px-3.5 py-3 text-body font-semibold">
         <Icon name="tune" size={18} className="text-primary" />Discharge details
         <span className="min-w-0 flex-1 truncate font-normal text-muted">{lines.length ? lines.slice(0, 3).map(([, v]) => v).join(" · ") : "Destination, transport, follow-up, equipment"}</span>
       </summary>
@@ -295,7 +444,7 @@ function DischargeChoices({ e }: { e: Encounter }) {
         {err && <div className="mt-3"><ErrorNote error={err} /></div>}
         <div className="mt-4 flex items-center gap-2">
           <Button variant="primary" icon="check" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>
-          <p className="text-[11.5px] text-faint">Transport, follow-up and equipment go to their teams by themselves.</p>
+          <p className="text-caption text-faint">Transport, follow-up and equipment go to their teams by themselves.</p>
         </div>
       </div>
     </details>
@@ -308,7 +457,7 @@ function DischargePlan({ e }: { e: Encounter }) {
   const [busy, setBusy] = useState<number | null>(null);
   const steps = tasks.filter((t) => t.encounter_id === e.id).sort((a, b) => a.id - b.id);
   const done = steps.filter((t) => t.status === "done").length;
-  const pct = Math.round((done / steps.length) * 100);
+  const pct = steps.length ? Math.round((done / steps.length) * 100) : 0;
   const p = patient(e.patient_id)!;
   const title = (id: number) => steps.find((t) => t.id === id)?.title.toLowerCase();
 
@@ -328,13 +477,13 @@ function DischargePlan({ e }: { e: Encounter }) {
           <Avatar name={p.full_name} size={40} />
           <div>
             <p className="text-title font-semibold">{p.full_name} <span className="font-normal text-muted">{age(p.date_of_birth)}{p.sex}</span></p>
-            <p className="text-[12px] text-muted">{bed(e.bed_id)?.label} · {e.chief_complaint} · admitted {duration(minutesSince(e.arrived_at))} ago</p>
+            <p className="text-caption text-muted">{bed(e.bed_id)?.label} · {e.chief_complaint} · admitted {duration(minutesSince(e.arrived_at))} ago</p>
           </div>
         </button>
         <div className="flex items-center gap-4">
-          <AllergyChip allergies={p.allergies} />
+          <AllergyChip allergies={p.allergies} status={p.allergy_status} />
           <div className="w-44">
-            <div className="flex justify-between text-[12px]"><span className="text-muted">Readiness</span><span className="font-semibold tnum">{done}/{steps.length}</span></div>
+            <div className="flex justify-between text-caption"><span className="text-muted">Readiness</span><span className="font-semibold tnum">{steps.length ? `${done}/${steps.length}` : "No steps yet"}</span></div>
             <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-well"><div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct}%` }} /></div>
           </div>
         </div>
@@ -347,27 +496,26 @@ function DischargePlan({ e }: { e: Encounter }) {
             <li key={t.id} className={cx("flex flex-col rounded-xl border p-3.5",
               state === "done" ? "border-ok-line bg-ok-bg/50" : state === "blocked" ? "border-dashed border-line-strong bg-canvas" : "border-primary-line bg-surface")}>
               <div className="flex items-center justify-between">
-                <span className={cx("grid h-6 w-6 place-items-center rounded-full text-[11px] font-bold",
+                <span className={cx("grid h-6 w-6 place-items-center rounded-full text-caption font-bold",
                   state === "done" ? "bg-ok text-white" : state === "blocked" ? "bg-well text-faint" : "bg-primary text-on-primary")}>
                   {state === "done" ? <Icon name="check" size={14} /> : state === "blocked" ? <Icon name="lock" size={13} /> : i + 1}
                 </span>
-                <TierBadge tier={t.tier} short />
               </div>
               <p className={cx("mt-2.5 font-medium", state === "blocked" && "text-muted")}>{t.title}</p>
-              <p className="mt-0.5 flex items-center gap-1 text-[12px] text-muted">
+              <p className="mt-0.5 flex items-center gap-1 text-caption text-muted">
                 <Icon name={t.assigned_agent ? "smart_toy" : "person"} size={14} />
                 {t.assigned_role ? ROLE_LABEL[t.assigned_role] : (t.assigned_agent ? "Olive" : "")}
               </p>
-              {state === "blocked" && <p className="mt-2 text-[11.5px] text-muted">After: {t.depends_on.map(title).join(", ")}</p>}
+              {state === "blocked" && <p className="mt-2 text-caption text-muted">After: {t.depends_on.map(title).join(", ")}</p>}
               <div className="mt-auto pt-3">
                 {canAct(t) ? (
                   <Button size="sm" variant={state === "in_progress" ? "approve-soft" : "secondary"} icon={state === "in_progress" ? "check" : "play_arrow"} disabled={busy === t.id} onClick={() => move(t)} className="w-full">
                     {state === "in_progress" ? (t.assigned_agent ? "Confirm agent draft" : "Mark done") : "Start"}
                   </Button>
                 ) : state === "done" ? (
-                  <span className="text-[12px] font-medium text-ok">Done</span>
+                  <span className="text-caption font-medium text-ok">Done</span>
                 ) : state !== "blocked" ? (
-                  <span className="text-[12px] text-muted">Waiting for {t.assigned_role ? ROLE_LABEL[t.assigned_role] : "agent"}</span>
+                  <span className="text-caption text-muted">Waiting for {t.assigned_role ? ROLE_LABEL[t.assigned_role] : "agent"}</span>
                 ) : null}
               </div>
             </li>
@@ -420,17 +568,17 @@ export function BedBoard() {
             const free = list.filter((b) => b.status === "free").length;
             return (
               <section key={w} className="rounded-card bg-surface p-3 shadow-card">
-                <h2 className="mb-2 flex items-baseline gap-2 px-1 text-[13px] font-semibold">{w}<span className="font-normal text-muted">{free} of {list.length} free</span></h2>
+                <h2 className="mb-2 flex items-baseline gap-2 px-1 text-body font-semibold">{w}<span className="font-normal text-muted">{free} of {list.length} free</span></h2>
                 <div className="flex flex-wrap gap-1.5">
                   {shown.map((b) => {
                     const pt = patient(b.patient_id);
                     return (
                       <button key={b.id} onClick={() => setSel(sel === b.id ? null : b.id)} aria-pressed={sel === b.id}
                         title={`${b.label}: ${b.status}${pt ? `, ${pt.full_name}` : ""}`}
-                        className={cx("fx-toggle flex h-9 items-center gap-1.5 rounded-[9px] border px-2 font-mono text-[11.5px] font-semibold transition-shadow", TILE[b.status],
+                        className={cx("fx-toggle flex h-9 items-center gap-1.5 rounded-[9px] border px-2 font-mono text-caption font-semibold transition-shadow", TILE[b.status],
                           sel === b.id && "ring-2 ring-primary ring-offset-1 ring-offset-surface")}>
                         {b.label}
-                        {pt && <span className="grid h-5 w-5 place-items-center rounded-full bg-surface/70 font-sans text-[9.5px] text-ink-2">{pt.full_name.split(" ").map((x) => x[0]).slice(0, 2).join("")}</span>}
+                        {pt && <span className="grid h-5 w-5 place-items-center rounded-full bg-surface/70 font-sans text-caption text-ink-2">{pt.full_name.split(" ").map((x) => x[0]).slice(0, 2).join("")}</span>}
                       </button>
                     );
                   })}
@@ -438,7 +586,7 @@ export function BedBoard() {
               </section>
             );
           })}
-          <p className="flex flex-wrap gap-3 px-1 text-[11.5px] text-muted">
+          <p className="flex flex-wrap gap-3 px-1 text-caption text-muted">
             {(["free", "occupied", "cleaning", "reserved", "blocked"] as const).map((s) => <span key={s} className="flex items-center gap-1.5"><span className={cx("h-3 w-3 rounded-[4px] border", TILE[s])} />{s === "blocked" ? "out of service" : s === "reserved" ? "held" : s}</span>)}
           </p>
         </div>
@@ -446,31 +594,33 @@ export function BedBoard() {
           {cur ? (
             <div className="rounded-card bg-surface p-4 shadow-card animate-rise">
               <div className="flex items-center gap-2">
-                <span className={cx("rounded-[8px] border px-2 py-1 font-mono text-[13px] font-bold", TILE[cur.status])}>{cur.label}</span>
-                <span className="min-w-0 flex-1 truncate text-[13px] text-muted">{cur.ward} · {cur.bed_type}</span>
+                <span className={cx("rounded-[8px] border px-2 py-1 font-mono text-body font-bold", TILE[cur.status])}>{cur.label}</span>
+                <span className="min-w-0 flex-1 truncate text-body text-muted">{cur.ward} · {cur.bed_type}</span>
                 <button aria-label="Close" onClick={() => setSel(null)} className="grid h-7 w-7 place-items-center rounded-full text-faint hover:bg-well"><Icon name="close" size={16} /></button>
               </div>
-              <p className="mt-3 text-[12px] font-semibold uppercase tracking-[0.06em] text-faint">{cur.status === "occupied" ? "In this bed" : "Status"}</p>
+              <p className="mt-3 text-caption font-semibold uppercase tracking-[0.06em] text-faint">{cur.status === "occupied" ? "In this bed" : "Status"}</p>
               {p ? (
                 <>
-                  <p className="mt-1 text-[16px] font-semibold">{p.full_name}</p>
-                  <dl className="mt-2 grid grid-cols-[90px_1fr] gap-x-3 gap-y-1 text-[12.5px]">
+                  <p className="mt-1 text-title font-semibold">{p.full_name}</p>
+                  <dl className="mt-2 grid grid-cols-[90px_1fr] gap-x-3 gap-y-1 text-body">
                     <dt className="text-muted">MRN</dt><dd>{p.mrn}</dd>
                     <dt className="text-muted">Age, sex</dt><dd>{age(p.date_of_birth)} {p.sex}</dd>
                     <dt className="text-muted">Reason</dt><dd>{enc?.chief_complaint ?? "–"}</dd>
-                    <dt className="text-muted">Allergies</dt><dd className={cx(p.allergies.length > 0 && "font-semibold text-critical")}>{p.allergies.join(", ") || "None recorded"}</dd>
+                    {/* An empty list is "nobody asked", never "none". The words come from the one place that knows. */}
+                    {/* The row already says "Allergies", so the answer does not repeat the word. */}
+                    <dt className="text-muted">Allergies</dt><dd className={cx(allergyStatusOf(p) === "recorded" && "font-semibold text-critical")}>{allergyValue(p)}</dd>
                     <dt className="text-muted">Open jobs</dt><dd>{jobs.length ? jobs.map((j) => j.title).join("; ") : "None"}</dd>
                   </dl>
-                  {cur.status === "reserved" && <p className="mt-2 rounded-[10px] bg-sys-purple/10 px-2.5 py-1.5 text-[12px] text-sys-purple">Held for {p.full_name}. Not in it yet.</p>}
+                  {cur.status === "reserved" && <p className="mt-2 rounded-[10px] bg-sys-purple/10 px-2.5 py-1.5 text-caption text-sys-purple">Held for {p.full_name}. Not in it yet.</p>}
                   <Button size="sm" variant="primary" icon="person" className="mt-3" onClick={() => go("patient", p.id)}>Open patient</Button>
                 </>
               ) : (
-                <p className="mt-1 text-[14px]">{cur.status === "blocked" ? "Out of service" : cur.status === "free" ? "Free, ready for the next patient" : cur.status === "cleaning" ? "Being cleaned, ready once housekeeping finishes" : cur.status}</p>
+                <p className="mt-1 text-body">{cur.status === "blocked" ? "Out of service" : cur.status === "free" ? "Free, ready for the next patient" : cur.status === "cleaning" ? "Being cleaned, ready once housekeeping finishes" : cur.status}</p>
               )}
               <BedActions key={cur.id} bed={cur} />
             </div>
           ) : (
-            <div className="grid h-40 place-items-center rounded-card border border-dashed border-line-strong text-center text-[13px] text-muted">
+            <div className="grid h-40 place-items-center rounded-card border border-dashed border-line-strong text-center text-body text-muted">
               <div><Icon name="touch_app" size={28} className="text-faint" /><p className="mt-1">Pick a bed to see its details</p></div>
             </div>
           )}
@@ -497,7 +647,7 @@ function BedActions({ bed: b }: { bed: Bed }) {
   }
   const setStatus = (status: string) => run(() => patch(`/api/beds/${b.id}`, { status }));
   const place = (encId: string, hold: boolean) => run(() => patch(`/api/encounters/${encId}/stay`, hold ? { reserve_bed_id: b.id } : { bed_id: b.id }));
-  const sel = "h-9 w-full rounded-[10px] border border-line bg-canvas px-2.5 text-[13px] outline-none focus:border-primary";
+  const sel = "h-9 w-full rounded-[10px] border border-line bg-canvas px-2.5 text-body outline-none focus:border-primary";
   return (
     <div className="mt-4 space-y-3 border-t border-line pt-3">
       {(b.status === "free" || b.status === "cleaning") && !housekeeping && (
@@ -523,7 +673,7 @@ function BedActions({ bed: b }: { bed: Bed }) {
       )}
       {b.status === "occupied" && enc && !housekeeping && (
         <details className="rounded-[12px] border border-line p-2.5">
-          <summary className="cursor-pointer text-[13px] font-semibold">Move this patient to another bed</summary>
+          <summary className="cursor-pointer text-body font-semibold">Move this patient to another bed</summary>
           <div className="mt-2 space-y-2">
             <BedPicker value={moveTo} onChange={setMoveTo} patientId={enc.patient_id} label="Move to" />
             <Button size="sm" variant="primary" icon="move_down" disabled={!moveTo || busy} onClick={() => run(() => patch(`/api/encounters/${enc.id}/stay`, { bed_id: moveTo }))}>Move</Button>

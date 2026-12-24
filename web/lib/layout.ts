@@ -1,7 +1,9 @@
 "use client";
-// Workbench layout: three slots around the page (left, right, bottom). Each slot holds at most one panel, so the
-// chat and the navigation can never pile up on the same side. Moving a panel into a taken slot swaps the two
-// when the other panel fits where this one was; otherwise the other panel is hidden. Saved per person in this browser.
+// Where the panels sit: three slots around the page (left, right, bottom). Each slot holds at most one panel, so
+// the chat and the navigation can never pile up on the same side. Saved per person in this browser.
+// There is no longer a way to rearrange this from the interface: the docking controls that used to live in the top
+// bar were removed (see components/shell/Header.tsx). Navigation is on the left, Chat opens on the right, the jobs
+// panel at the bottom; `place` and `toggle` stay because showing and hiding Chat and the jobs panel still use them.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readDevice } from "./device";
 import { toast } from "./toast";
@@ -119,7 +121,12 @@ export function toggle(l: Layout, p: PanelId): { next: Layout; said: string } {
 function migrate(saved: Record<string, unknown>): Partial<Layout> {
   if (!saved.slots) return {}; // layouts from before slots: start fresh
   const l = saved as unknown as Layout;
-  return l;
+  // Saved layouts from when the top bar could dock panels may still hold the jobs panel in a slot. Nothing shows
+  // it again once it is closed, so it would be a panel a person could only lose. Its three lists are on the
+  // My agent page (Team jobs, To sign, Activity) and the Task list page, so nothing is out of reach.
+  const slots = { ...l.slots };
+  for (const s of SLOTS) if (slots[s] === "work") slots[s] = null;
+  return { ...l, slots };
 }
 
 export function useLayout(username: string) {
@@ -176,18 +183,9 @@ export function useLayout(username: string) {
     toast("Layout reset", "info", { detail: "Panels are back to golden-ratio sizes" });
   }, [key]);
 
-  // Keyboard shortcuts: Ctrl/Cmd+B navigation, Ctrl/Cmd+J jobs panel, Ctrl/Cmd+Alt+B the agent chat.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || e.shiftKey) return;
-      const k = e.code;
-      if (k === "KeyB" && e.altKey) { e.preventDefault(); apply((l) => toggle(l, "liaison")); }
-      else if (k === "KeyB") { e.preventDefault(); apply((l) => toggle(l, "nav")); }
-      else if (k === "KeyJ") { e.preventDefault(); apply((l) => toggle(l, "work")); }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [apply]);
+  // No ⌘B / ⌘J / ⌘⌥B here any more. Those three bound the scarcest keys in the app to moving furniture, and the
+  // shortcut list a clinician was shown was four parts search and panel layout. The keys now belong to the
+  // sign-off queue (J, K, Enter, Esc — see components/shell/focus.ts); Chat has a labelled button in the top bar.
 
   return { layout, setLayout, apply, reset };
 }

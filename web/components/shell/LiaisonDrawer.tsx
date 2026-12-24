@@ -11,7 +11,8 @@ import { clamp, golden, type Slot, snapGolden, startDrag } from "@/lib/layout";
 import { useApi } from "@/lib/useApi";
 import { Mascot } from "../buddy";
 import type { AuditEntry, ChatMessage, ChatThread, KnowledgeSource, Leaf, LiaisonActivityItem } from "@/lib/types";
-import { cx, Dot, Icon, SearchInput, Segmented, TierBadge } from "../ui";
+import { cx, Dot, Icon, SearchInput, Segmented } from "../ui";
+import { cardOf, cardVerdict, LeafCardBlock, type Verdict } from "./cards";
 import { Frame, type FrameAnswer } from "./frames";
 
 const STATUS: Record<string, { icon: string; color: string; label: string }> = {
@@ -40,11 +41,11 @@ function Sources({ list }: { list: KnowledgeSource[] }) {
   const { go } = useHeal();
   return (
     <div className="mt-2 border-t border-line pt-1.5">
-      <p className="flex items-center gap-1 text-[10.5px] font-semibold uppercase tracking-[0.04em] text-faint"><Icon name="local_library" size={13} /> From the knowledge base</p>
+      <p className="flex items-center gap-1 text-caption font-semibold uppercase tracking-[0.04em] text-faint"><Icon name="local_library" size={13} /> From the knowledge base</p>
       <ul className="mt-1 flex flex-wrap gap-1">
         {list.map((s) => (
           <li key={s.id}>
-            <button onClick={() => go("knowledge")} title={s.sources} className="max-w-[220px] truncate rounded-full bg-well px-2 py-0.5 text-[11px] text-muted hover:text-ink">{s.title}: {s.heading}</button>
+            <button onClick={() => go("knowledge")} title={s.sources} className="max-w-[220px] truncate rounded-full bg-well px-2 py-0.5 text-caption text-muted hover:text-ink">{s.title}: {s.heading}</button>
           </li>
         ))}
       </ul>
@@ -125,8 +126,8 @@ function FileChip({ a, onRemove }: { a: Att; onRemove?: () => void }) {
         {a.status === "reading" ? <span className="block h-[18px] w-[18px] animate-spin rounded-full border-2 border-primary/25 border-t-primary" /> : <Icon name={KIND_ICON[a.kind]} size={18} />}
       </span>
       <span className="min-w-0 leading-tight">
-        <span className="block truncate text-[12px] font-medium">{a.name}</span>
-        <span className={cx("block truncate text-[10.5px]", a.status === "error" ? "text-critical" : "text-faint")}>{detail}</span>
+        <span className="block truncate text-caption font-medium">{a.name}</span>
+        <span className={cx("block truncate text-caption", a.status === "error" ? "text-critical" : "text-faint")}>{detail}</span>
       </span>
       {onRemove && (
         <button type="button" aria-label={`Remove ${a.name}`} onClick={onRemove} className="grid h-6 w-6 shrink-0 place-items-center rounded-full text-faint hover:bg-well hover:text-ink">
@@ -156,29 +157,39 @@ type Answer = (a: FrameAnswer) => void;
 /** Frames take answers only in the newest Chat reply, and only while that reply is still waiting on one. */
 type FrameCtx = { live: boolean; busy: boolean; onAnswer: Answer };
 
+/** The green tick says the agent finished its job, which is not the same as "this medicine is safe". Where the
+ *  reply carries a precision card, the card's verdict drives the mark, so a blocked medicine is never ticked
+ *  green, and a medicine whose gene was never tested is grey, never green. */
+const CARD_MARK: Record<Verdict, { icon: string; color: string; label: string }> = {
+  blocked: { icon: "block", color: "var(--c-red)", label: "Unsafe medicine blocked" },
+  caution: { icon: "warning", color: "var(--c-orange)", label: "Use with care" },
+  unchecked: { icon: "help", color: "var(--c-gray)", label: "Not checked yet" },
+  clear: { icon: "check_circle", color: "var(--c-green)", label: "Checked, no problem found" },
+};
+
 function LeafCard({ l, ctx }: { l: Leaf; ctx: FrameCtx }) {
   const { go } = useHeal();
-  const s = STATUS[l.status] ?? STATUS.done;
+  const card = cardOf(l);
+  const s = card ? CARD_MARK[cardVerdict(card)] : STATUS[l.status] ?? STATUS.done;
   const open = l.approval_id ? () => go("approvals", l.approval_id!) : l.patient_id ? () => go("patient", l.patient_id!) : undefined;
   return (
     <li className="rounded-2xl bg-canvas p-2.5">
-      <div className="flex items-center gap-2">
-        <span style={{ color: s.color }}><Icon name={s.icon} size={17} fill /></span>
-        <span className="min-w-0 flex-1 truncate text-[12px] font-semibold">{l.label}</span>
-        {l.tier && <TierBadge tier={l.tier} short />}
+      <div className="flex items-start gap-2">
+        <span className="mt-px" style={{ color: s.color }}><Icon name={s.icon} size={17} fill /></span>
+        <span className="min-w-0 flex-1 text-caption font-semibold">{l.label}</span>
       </div>
-      <p className="mt-1 whitespace-pre-line text-[12.5px] leading-[18px] text-ink-2">{l.summary}</p>
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-muted">
+      {/* With a card, the card is the answer: the prose summary would only repeat it in a weaker form. */}
+      {card ? <LeafCardBlock card={card} /> : <p className="mt-1 whitespace-pre-line text-body text-ink-2">{l.summary}</p>}
+      <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-muted">
         {l.department && <span>{DEPARTMENT_LABEL[l.department] ?? l.department}</span>}
-        {l.confidence != null && <span className={cx("tnum", l.verify && "font-semibold text-t2")}>{Math.round(l.confidence * 100)}% sure{l.verify ? ", please check" : ""}</span>}
-        {l.ref && <span className="font-mono text-faint">{l.ref}</span>}
+        {l.verify && <span className="font-semibold text-t2">Please check this</span>}
         {open && (
           <button onClick={open} className="ml-auto flex items-center gap-0.5 font-semibold text-primary hover:underline">
             {l.approval_id ? "Open suggestion" : l.patient ?? "Open"} <Icon name="chevron_right" size={14} />
           </button>
         )}
       </div>
-      {l.note && <p className="mt-1 text-[11px] text-faint">{l.note}</p>}
+      {l.note && <p className="mt-1 text-caption text-muted">{l.note}</p>}
       {l.frame && <Frame frame={l.frame} active={ctx.live && l.status === "needs_input"} busy={ctx.busy} onAnswer={ctx.onAnswer} />}
     </li>
   );
@@ -192,13 +203,13 @@ function Bubble({ m, ctx }: { m: Msg; ctx: FrameCtx }) {
         {files.length > 0 && (
           <ul className="flex max-w-[85%] flex-wrap justify-end gap-1">
             {files.map((f, i) => (
-              <li key={i} className="flex max-w-full items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-[11.5px] font-medium text-primary">
+              <li key={i} className="flex max-w-full items-center gap-1.5 rounded-full bg-primary-soft px-2.5 py-1 text-caption font-medium text-primary">
                 <Icon name={KIND_ICON[f.kind] ?? "draft"} size={14} /><span className="truncate">{f.name}</span>
               </li>
             ))}
           </ul>
         )}
-        {m.text && <p className="max-w-[85%] whitespace-pre-wrap rounded-[18px] rounded-br-md bg-primary px-3.5 py-2 text-[13px] leading-[19px] text-on-primary">{m.text}</p>}
+        {m.text && <p className="max-w-[85%] whitespace-pre-wrap rounded-[18px] rounded-br-md bg-primary px-3.5 py-2 text-body text-on-primary">{m.text}</p>}
       </div>
     );
   }
@@ -209,12 +220,12 @@ function Bubble({ m, ctx }: { m: Msg; ctx: FrameCtx }) {
         <Mascot size={28} still className="mt-0.5" />
         <div className="min-w-0 flex-1 rounded-[18px] rounded-tl-md bg-surface px-3 py-2 shadow-card">
           {m.data.read && m.data.read.length > 0 && (
-            <p className="mb-1 flex items-center gap-1 truncate text-[11px] font-medium text-muted"><Icon name="plagiarism" size={14} /> Read {m.data.read.join(", ")}</p>
+            <p className="mb-1 flex items-center gap-1 truncate text-caption font-medium text-muted"><Icon name="plagiarism" size={14} /> Read {m.data.read.join(", ")}</p>
           )}
-          <p className="whitespace-pre-line text-[13px] leading-[19px]">{m.data.answer}</p>
+          <p className="whitespace-pre-line text-body">{m.data.answer}</p>
           {leaves.length > 0 && <ul className="mt-2 space-y-1.5">{leaves.map((l, i) => <LeafCard key={l.ref ?? i} l={l} ctx={ctx} />)}</ul>}
           {m.data.sources && m.data.sources.length > 0 && <Sources list={m.data.sources} />}
-          <p className="mt-1 text-[10.5px] text-faint">{ago(m.created_at)} · {m.data.read?.length ? "from the file text, please check against the original" : m.data.classifier ?? "answered"}</p>
+          <p className="mt-1 text-caption text-muted">{ago(m.created_at)}{m.data.read?.length ? " · from the file text, please check against the original" : ""}</p>
         </div>
       </div>
     );
@@ -223,11 +234,11 @@ function Bubble({ m, ctx }: { m: Msg; ctx: FrameCtx }) {
     <div className="flex gap-2 animate-rise">
       <Mascot size={28} still className="mt-0.5" />
       <div className="min-w-0 flex-1 rounded-[18px] rounded-tl-md bg-surface px-3 py-2 shadow-card">
-        {leaves.length <= 1 && <p className={cx("text-[13px] leading-[19px]", leaves.length === 1 && "sr-only")}>{m.text}</p>}
-        {leaves.length > 1 && <p className="text-[12px] font-semibold text-muted">Split into {leaves.length} requests</p>}
+        {leaves.length <= 1 && <p className={cx("text-body", leaves.length === 1 && "sr-only")}>{m.text}</p>}
+        {leaves.length > 1 && <p className="text-caption font-semibold text-muted">Split into {leaves.length} requests</p>}
         {leaves.length > 0 && <ul className={cx("space-y-1.5", leaves.length > 1 && "mt-1.5")}>{leaves.map((l, i) => <LeafCard key={l.ref ?? i} l={l} ctx={ctx} />)}</ul>}
         {m.data.frame && <Frame frame={m.data.frame} active={ctx.live} busy={ctx.busy} onAnswer={ctx.onAnswer} />}
-        <p className="mt-1 text-[10.5px] text-faint">{ago(m.created_at)}{m.data.classifier ? ` · ${m.data.classifier}` : ""}</p>
+        <p className="mt-1 text-caption text-muted">{ago(m.created_at)}</p>
       </div>
     </div>
   );
@@ -299,6 +310,7 @@ export function Chat() {
     const attachments = answer ? [] : ready.map((f) => ({ name: f.name, kind: f.kind, text: f.text ?? "" }));
     const optimistic: Msg = { id: -Date.now(), author: "user", text: msg.trim(), created_at: new Date().toISOString(),
       data: { attachments: attachments.map(({ name, kind }) => ({ name, kind })) } };
+    const keptText = text, keptFiles = files; // put back if the send fails: nothing typed is lost
     setThread({ ...thread, messages: [...thread.messages, optimistic] });
     if (!answer) { setText(""); setFiles([]); }
     setBusy(true); setError(null);
@@ -306,15 +318,22 @@ export function Chat() {
       const r = await post<{ reply: ChatMessage; pending: ChatThread["pending"] }>(`/api/liaison/threads/${thread.id}/messages`, { text: msg.trim(), attachments, answer });
       setThread((t) => t && { ...t, pending: r.pending, messages: [...t.messages, r.reply] });
       reload();
-    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+    } catch (e) {
+      setError((e as Error).message);
+      // the message never reached HEAL, so it must not sit in the chat as if it had
+      setThread((t) => t && { ...t, messages: t.messages.filter((x) => x.id !== optimistic.id) });
+      if (!answer) { setText(keptText); setFiles(keptFiles); }
+    } finally { setBusy(false); }
   }
 
+  // A question asked from elsewhere waits for the chat to be ready and free, then goes. `busy` is in the inputs,
+  // so one asked mid-answer is sent as soon as that answer lands instead of sitting there forever.
   useEffect(() => {
     if (!thread || busy || !queued) return;
     const q = queued;
     queued = null;
     send(q);
-  }, [thread?.id, asked]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [thread?.id, asked, busy]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const empty = thread && thread.messages.length === 0;
   const canSend = !!thread && !busy && !reading && (!!text.trim() || ready.length > 0);
@@ -326,7 +345,7 @@ export function Chat() {
       onDrop={(e) => { if (e.dataTransfer.files.length) { e.preventDefault(); addFiles(e.dataTransfer.files); } setDragging(false); }}>
       {dragging && (
         <div className="pointer-events-none absolute inset-2 z-20 grid place-items-center rounded-3xl border-2 border-dashed border-primary/50 bg-canvas/85 backdrop-blur-sm">
-          <p className="flex items-center gap-2 text-[13px] font-semibold text-primary"><Icon name="upload_file" size={20} /> Drop a PDF or image</p>
+          <p className="flex items-center gap-2 text-body font-semibold text-primary"><Icon name="upload_file" size={20} /> Drop a PDF or image</p>
         </div>
       )}
       <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto px-3 py-4 scrollbar-thin">
@@ -334,10 +353,10 @@ export function Chat() {
           <div className="px-2 pt-4 text-center">
             <Mascot size={64} ring className="mx-auto" />
             <p className="mt-3 text-title font-semibold">What do you need?</p>
-            <p className="mt-1 text-[12.5px] text-muted">Several things in one message are fine. Chat opens case folders, routes each request to the right team, and asks when it isn’t sure. Attach a PDF or photo of a letter, or speak instead of typing. Clinical steps still need a human to sign.</p>
+            <p className="mt-1 text-body text-muted">Several things in one message are fine. Chat opens case folders, routes each request to the right team, and asks when it isn’t sure. Attach a PDF or photo of a letter, or speak instead of typing. Clinical steps still need a human to sign.</p>
             <div className="mt-4 space-y-2">
               {(EXAMPLES[role] ?? EXAMPLES.ed_physician).map((x) => (
-                <button key={x} onClick={() => send(x)} className="fx-soft block w-full rounded-2xl bg-surface px-3 py-2.5 text-left text-[12.5px] shadow-card hover:text-primary">“{x}”</button>
+                <button key={x} onClick={() => send(x)} className="fx-soft block w-full rounded-2xl bg-surface px-3 py-2.5 text-left text-body shadow-card hover:text-primary">“{x}”</button>
               ))}
             </div>
           </div>
@@ -348,27 +367,27 @@ export function Chat() {
           return <Bubble key={m.id} m={m as Msg} ctx={{ live, busy, onAnswer: (a) => send(a.text, a.answer) }} />;
         })}
         {busy && (
-          <div className="flex items-center gap-2 pl-9 text-[12px] text-muted">
+          <div className="flex items-center gap-2 pl-9 text-caption text-muted">
             <span className="flex gap-1">{[0, 1, 2].map((i) => <span key={i} className="h-1.5 w-1.5 animate-shimmer rounded-full bg-muted" style={{ animationDelay: `${i * 0.2}s` }} />)}</span>
             {(thread?.messages.at(-1) as Msg | undefined)?.data.attachments?.length ? "Reading…" : slow ? "Thinking it through…" : "Routing…"}
           </div>
         )}
-        {error && <p className="rounded-xl bg-critical-bg px-3 py-2 text-[12px] text-critical">{error}</p>}
+        {error && <p className="rounded-xl bg-critical-bg px-3 py-2 text-caption text-critical">{error}</p>}
       </div>
       <div className="border-t border-line/70 p-3">
-        {thread?.pending && <p className="mb-2 flex items-center gap-1.5 px-1 text-[11.5px] font-medium text-sys-purple"><Icon name="help" size={14} fill /> Answer above, or type it. Say “cancel” to drop it.</p>}
+        {thread?.pending && <p className="mb-2 flex items-center gap-1.5 px-1 text-caption font-medium text-sys-purple"><Icon name="help" size={14} fill /> Answer above, or type it. Say “cancel” to drop it.</p>}
         {files.length > 0 && (
           <ul className="mb-2 flex flex-wrap gap-1.5">
             {files.map((a) => <FileChip key={a.key} a={a} onRemove={() => setFiles((fs) => fs.filter((x) => x.key !== a.key))} />)}
           </ul>
         )}
         {(voice.listening || voice.error) && (
-          <p className={cx("mb-2 flex items-center gap-1.5 px-1 text-[11.5px] font-medium", voice.error ? "text-critical" : "text-sys-red")}>
+          <p className={cx("mb-2 flex items-center gap-1.5 px-1 text-caption font-medium", voice.error ? "text-critical" : "text-sys-red")}>
             {voice.error ? <><Icon name="mic_off" size={14} /> {voice.error}</>
               : <><span className="h-2 w-2 animate-pulse rounded-full bg-sys-red" /> Listening. Tap the mic again to stop.</>}
           </p>
         )}
-        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-end gap-1 rounded-[20px] bg-well py-1.5 pr-1.5 pl-1.5">
+        <form onSubmit={(e) => { e.preventDefault(); send(); }} className="focus-ring-inset flex items-end gap-1 rounded-[20px] bg-well py-1.5 pr-1.5 pl-1.5">
           <input ref={picker} type="file" accept={ACCEPT} multiple hidden
             onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }} />
           <button type="button" aria-label="Attach a PDF or image" title="Attach a PDF or image (text is read, not the picture)"
@@ -379,7 +398,7 @@ export function Chat() {
             onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
             onPaste={(e) => { const fs = Array.from(e.clipboardData.files); if (fs.length) { e.preventDefault(); addFiles(fs); } }}
             placeholder={voice.listening ? "Listening…" : thread?.pending ? "Type your answer" : files.length ? "Ask about the file, or just send" : "Message Chat"}
-            className="max-h-32 min-h-7 flex-1 resize-none bg-transparent px-1 py-1 text-[13px] leading-5 text-ink outline-none placeholder:text-faint [field-sizing:content]" />
+            className="max-h-32 min-h-7 flex-1 resize-none bg-transparent px-1 py-1 text-body leading-5 text-ink outline-none placeholder:text-faint [field-sizing:content]" />
           {voice.supported && (
             <button type="button" aria-label={voice.listening ? "Stop voice input" : "Speak instead of typing"} aria-pressed={voice.listening}
               title={voice.listening ? "Stop" : "Speak instead of typing"} disabled={!thread} onClick={voice.toggle}
@@ -392,7 +411,7 @@ export function Chat() {
             <Icon name="arrow_upward" size={19} />
           </button>
         </form>
-        <div className="mt-2 flex items-center justify-between px-1 text-[10.5px] text-faint">
+        <div className="mt-2 flex items-center justify-between px-1 text-caption text-faint">
           <span>Chat routes and drafts. Clinical decisions need a human.</span>
           {thread && thread.messages.length > 0 && <button onClick={start} className="font-semibold hover:text-ink">New chat</button>}
         </div>
@@ -410,7 +429,7 @@ export function Activity() {
   return (
     <div className="flex-1 space-y-6 overflow-y-auto p-4 scrollbar-thin">
       <section>
-        <h3 className="mb-2 flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">
+        <h3 className="mb-2 flex items-center justify-between text-caption font-semibold uppercase tracking-[0.06em] text-faint">
           Hand-offs in flight <span className="tnum">{handoffs.length}</span>
         </h3>
         {handoffs.length === 0 && <p className="text-muted">Nothing waiting between departments.</p>}
@@ -422,13 +441,12 @@ export function Activity() {
             return (
               <li key={t.id}>
                 <button onClick={() => (p ? go("patient", p.id) : go("tasks"))} className="fx-soft w-full rounded-2xl bg-surface p-3 text-left shadow-card">
-                  <div className="flex items-center justify-between gap-2 text-[11px] text-muted">
+                  <div className="flex items-center justify-between gap-2 text-caption text-muted">
                     <span>{DEPARTMENT_LABEL[t.department] ?? t.department}{p ? ` · ${p.full_name}` : ""}</span>
-                    <TierBadge tier={t.tier} short />
                   </div>
                   <p className="mt-1 font-medium">{t.title}</p>
                   {waiting.length > 0 && (
-                    <p className="mt-1.5 flex items-start gap-1.5 text-[12px] text-muted">
+                    <p className="mt-1.5 flex items-start gap-1.5 text-caption text-muted">
                       <Icon name="link" size={14} className="mt-px text-faint" /><span>Waiting on {waiting.join(", ").toLowerCase()}</span>
                     </p>
                   )}
@@ -439,14 +457,14 @@ export function Activity() {
         </ul>
       </section>
       <section>
-        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">Agent activity</h3>
+        <h3 className="mb-2 text-caption font-semibold uppercase tracking-[0.06em] text-faint">Agent activity</h3>
         <ol className="relative space-y-3 border-l border-line pl-4">
           {agentEvents.length === 0 && <li className="text-muted">No agent activity yet.</li>}
           {agentEvents.map((e) => (
             <li key={e.id} className="relative">
               <span className={cx("absolute top-1.5 -left-[19.5px] h-2 w-2 rounded-full ring-2 ring-canvas", e.tier === "T2" ? "bg-t2-edge" : "bg-t1")} />
-              <p className="text-[12.5px]"><span className="font-medium">{titleCase(e.actor)}</span> ran {e.action.replace("tool.", "")}</p>
-              <p className="text-[11px] text-faint tnum">{ago(e.ts)}{e.tier === "T2" ? " · sent for approval" : ""}</p>
+              <p className="text-body"><span className="font-medium">{titleCase(e.actor)}</span> ran {e.action.replace("tool.", "")}</p>
+              <p className="text-caption text-faint tnum">{ago(e.ts)}{e.tier === "T2" ? " · sent for approval" : ""}</p>
             </li>
           ))}
         </ol>
@@ -489,7 +507,7 @@ export function MyActivity() {
       <div className="space-y-2 border-b border-line/70 p-3">
         <div className="flex items-center gap-2">
           <SearchInput value={q} onChange={setQ} placeholder="Search your requests" className="flex-1" />
-          <button onClick={() => go("requests")} title="Open the full Activity page" className="flex shrink-0 items-center gap-0.5 text-[12px] font-semibold text-primary hover:underline">
+          <button onClick={() => go("requests")} title="Open the full Activity page" className="flex shrink-0 items-center gap-0.5 text-caption font-semibold text-primary hover:underline">
             Full page <Icon name="open_in_full" size={14} />
           </button>
         </div>
@@ -497,10 +515,10 @@ export function MyActivity() {
           { id: "open", label: `Open ${items.filter(isOpen).length}` }, { id: "done", label: "Finished" }]} />
       </div>
       <ul className="flex-1 overflow-y-auto p-2 scrollbar-thin">
-        {error && <li className="p-3 text-[12px] text-critical">{error}</li>}
-        {!data && !error && <li className="p-3 text-[12px] text-muted">Loading…</li>}
+        {error && <li className="p-3 text-caption text-critical">{error}</li>}
+        {!data && !error && <li className="p-3 text-caption text-muted">Loading…</li>}
         {data && shown.length === 0 && (
-          <li className="px-3 py-8 text-center text-[12.5px] text-muted">{items.length ? "Nothing matches." : "Things you ask Chat to do show up here, with where they stand now."}</li>
+          <li className="px-3 py-8 text-center text-body text-muted">{items.length ? "Nothing matches." : "Things you ask Chat to do show up here, with where they stand now."}</li>
         )}
         {shown.map((i) => {
           const s = liveStatus(i.status);
@@ -511,20 +529,20 @@ export function MyActivity() {
                 className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-surface">
                 <span style={{ color: s.color }}><Icon name={s.icon} size={17} fill /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[12.5px] font-semibold">{i.label}{i.patient ? ` · ${i.patient}` : ""}</span>
-                  <span className="block truncate text-[11px] text-muted">{s.label} · {ago(i.created_at)}</span>
+                  <span className="block truncate text-body font-semibold">{i.label}{i.patient ? ` · ${i.patient}` : ""}</span>
+                  <span className="block truncate text-caption text-muted">{s.label} · {ago(i.created_at)}</span>
                 </span>
                 <Icon name={expanded ? "expand_less" : "expand_more"} size={16} className="text-faint" />
               </button>
               {expanded && (
-                <div className="space-y-2 px-3 pb-3 text-[12px] animate-rise">
+                <div className="space-y-2 px-3 pb-3 text-caption animate-rise">
                   <p className="rounded-lg bg-well px-2.5 py-1.5 text-ink-2">“{i.text}”</p>
                   <p className="leading-[18px]">{i.summary}</p>
-                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-[11.5px]">
+                  <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-caption">
                     <dt className="text-muted">Now</dt><dd className="font-medium" style={{ color: s.color }}>{s.label}{i.by ? ` · ${i.by}` : ""}</dd>
                     {i.mrn && <><dt className="text-muted">Patient</dt><dd>{i.patient} <span className="font-mono text-faint">{i.mrn}</span></dd></>}
                     <dt className="text-muted">Asked as</dt><dd>{titleCase(i.role.replace(/_/g, " "))}</dd>
-                    <dt className="text-muted">Reference</dt><dd className="flex items-center gap-1.5 font-mono text-faint">{i.id} <TierBadge tier={i.tier} short /></dd>
+                    <dt className="text-muted">Reference</dt><dd className="font-mono text-muted">{i.id}</dd>
                   </dl>
                   {i.link && (
                     <button onClick={() => go(i.link!.view, i.link!.param || undefined)} className="flex items-center gap-0.5 font-semibold text-primary hover:underline">
@@ -545,6 +563,8 @@ export function MyActivity() {
 export function LiaisonDrawer({ side = "right", floating = false }: { side?: Slot; floating?: boolean }) {
   const { layout, setLayout, togglePanel } = useHeal();
   const [tab, setTab] = useState<"chat" | "activity">("chat");
+  // A question asked from the header goes to the chat, so the answer is not written behind the Activity tab.
+  useEffect(() => { const f = () => setTab("chat"); window.addEventListener("heal:ask", f); return () => window.removeEventListener("heal:ask", f); }, []);
   const bottom = side === "bottom" && !floating;
   const width = layout.liaisonWidth;
   return (
@@ -567,12 +587,12 @@ export function LiaisonDrawer({ side = "right", floating = false }: { side?: Slo
           <Mascot size={34} />
           <div className="min-w-0 leading-tight">
             <p className="font-semibold">Chat</p>
-            <p className="flex items-center gap-1 whitespace-nowrap text-[11px] text-muted"><Dot className="bg-sys-green" /> <span className="truncate">Routing across departments</span></p>
+            <p className="flex items-center gap-1 whitespace-nowrap text-caption text-muted"><Dot className="bg-sys-green" /> <span className="truncate">Routing across departments</span></p>
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1">
           <Segmented value={tab} onChange={setTab} options={[{ id: "chat", label: "Chat" }, { id: "activity", label: "Activity" }]} />
-          <button aria-label="Hide chat" title="Hide chat (Ctrl+Alt+B)" onClick={() => togglePanel("liaison")} className="fx-icon grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-well hover:text-ink">
+          <button aria-label="Hide chat" title="Hide chat" onClick={() => togglePanel("liaison")} className="fx-icon grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-well hover:text-ink">
             <Icon name={floating ? "close" : bottom ? "bottom_panel_close" : side === "right" ? "right_panel_close" : "left_panel_close"} size={18} />
           </button>
         </div>

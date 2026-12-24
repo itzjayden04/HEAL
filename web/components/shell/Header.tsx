@@ -1,12 +1,11 @@
 "use client";
-// Top bar: search on the left; the status island and the Open Chat button in the middle; the greeting and the
-// account menu on the right. No logo here: the bar is for work.
+// Top bar: search on the left; the status island and the Open Chat button in the middle; Help, the signer's name
+// and the account menu on the right. No logo here: the bar is for work.
 // The island replaces separate bells and counters: it shows the one thing that matters most right now,
 // and opens into everything that needs you plus an at-a-glance row of rings.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { askLiaison } from "./LiaisonDrawer";
 import { patch } from "@/lib/api";
-import { PANEL, type PanelId, type Slot, slotOf } from "@/lib/layout";
 import { duration, minutesSince } from "@/lib/format";
 import { useShift } from "@/lib/shift";
 import { ROLE_LABEL } from "@/lib/roles";
@@ -29,7 +28,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       <span className="grid h-7 w-7 place-items-center rounded-[8px] text-white" style={{ background: "linear-gradient(150deg, var(--c-mint), var(--c-primary) 55%, var(--c-blue))" }}>
         <Icon name="ecg_heart" size={17} fill />
       </span>
-      {!compact && <span className="hidden text-[17px] font-bold tracking-[-0.03em] sm:inline">HEAL</span>}
+      {!compact && <span className="hidden text-heading font-bold tracking-[-0.03em] sm:inline">HEAL</span>}
     </span>
   );
 }
@@ -48,7 +47,9 @@ function WorkspaceSearch() {
   const close = useCallback(() => { setOpen(false); setExpanded(false); }, []);
   const ref = useClickAway(close, open);
   const { data: tools } = useApi<Tool[]>("/api/tools");
-  const usesFormulary = (h.manifest?.manifest.nav ?? []).some((n) => n.id === "formulary") || (h.manifest?.manifest.tools ?? []).includes("pharmacy.suggest_dose");
+  // Only roles whose menu holds the Formulary. Offering medicines to everyone with a dose tool sent an ED
+  // physician, a surgeon and others to "This page is not part of your workspace".
+  const usesFormulary = (h.manifest?.manifest.nav ?? []).some((n) => n.id === "formulary");
   const { data: drugs } = useApi<Drug[]>(usesFormulary ? "/api/formulary" : null);
 
   useEffect(() => {
@@ -91,7 +92,7 @@ function WorkspaceSearch() {
     <div ref={ref} className={cx("relative w-full max-w-[360px]", expanded
       ? "max-lg:fixed max-lg:inset-x-0 max-lg:top-0 max-lg:z-50 max-lg:flex max-lg:h-14 max-lg:max-w-none max-lg:items-center max-lg:gap-2 max-lg:border-b max-lg:border-line/70 max-lg:bg-canvas max-lg:px-3 max-lg:animate-rise"
       : "hidden lg:block")}>
-      <label className={cx("flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[10px] bg-well px-2.5 text-muted transition-all focus-within:bg-surface focus-within:shadow-card focus-within:ring-2 focus-within:ring-primary/25")}>
+      <label className={cx("focus-ring flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[10px] bg-well px-2.5 text-muted transition-all focus-within:bg-surface focus-within:shadow-card")}>
         <Icon name="search" size={18} />
         <input ref={input} value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} onFocus={() => setOpen(true)}
           aria-label="Search pages, actions, patients, beds and jobs" role="combobox" aria-expanded={open && !!q} aria-controls="search-results"
@@ -113,12 +114,12 @@ function WorkspaceSearch() {
           {!flat.length && (
             <div className="px-4 py-6 text-center">
               <p className="font-medium">No page or record matches “{q}”</p>
-              <p className="mt-1 text-[12px] text-muted">Ask HEAL below, or try a patient name, MRN, bed (3A-02) or page.</p>
+              <p className="mt-1 text-caption text-muted">Ask HEAL below, or try a patient name, MRN, bed (3A-02) or page.</p>
             </div>
           )}
           {groups.map((g) => (
             <section key={g.kind} className="pb-1">
-              <p className="flex items-center justify-between px-3 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">
+              <p className="flex items-center justify-between px-3 pt-2 pb-1 text-caption font-semibold uppercase tracking-[0.06em] text-faint">
                 {KIND_TITLE[g.kind]}<span className="tnum">{g.hits.length}</span>
               </p>
               {g.hits.map((hit) => {
@@ -131,12 +132,12 @@ function WorkspaceSearch() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-medium">{hit.label}</span>
                       {hit.facts ? (
-                        <span className="mt-0.5 grid grid-cols-[repeat(auto-fit,minmax(90px,1fr))] gap-x-3 text-[11.5px]">
+                        <span className="mt-0.5 grid grid-cols-[repeat(auto-fit,minmax(90px,1fr))] gap-x-3 text-caption">
                           {hit.facts.slice(0, 4).map(([k, v]) => (
                             <span key={k} className="min-w-0 truncate"><span className="text-faint">{k} </span><span className="text-ink-2">{v}</span></span>
                           ))}
                         </span>
-                      ) : hit.hint && <span className="block truncate text-[12px] text-muted">{hit.hint}</span>}
+                      ) : hit.hint && <span className="block truncate text-caption text-muted">{hit.hint}</span>}
                     </span>
                     {at === me && <Icon name="keyboard_return" size={16} className="shrink-0 text-faint" />}
                   </button>
@@ -151,13 +152,13 @@ function WorkspaceSearch() {
                 <span className="grid h-[30px] w-[30px] shrink-0 place-items-center rounded-[9px] bg-primary text-on-primary"><Icon name="auto_awesome" size={17} /></span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">Ask HEAL: “{q.trim()}”</span>
-                  <span className="block truncate text-[12px] text-muted">Olive answers, checks a medicine, or routes it to the right team</span>
+                  <span className="block truncate text-caption text-muted">Olive answers, checks a medicine, or routes it to the right team</span>
                 </span>
                 {at === flat.length && <Icon name="keyboard_return" size={16} className="shrink-0 text-faint" />}
               </button>
             </section>
           )}
-          {total > 0 && <p className="border-t border-line/70 px-3 pt-2 pb-1 text-[11px] text-faint">↑ ↓ to move · Enter to open or ask · Esc to close</p>}
+          {total > 0 && <p className="border-t border-line/70 px-3 pt-2 pb-1 text-caption text-faint">↑ ↓ to move · Enter to open or ask · Esc to close</p>}
         </div>
       )}
     </div>
@@ -166,24 +167,24 @@ function WorkspaceSearch() {
 }
 
 // ---------------------------------------------------------------- dynamic island
-// Live progress for the role you are working as (see focus.ts). Collapsed, it is one quiet line: a progress ring for
-// the role's main measure and the most important live item. Open, it shows the job in progress, three progress bars
-// and a short list of what needs you. Nothing else: notifications have their own page.
-const SEEN_KEY = "heal.notes.seen";
+// Live progress for the role you are working as (see focus.ts). Collapsed, it is one line: a progress ring for the
+// role's main measure, the single most urgent item, and a chevron saying there is more behind it. Open, it shows
+// the job in progress, three progress bars and a short list of what needs you.
+// It used to carry four unlabelled channels at once — ring, a count inside the sentence, "+2 more behind this"
+// and an unread badge — in a 200px pill that truncated to the bare numbers on a phone. The unread count belongs
+// on the Inbox tab, which already shows it, so the pill now carries one number: the one in the sentence.
 
 function Island() {
   const h = useHeal();
   const isAdmin = h.role === "admin";
   const { data: audit } = useApi<AuditEntry[]>(`/api/activity?limit=40&t=${h.approvals.length}-${h.tasks.length}`);
   const [open, setOpen] = useState(false);
-  const [seen, setSeen] = useState(0);
   const [tick, setTick] = useState(0);
   const [busy, setBusy] = useState<number | null>(null);
   const { data: staff } = useApi<StaffStats>(isAdmin ? `/api/staff/stats?t=${Math.floor(tick / 8)}` : null);
   const close = useCallback(() => setOpen(false), []);
   const ref = useClickAway(close, open);
   const shift = useShift(h.user.username, h.role, h.manifest?.manifest.group);
-  useEffect(() => { try { setSeen(Number(localStorage.getItem(SEEN_KEY) ?? 0)); } catch {} }, []);
   useEffect(() => { const i = setInterval(() => setTick((x) => x + 1), 5000); return () => clearInterval(i); }, []);
 
   const focus = focusFor(h, { progress: shift.progress, done: shift.done.filter((i) => i < shift.items.length).length, total: shift.items.length }, staff);
@@ -192,18 +193,15 @@ function Island() {
   const critical = notes.filter((n) => n.kind === "critical" && (["pharmacist", "admin"].includes(h.role)
     || h.approvals.find((a) => a.id === n.approvalId)?.required_role === h.role));
   const mine = notes.filter((n) => n.kind === "approval");
-  const unread = [...critical, ...mine].filter((n) => +new Date(n.ts) > seen).length;
   const live = critical.length && !focus.live.some((l) => l.pulse)
     ? [{ icon: "gpp_bad", text: critical[0].title, tone: "var(--c-red)", pulse: true, go: "notifications" } as Live, ...focus.live] : focus.live;
-  const item: Live = live.length ? live[tick % live.length] : { icon: "check_circle", text: "All clear", tone: "var(--c-green)" };
+  // The island used to cycle through these every 5 seconds, so "unsafe medicine blocked" scrolled away on its
+  // own and moving text failed WCAG 2.2.2. It now holds the first one, which is already the most urgent
+  // (a safety block, then whatever the role's focus puts first), and says how many others are behind it.
+  const item: Live = live[0] ?? { icon: "check_circle", text: "All clear", tone: "var(--c-green)" };
   const main = focus.gauges[0];
   const bars = focus.gauges.slice(0, 3);
 
-  function markRead() {
-    const t = Date.now();
-    setSeen(t);
-    try { localStorage.setItem(SEEN_KEY, String(t)); } catch {}
-  }
   const openNote = (n: Note) => {
     setOpen(false);
     if (n.approvalId) h.go("approvals", n.approvalId);
@@ -223,23 +221,23 @@ function Island() {
   ].slice(0, 4);
 
   return (
-    <div ref={ref} className="relative flex justify-center">
-      <button onClick={() => { setOpen(!open); if (!open) markRead(); }} aria-expanded={open} aria-label={`${focus.title}: ${item.text}. Open live progress`}
-        className="glass-pill liquid-bubble relative flex h-9 max-w-[min(380px,56vw)] items-center gap-2 rounded-full py-1 pr-3 pl-1 text-ink">
+    <div ref={ref} className="relative flex min-w-0 flex-1 justify-center md:flex-none">
+      <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${focus.title}: ${item.text}. Open live progress`}
+        className="glass-pill liquid-bubble relative flex h-9 w-full items-center gap-2 rounded-full py-1 pr-2 pl-1 text-ink md:w-auto md:max-w-[380px]">
         {main ? <Ring value={main.value} color={main.color} size={28} stroke={3} icon={main.icon} />
           : <span className="grid h-7 w-7 place-items-center"><Icon name="check_circle" size={17} fill /></span>}
-        <span key={item.text} className="flex min-w-0 items-center gap-1.5 animate-rise">
+        <span key={item.text} className="flex min-w-0 flex-1 items-center gap-1.5 animate-rise">
           {item.pulse && <span className="h-1.5 w-1.5 shrink-0 animate-pulse-ring rounded-full" style={{ background: item.tone }} />}
-          <span className="truncate text-[12.5px] font-medium">{item.text}</span>
+          <span className="truncate text-left text-body font-medium">{item.text}</span>
         </span>
-        {unread > 0 && <span className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-sys-orange px-1 text-[10.5px] font-bold text-white tnum">{unread}</span>}
+        <Icon name="chevron_right" size={16} className="shrink-0 text-faint" />
       </button>
 
       {open && (
         <div className="fixed inset-x-3 top-14 z-50 mx-auto max-w-[400px] overflow-hidden rounded-[24px] glass text-ink sm:absolute sm:inset-x-auto sm:top-11 sm:w-[400px] animate-island">
           <div className="flex items-baseline justify-between gap-3 px-5 pt-4">
-            <p className="truncate text-[14px] font-semibold">{focus.title}</p>
-            <p className="shrink-0 text-[11.5px] text-muted">{h.manifest?.display_name}</p>
+            <p className="truncate text-body font-semibold">{focus.title}</p>
+            <p className="shrink-0 text-caption text-muted">{h.manifest?.display_name}</p>
           </div>
 
           {focus.now.length > 0 && (
@@ -248,10 +246,10 @@ function Island() {
                 <div key={n.task.id} className="flex items-center gap-3 rounded-2xl bg-ink/6 px-3 py-2">
                   <span className="h-2 w-2 shrink-0 rounded-full bg-sys-green animate-pulse-ring" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[13px] font-medium">{n.task.title}</span>
-                    <span className="block truncate text-[11.5px] text-muted">{duration(minutesSince(n.since))}{n.patient ? ` · ${n.patient}` : ""}</span>
+                    <span className="block truncate text-body font-medium">{n.task.title}</span>
+                    <span className="block truncate text-caption text-muted">{duration(minutesSince(n.since))}{n.patient ? ` · ${n.patient}` : ""}</span>
                   </span>
-                  <button disabled={busy === n.task.id} onClick={() => finish(n.task.id)} className="fx-primary h-7 rounded-full bg-ink px-3 text-[12px] font-semibold text-canvas disabled:opacity-50">Done</button>
+                  <button disabled={busy === n.task.id} onClick={() => finish(n.task.id)} className="fx-primary h-7 rounded-full bg-ink px-3 text-caption font-semibold text-canvas disabled:opacity-50">Done</button>
                 </div>
               ))}
             </div>
@@ -260,7 +258,7 @@ function Island() {
           <div className="space-y-2.5 px-5 pt-4 pb-4">
             {bars.map((g) => (
               <button key={g.key} onClick={() => goto(g.go)} disabled={!g.go} className="group block w-full text-left">
-                <span className="flex items-baseline justify-between text-[12px]">
+                <span className="flex items-baseline justify-between text-caption">
                   <span className="font-medium text-ink-2 group-hover:text-ink">{g.label}</span>
                   <span className="text-muted tnum">{g.text}</span>
                 </span>
@@ -276,19 +274,19 @@ function Island() {
               <button key={n.key} onClick={n.onClick} className="flex w-full items-center gap-3 rounded-2xl px-3 py-2 text-left hover:bg-ink/6">
                 <span style={{ color: n.tone }}><Icon name={n.icon} size={18} fill /></span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[13px]">{n.text}</span>
-                  {n.sub && <span className="block truncate text-[11.5px] text-muted">{n.sub}</span>}
+                  <span className="block truncate text-body">{n.text}</span>
+                  {n.sub && <span className="block truncate text-caption text-muted">{n.sub}</span>}
                 </span>
                 <Icon name="chevron_right" size={16} className="text-faint" />
               </button>
-            )) : <p className="px-3 py-4 text-center text-[13px] text-muted">Nothing needs you right now.</p>}
+            )) : <p className="px-3 py-4 text-center text-body text-muted">Nothing needs you right now.</p>}
           </div>
 
           <div className="flex items-center gap-2 border-t border-ink/10 p-3">
-            <button onClick={() => goto(isAdmin ? "staff" : "tasks")} className="fx-primary h-9 flex-1 rounded-full bg-ink text-[13px] font-semibold text-canvas hover:bg-ink/90">
+            <button onClick={() => goto(isAdmin ? "staff" : "tasks")} className="fx-primary h-9 flex-1 rounded-full bg-ink text-body font-semibold text-canvas hover:bg-ink/90">
               {isAdmin ? "Manage staff" : "Open my jobs"}
             </button>
-            <button onClick={() => goto("notifications")} className="fx-soft h-9 rounded-full px-4 text-[13px] font-medium text-ink-2 hover:bg-ink/8 hover:text-ink">All updates</button>
+            <button onClick={() => goto("notifications")} className="fx-soft h-9 rounded-full px-4 text-body font-medium text-ink-2 hover:bg-ink/8 hover:text-ink">All updates</button>
           </div>
         </div>
       )}
@@ -296,106 +294,36 @@ function Island() {
   );
 }
 
-// ---------------------------------------------------------------- layout controls
-// Three slots around the page. Each panel picks one slot; a slot holds one panel. Picking a taken slot swaps the two
-// panels (or hides the other one when it can't go where this one was), and a toast says what happened, with Undo.
-function SlotMap() {
-  const { layout } = useHeal();
-  const cell = (slot: Slot, cls: string) => {
-    const p = layout.slots[slot];
-    return (
-      <div key={`${slot}-${p}`} className={cx("grid place-items-center rounded-[7px] text-[10px] font-semibold transition-colors", cls,
-        p ? "bg-primary/14 text-primary morph-in" : "border border-dashed border-line-strong text-faint")}>
-        {p ? <span className="flex flex-col items-center gap-0.5"><Icon name={PANEL[p].icon} size={16} />{PANEL[p].label.split(" ")[0]}</span> : "Empty"}
-      </div>
-    );
-  };
-  return (
-    <div className="mx-2 mb-2 grid h-[112px] grid-cols-[64px_1fr_64px] grid-rows-[1fr_40px] gap-1 rounded-[12px] bg-well p-1.5">
-      {cell("left", "row-span-2")}
-      <div className="grid place-items-center rounded-[7px] bg-surface text-[10px] font-medium text-faint">Your page</div>
-      {cell("right", "row-span-2")}
-      {cell("bottom", "")}
-    </div>
-  );
-}
+// ---------------------------------------------------------------- REMOVED: panel docking
+// The bar used to carry a VS Code-style docking system: a slot map, three left/bottom/right radio groups,
+// ⌘B / ⌘J / ⌘⌥B and "Reset layout", reached through four icon-only buttons whose glyphs differed only by fill.
+// It held permanent prime space in the top bar of a prescribing-safety app. Nobody docks panels at 3am; they
+// sign medicines. The space went to the two things that were missing from the bar: a way into Help, and the
+// name of the person whose signature is about to go on a prescription.
+// Chat still opens and closes — see OpenAgent below — and the panels still sit in slots (lib/layout.ts), which
+// is now a fixed arrangement rather than something to configure.
 
-function LayoutControls() {
-  const { layout, movePanel, resetLayout } = useHeal();
-  const mod = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl+";
-  const keys: Record<PanelId, string> = { nav: `${mod}B`, work: `${mod}J`, liaison: mod === "⌘" ? "⌘⌥B" : "Ctrl+Alt+B" };
+// ---------------------------------------------------------------- help
+// Help was reachable only by pressing "/", through the account menu, or through the phone's More sheet: three
+// ways, none of them visible. A labelled button is the fourth and the only one a new nurse will find.
+function HelpButton() {
   return (
-    <Menu label="Layout" width={380} trigger={(open) => (
-      <span className={cx("fx-icon hidden h-8 w-8 place-items-center rounded-lg md:grid", open ? "bg-primary/12 text-primary" : "text-muted hover:bg-well hover:text-ink")}>
-        <Icon name="dashboard_customize" size={18} />
-      </span>
-    )}>
-      <MenuSection title="Show">
-        <SlotMap />
-        <div className="space-y-1.5 px-2 pb-2">
-          {(Object.keys(PANEL) as PanelId[]).map((p) => {
-            const at = slotOf(layout, p);
-            return (
-              <div key={p} className="flex items-center gap-2">
-                <span className="flex min-w-0 flex-1 items-center gap-2 text-[13px] font-medium">
-                  <Icon name={PANEL[p].icon} size={17} className="text-muted" />
-                  <span className="truncate">{PANEL[p].label}</span>
-                  {keys[p] && <Kbd className="ml-0">{keys[p]}</Kbd>}
-                </span>
-                <div role="radiogroup" aria-label={`Where ${PANEL[p].label} sits`} className="inline-flex rounded-[9px] bg-well p-0.5">
-                  {([null, "left", "bottom", "right"] as (Slot | null)[]).map((slot) => {
-                    const fits = slot === null || PANEL[p].fits.includes(slot);
-                    const taken = slot && layout.slots[slot] && layout.slots[slot] !== p ? layout.slots[slot] : null;
-                    const on = at === slot;
-                    return (
-                      <button key={slot ?? "off"} role="radio" aria-checked={on} disabled={!fits}
-                        title={!fits ? `${PANEL[p].label} can't sit at the bottom` : slot === null ? "Hide" : taken ? `Swap with ${PANEL[taken].label.toLowerCase()}` : `Put it on the ${slot}`}
-                        onClick={() => movePanel(p, slot)}
-                        className={cx("fx-toggle relative grid h-7 w-8 place-items-center rounded-[7px] disabled:opacity-25",
-                          on ? "bg-seg text-primary shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-muted hover:text-ink")}>
-                        <Icon name={slot === null ? "visibility_off" : slot === "left" ? "left_panel_open" : slot === "right" ? "right_panel_open" : "bottom_panel_open"} size={16} fill={on} />
-                        {taken && !on && <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-sys-orange" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-          <p className="pt-1 text-[11px] leading-4 text-faint">One panel per side. Picking a side that is taken (orange dot) swaps the two.</p>
-        </div>
-      </MenuSection>
-      <MenuSection>
-        <MenuItem icon="restart_alt" label="Reset layout" onClick={resetLayout} />
-      </MenuSection>
-    </Menu>
+    <button onClick={openHelp} aria-label="Help and glossary" title="Help, shortcuts and glossary (press /)"
+      className="fx-soft flex h-9 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-body font-medium text-ink-2 hover:bg-well hover:text-ink">
+      <Icon name="help" size={19} />
+      <span className="hidden lg:inline">Help</span>
+    </button>
   );
-}
-
-// VS Code-style toggles: show or hide what sits at the bottom and on the right, next to the layout menu.
-function PanelToggles() {
-  const { layout, togglePanel } = useHeal();
-  const btn = (p: PanelId, icon: string, label: string) => {
-    const at = slotOf(layout, p);
-    const on = at !== null;
-    const glyph = on ? (at === "bottom" ? "bottom_panel_open" : at === "left" ? "left_panel_open" : "right_panel_open") : icon;
-    return (
-      <button key={p} onClick={() => togglePanel(p)} aria-pressed={on} title={`${on ? "Hide" : "Show"} ${label.toLowerCase()}`}
-        className={cx("fx-icon hidden h-8 w-8 place-items-center rounded-lg md:grid", on ? "text-primary hover:bg-primary/10" : "text-muted hover:bg-well hover:text-ink")}>
-        <Icon name={glyph} size={18} fill={on} />
-      </button>
-    );
-  };
-  return <>{btn("nav", "left_panel_close", "Navigation")}{btn("work", "bottom_panel_close", "Jobs panel")}{btn("liaison", "right_panel_close", "Chat")}</>;
 }
 
 // ---------------------------------------------------------------- open chat
-// The one way into Chat, in the middle of the bar next to the island. It always wears the mascot.
+// The one way into Chat, in the middle of the bar next to the island, and the only panel control left in the bar.
+// It always wears the mascot and always says what it does.
 function OpenAgent() {
   const { liaisonOpen, toggleLiaison } = useHeal();
   return (
-    <button onClick={toggleLiaison} aria-pressed={liaisonOpen} title={liaisonOpen ? "Close Chat (Ctrl+Alt+B)" : "Open Chat (Ctrl+Alt+B)"}
-      className={cx("fx-soft flex h-9 shrink-0 items-center gap-2 rounded-full pr-3 pl-1 text-[13px] font-semibold transition-colors",
+    <button onClick={toggleLiaison} aria-pressed={liaisonOpen} title={liaisonOpen ? "Close Chat" : "Open Chat"}
+      className={cx("fx-soft flex h-9 shrink-0 items-center gap-2 rounded-full pr-3 pl-1 text-body font-semibold transition-colors",
         liaisonOpen ? "bg-primary text-on-primary" : "bg-well text-ink hover:bg-line")}>
       <Mascot size={28} />
       <span className="hidden sm:inline">{liaisonOpen ? "Close Chat" : "Open Chat"}</span>
@@ -423,9 +351,15 @@ function AccountMenu() {
 
   return (
     <>
+      {/* The name, not a greeting. HEAL puts this person's signature on prescriptions, and an administrator can be
+          working as someone else; who is signing has to be readable without opening a menu. It appears from the
+          medium breakpoint up, where "Hello, …" only appeared at xl. */}
       <Menu label="Account" width={280} trigger={(open) => (
-        <span className={cx("flex items-center gap-2 rounded-full py-1 pr-1 pl-3 transition-colors hover:bg-well", open && "bg-well")}>
-          <span className="hidden max-w-[180px] truncate text-[13px] text-ink-2 xl:block">Hello, <span className="font-semibold text-ink">{helloName(h.user.display_name, h.user.role)}</span></span>
+        <span className={cx("flex items-center gap-2 rounded-full py-1 pr-1 pl-2.5 transition-colors hover:bg-well", open && "bg-well")}>
+          <span className="hidden min-w-0 flex-col items-end leading-tight md:flex">
+            <span className="max-w-[160px] truncate text-body font-semibold text-ink">{h.user.display_name}</span>
+            <span className="max-w-[160px] truncate text-caption text-muted">{h.persona.title}</span>
+          </span>
           <Avatar name={h.persona.name} size={30} />
         </span>
       )}>
@@ -433,13 +367,13 @@ function AccountMenu() {
           <Avatar name={h.persona.name} size={42} />
           <div className="min-w-0">
             <p className="truncate text-title font-semibold">{h.user.display_name}</p>
-            <p className="truncate text-[12px] text-muted">@{h.user.username} · {h.persona.title}</p>
+            <p className="truncate text-caption text-muted">@{h.user.username} · {h.persona.title}</p>
           </div>
         </div>
         <MenuSection title="Appearance">
           <div className="mx-1.5 mb-1 grid grid-cols-3 gap-1 rounded-[11px] bg-well p-1">
             {([["light", "light_mode", "Light"], ["dark", "dark_mode", "Dark"], ["system", "contrast", "Auto"]] as const).map(([k, icon, label]) => (
-              <button key={k} onClick={() => pick(k)} aria-pressed={theme === k} className={cx("fx-toggle flex h-12 flex-col items-center justify-center gap-0.5 rounded-[8px] text-[11px] font-semibold",
+              <button key={k} onClick={() => pick(k)} aria-pressed={theme === k} className={cx("fx-toggle flex h-12 flex-col items-center justify-center gap-0.5 rounded-[8px] text-caption font-semibold",
                 theme === k ? "bg-seg text-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-muted hover:text-ink")}>
                 <Icon name={icon} size={18} fill={theme === k} />{label}
               </button>
@@ -465,24 +399,24 @@ function AccountMenu() {
           <MenuItem icon="help" label="Help and shortcuts" detail="/" onClick={openHelp} />
           <MenuItem icon="logout" label="Sign out" destructive onClick={h.signOut} />
         </MenuSection>
-        {!isAdmin && <p className="px-3 pb-2 text-[11.5px] text-faint">Need a new password? Ask your administrator.</p>}
+        {!isAdmin && <p className="px-3 pb-2 text-caption text-faint">Need a new password? Ask your administrator.</p>}
       </Menu>
     </>
   );
 }
 
-/** "Hello, Admin" for the administrator; otherwise the name on the account, without a title. */
-function helloName(name: string, accountRole: string) {
-  if (accountRole === "admin") return "Admin";
-  return name.replace(/^(Dr|Mr|Ms|Mrs)\.?\s+/i, "").split(/\s+/).slice(0, 2).join(" ");
-}
-
 export function Header() {
   return (
-    <header className="glass-bar relative z-40 grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-3 border-b border-line/70 px-3 md:px-5">
-      <div className="flex min-w-0 items-center"><WorkspaceSearch /></div>
-      <div className="flex items-center gap-2"><Island /><OpenAgent /></div>
-      <div className="flex items-center justify-end gap-0.5"><PanelToggles /><LayoutControls /><span className="mx-1 hidden h-5 w-px bg-line md:block" /><AccountMenu /></div>
+    <header className="glass-bar relative z-40 flex h-14 shrink-0 items-center gap-2 border-b border-line/70 px-3 md:grid md:grid-cols-[1fr_auto_1fr] md:gap-3 md:px-5">
+      {/* No skip link here: app/page.tsx puts one ahead of this header, which is earlier in the tab order and
+          clears the whole workspace menu. Two would make a keyboard user press Tab twice for one jump. */}
+      <div className="flex shrink-0 items-center md:min-w-0 md:flex-1"><WorkspaceSearch /></div>
+      <div className="flex min-w-0 flex-1 items-center gap-2 md:flex-none"><Island /><OpenAgent /></div>
+      <div className="flex shrink-0 items-center justify-end gap-1 md:flex-1">
+        <HelpButton />
+        <span className="mx-0.5 hidden h-5 w-px bg-line md:block" />
+        <AccountMenu />
+      </div>
     </header>
   );
 }

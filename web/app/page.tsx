@@ -7,10 +7,11 @@ import { HelpSheet } from "@/components/shell/Help";
 import { LiaisonDrawer } from "@/components/shell/LiaisonDrawer";
 import { WorkPanel } from "@/components/shell/Panel";
 import { MobileNav, Sidebar } from "@/components/shell/Sidebar";
-import { Button, IconTile, Skeleton } from "@/components/ui";
+import { Button, Icon, IconTile, Skeleton } from "@/components/ui";
 import { Views } from "@/components/views";
-import { api, TOKEN_KEY } from "@/lib/api";
+import { api, ApiError, TOKEN_KEY } from "@/lib/api";
 import { useDevice } from "@/lib/device";
+import { clock } from "@/lib/format";
 import { slotOf } from "@/lib/layout";
 import { HealProvider, useHeal } from "@/lib/store";
 import type { Me } from "@/lib/types";
@@ -18,14 +19,35 @@ import type { Me } from "@/lib/types";
 export default function Page() {
   const router = useRouter();
   const [user, setUser] = useState<Me | null>(null);
+  const [down, setDown] = useState<string | null>(null);
+  const [tries, setTries] = useState(0);
 
   useEffect(() => {
     let token: string | null = null;
     try { token = localStorage.getItem(TOKEN_KEY); } catch {}
     if (!token) { router.replace("/login"); return; }
-    api<Me>("/api/auth/me").then((me) => (me.work_type ? setUser(me) : router.replace("/login"))).catch(() => router.replace("/login"));
-  }, [router]);
+    api<Me>("/api/auth/me").then((me) => (me.work_type ? setUser(me) : router.replace("/login")))
+      // api() already sends a 401 to sign-in. Anything else is the server or the network, so say so
+      // instead of signing the person out over one bad answer.
+      .catch((e: unknown) => { if (e instanceof ApiError && e.status === 401) router.replace("/login"); else setDown((e as Error).message); });
+  }, [router, tries]);
 
+  if (down) {
+    return (
+      <div className="grid h-dvh place-items-center px-6">
+        <div className="max-w-md text-center">
+          <IconTile icon="cloud_off" size={56} color="var(--c-red)" className="mx-auto" />
+          <h1 className="mt-4 text-heading font-semibold">Can’t reach the HEAL server</h1>
+          <p className="mt-1 text-muted">You are still signed in. Nothing has been lost.</p>
+          <details className="mt-4 text-left">
+            <summary className="cursor-pointer text-center text-caption text-muted">Technical details</summary>
+            <p className="mt-2 rounded-lg bg-well px-3 py-2 font-mono text-caption break-words text-muted">{down}</p>
+          </details>
+          <Button variant="primary" icon="refresh" className="mt-5" onClick={() => { setDown(null); setTries((t) => t + 1); }}>Try again</Button>
+        </div>
+      </div>
+    );
+  }
   if (!user?.work_type) return <div className="grid h-dvh place-items-center"><span className="animate-shimmer"><Logo /></span></div>;
   return (
     <HealProvider key={user.work_type} user={user} role={user.work_type}>
@@ -64,11 +86,16 @@ function Shell() {
   };
   return (
     <div className="flex h-dvh flex-col">
+      <a href="#main"
+        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[100] focus:rounded-[10px] focus:bg-primary focus:px-4 focus:py-2.5 focus:text-title focus:font-semibold focus:text-on-primary">
+        Skip to the main screen
+      </a>
       <Header />
       <div className="flex min-h-0 flex-1">
         {side("left")}
         <div className="relative flex min-w-0 flex-1 flex-col">
           <ViewingAs />
+          <NotUpdating />
           <main id="main" className="min-h-0 min-w-0 flex-1 overflow-y-auto scrollbar-thin">
             <div key={view} className="page-enter @container/page mx-auto max-w-[1440px] px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-6 md:pt-6 md:pb-24 xl:px-8 xl:pt-7">
               {status === "loading" ? <Loading /> : status === "error" ? <Offline /> : <Views />}
@@ -91,9 +118,38 @@ function ViewingAs() {
   const { user, role, manifest, switchWorkType } = useHeal();
   if (user.role !== "admin" || role === "admin") return null;
   return (
-    <div className="flex items-center justify-center gap-3 border-b border-line/70 bg-primary-soft px-4 py-1.5 text-[12.5px]">
+    <div className="flex items-center justify-center gap-3 border-b border-line/70 bg-primary-soft px-4 py-1.5 text-body">
       <span className="text-ink-2">Administrator, working as <span className="font-semibold text-ink">{manifest?.display_name ?? role}</span></span>
       <button onClick={() => switchWorkType("admin")} className="fx-soft rounded-full px-2.5 py-0.5 font-semibold text-primary hover:bg-primary/10">Back to admin</button>
+    </div>
+  );
+}
+
+/**
+ * The page keeps the last good snapshot when a refresh fails, so this bar is what says the figures are old.
+ * It is not quiet. Kidney function, allergies and gene results are what every medicine on screen is checked
+ * against, and a clinician reading a stale one has no way to tell from the value itself. Until each affected
+ * value is marked where it sits, the honest thing is to say plainly, once, that nothing on screen can be
+ * trusted as current — not to mention it in a thin strip the eye has already learned to skip.
+ */
+function NotUpdating() {
+  const { status, error, updatedAt, reload } = useHeal();
+  const [busy, setBusy] = useState(false);
+  if (status !== "ready" || !error) return null;
+  return (
+    <div role="alert" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 border-b-2 border-t2-line bg-t2-bg px-4 py-2 text-body font-medium text-t2">
+      <Icon name="sync_problem" size={17} className="shrink-0" />
+      <span>
+        <strong className="font-semibold">Not updating{updatedAt ? ` since ${clock(new Date(updatedAt).toISOString())}` : ""}.</strong>{" "}
+        Kidney, allergy and gene results on screen may be out of date. Check in the record before you sign.
+      </span>
+      <button
+        onClick={async () => { setBusy(true); await reload(); setBusy(false); }}
+        disabled={busy}
+        className="fx-soft rounded-full px-2.5 py-0.5 font-semibold underline underline-offset-2 hover:bg-t2/10 disabled:opacity-60"
+      >
+        {busy ? "Trying…" : "Try again"}
+      </button>
     </div>
   );
 }
@@ -120,7 +176,12 @@ function Offline() {
       <p className="mt-1 text-muted">
         Agents are paused and nothing is lost. HEAL retries every 15 seconds.
       </p>
-      {error && <p className="mt-3 rounded-lg bg-well px-3 py-2 font-mono text-[12px] text-muted">{error}</p>}
+      {error && (
+        <details className="mt-4 text-left">
+          <summary className="cursor-pointer text-center text-caption text-muted">Technical details</summary>
+          <p className="mt-2 rounded-lg bg-well px-3 py-2 font-mono text-caption break-words text-muted">{error}</p>
+        </details>
+      )}
       <Button variant="primary" icon="refresh" className="mt-5" disabled={busy} onClick={async () => { setBusy(true); await reload(); setBusy(false); }}>
         {busy ? "Retrying…" : "Retry now"}
       </Button>

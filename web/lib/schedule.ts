@@ -2,7 +2,24 @@
 // Everything is in the reader's own time zone.
 import type { Task } from "./types";
 
-export const prio = (t: Task) => t.payload?.priority ?? "routine";
+export type Prio = "routine" | "urgent" | "stat";
+
+/** The priority a screen may rely on. Every caller indexes a three-key record with this, so an unknown value
+ *  used to throw and take the whole app down with it: the server's vocabulary and the screen's labels have
+ *  drifted apart before ("now" is this app's own *label* for "stat"), and nothing narrowed the value in between.
+ *  It is narrowed here, once, where the record enters the client, so no screen can be handed a key it lacks.
+ *  Anything unrecognised reads as routine, which is the safe way to be wrong: it under-states urgency on a
+ *  screen rather than hiding the task altogether. */
+const PRIO_ALIAS: Record<string, Prio> = {
+  now: "stat", immediate: "stat", emergency: "stat", asap: "stat",
+  high: "urgent", soon: "urgent",
+  normal: "routine", standard: "routine", low: "routine",
+};
+export const prio = (t: Task): Prio => {
+  const raw = String(t.payload?.priority ?? "").trim().toLowerCase();
+  if (raw === "routine" || raw === "urgent" || raw === "stat") return raw;
+  return PRIO_ALIAS[raw] ?? "routine";
+};
 export const dueOf = (t: Task) => (t.payload?.due_at ? new Date(t.payload.due_at) : null);
 export const overdue = (t: Task) => { const d = dueOf(t); return !!d && t.status !== "done" && d < new Date(); };
 

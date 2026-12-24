@@ -78,9 +78,9 @@ export function Planner(s: Schedule) {
           return (
             <button key={+d} onClick={() => setDay(d)} aria-pressed={on} aria-label={`${longDay(d)}, ${n} scheduled`}
               className={cx("fx-toggle rounded-[10px] py-1.5 text-center", on ? "bg-primary text-on-primary" : "hover:bg-well")}>
-              <span className={cx("block text-[11px] font-medium", !on && "text-muted")}>{d.toLocaleDateString("en-GB", { weekday: "short" })}</span>
-              <span className={cx("block text-[15px] font-semibold tnum", !on && sameDay(d, now) && "text-primary")}>{d.getDate()}</span>
-              <span className={cx("block text-[11px] leading-4 tnum", !on && "text-muted")}>{n || "–"}</span>
+              <span className={cx("block text-caption font-medium", !on && "text-muted")}>{d.toLocaleDateString("en-GB", { weekday: "short" })}</span>
+              <span className={cx("block text-title font-semibold tnum", !on && sameDay(d, now) && "text-primary")}>{d.getDate()}</span>
+              <span className={cx("block text-caption leading-4 tnum", !on && "text-muted")}>{n || "–"}</span>
             </button>
           );
         })}
@@ -92,7 +92,7 @@ export function Planner(s: Schedule) {
           onDrop={(e) => { if (!drag) return; e.preventDefault(); s.move(drag.t, atMinute(day, minuteAt(e.clientY))); setDrag(null); }}>
           {Array.from({ length: 24 }, (_, h) => (
             <div key={h} className="pointer-events-none absolute inset-x-0 border-t border-line/70 first:border-0" style={{ top: h * HOUR, height: HOUR }}>
-              <span className="absolute top-1 left-3 text-[11px] text-muted tnum">{String(h).padStart(2, "0")}:00</span>
+              <span className="absolute top-1 left-3 text-caption text-muted tnum">{String(h).padStart(2, "0")}:00</span>
             </div>
           ))}
           {today && (
@@ -108,15 +108,15 @@ export function Planner(s: Schedule) {
                   s.sel === t.id && "ring-2 ring-primary/35", drag?.t.id === t.id && "opacity-40", canMove(t) && t.status !== "done" && "cursor-grab active:cursor-grabbing")}>
                 <span aria-hidden className={cx("w-[3px] shrink-0", mark(t))} />
                 <span className="min-w-0 flex-1 px-2 py-0.5">
-                  <span className={cx("block truncate text-[13px] leading-[18px] font-medium", t.status === "done" ? "text-muted line-through" : "text-ink")}>{t.title}</span>
-                  <span className="block truncate text-[11.5px] leading-4 text-muted">
+                  <span className={cx("block truncate text-body font-medium", t.status === "done" ? "text-muted line-through" : "text-ink")}>{t.title}</span>
+                  <span className="block truncate text-caption leading-4 text-muted">
                     <span className={cx("tnum", overdue(t) && "font-semibold text-critical")}>{at(dueOf(t)!)}{overdue(t) && " Overdue"}</span>{s.name(t) && ` · ${s.name(t)}`}
                   </span>
                 </span>
               </button>
             ))}
             {drag && drop != null && (
-              <div className="pointer-events-none absolute inset-x-0 rounded-[8px] border-2 border-dashed border-primary bg-primary/10 px-2 pt-1 text-[12px] font-semibold text-primary tnum"
+              <div className="pointer-events-none absolute inset-x-0 rounded-[8px] border-2 border-dashed border-primary bg-primary/10 px-2 pt-1 text-caption font-semibold text-primary tnum"
                 style={{ top: drop, height: BLOCK }}>{at(atMinute(day, drop))}</div>
             )}
           </div>
@@ -141,8 +141,8 @@ export function Unscheduled(s: Schedule) {
       <li key={t.id} {...dragProps(s, t)} className={cx("flex items-center gap-2.5 border-b border-line/70 px-3.5 py-2 last:border-0", can && "cursor-grab active:cursor-grabbing")}>
         <span className={cx("h-2 w-2 shrink-0 rounded-full", mark(t))} title={prio(t)} />
         <button onClick={() => s.pick(t.id)} className="min-w-0 flex-1 text-left">
-          <span className="block truncate text-[13px] font-medium hover:text-primary">{t.title}</span>
-          <span className="block truncate text-[12px] text-muted">
+          <span className="block truncate text-body font-medium hover:text-primary">{t.title}</span>
+          <span className="block truncate text-caption text-muted">
             {[dueOf(t) && `Due ${sameDay(dueOf(t)!, now) ? at(dueOf(t)!) : dueOf(t)!.toLocaleDateString("en-GB", { day: "numeric", month: "short" })}`, s.name(t) ?? "No patient", t.status === "blocked" && "Waiting"].filter(Boolean).join(" · ")}
           </span>
         </button>
@@ -150,7 +150,7 @@ export function Unscheduled(s: Schedule) {
       </li>
     );
   };
-  const head = "mb-1.5 flex items-center gap-1.5 px-1 text-[12px] font-semibold";
+  const head = "mb-1.5 flex items-center gap-1.5 px-1 text-caption font-semibold";
   return (
     <div className="space-y-4">
       {late.length > 0 && (
@@ -162,9 +162,9 @@ export function Unscheduled(s: Schedule) {
       <section>
         <h2 className={cx(head, "text-ink-2")}><Icon name="inbox" size={16} className="text-muted" />No time yet<span className="text-muted tnum">{none.length}</span></h2>
         {none.length ? <ul className="max-h-[50dvh] overflow-y-auto rounded-card bg-surface shadow-card scrollbar-thin">{none.map(row)}</ul>
-          : <p className="rounded-card bg-surface px-3.5 py-3 text-[13px] text-muted shadow-card">Every open task has a time.</p>}
+          : <p className="rounded-card bg-surface px-3.5 py-3 text-body text-muted shadow-card">Every open task has a time.</p>}
         {none.length > 0 && (
-          <p className="mt-2 px-1 text-[12px] text-muted">
+          <p className="mt-2 px-1 text-caption text-muted">
             {none.some(s.canMove) ? "Drag a task onto the day, or press its time to use the next free slot." : "These belong to other teams, so only they can set a time."}
           </p>
         )}
@@ -189,7 +189,7 @@ export function Calendar(s: Schedule) {
     <div className="@container overflow-hidden rounded-card bg-surface shadow-card">
       <StepNav unit="month" label={day.toLocaleDateString("en-GB", { month: "long", year: "numeric" })} atToday={sameDay(day, now)}
         onToday={() => setDay(startOfDay(now))} onPrev={() => month(-1)} onNext={() => month(1)} />
-      <div className="grid grid-cols-7 border-b border-line text-[11px] font-semibold text-muted">
+      <div className="grid grid-cols-7 border-b border-line text-caption font-semibold text-muted">
         {days.slice(0, 7).map((d) => <span key={+d} className="px-2 pb-1.5">{d.toLocaleDateString("en-GB", { weekday: "short" })}</span>)}
       </div>
       <div className="grid grid-cols-7">
@@ -209,19 +209,19 @@ export function Calendar(s: Schedule) {
               className={cx("min-h-14 min-w-0 cursor-pointer border-line/70 p-1 transition-colors @lg:min-h-24", i % 7 !== 6 && "border-r", i < cells - 7 && "border-b",
                 drag && over === +d ? "bg-primary/15" : on ? "bg-primary-soft" : "hover:bg-canvas")}>
               <button aria-pressed={on} aria-label={`${longDay(d)}, ${due.length} scheduled`}
-                className={cx("grid h-6 min-w-6 place-items-center rounded-full px-1 text-[12.5px] font-semibold tnum",
+                className={cx("grid h-6 min-w-6 place-items-center rounded-full px-1 text-body font-semibold tnum",
                   sameDay(d, now) ? "bg-primary text-on-primary" : d.getMonth() === day.getMonth() ? "text-ink" : "text-faint")}>{d.getDate()}</button>
               <div className="mt-0.5 hidden @lg:block">
                 {due.slice(0, 3).map((t) => (
                   <button key={t.id} {...dragProps(s, t)} title={`${at(dueOf(t)!)} ${t.title}`} onClick={(e) => { e.stopPropagation(); setDay(d); s.pick(t.id); }}
-                    className="flex w-full items-center gap-1 rounded-[5px] px-1 text-left text-[11.5px] leading-[18px] hover:bg-ink/6">
+                    className="flex w-full items-center gap-1 rounded-[5px] px-1 text-left text-caption hover:bg-ink/6">
                     <span className={cx("h-1.5 w-1.5 shrink-0 rounded-full", mark(t))} />
                     <span className={cx("truncate", t.status === "done" ? "text-muted line-through" : overdue(t) ? "text-critical" : "text-ink-2")}>{t.title}</span>
                   </button>
                 ))}
-                {due.length > 3 && <span className="block px-1 text-[11px] text-muted">{due.length - 3} more</span>}
+                {due.length > 3 && <span className="block px-1 text-caption text-muted">{due.length - 3} more</span>}
               </div>
-              {due.length > 0 && <span className="block text-center text-[11px] font-semibold text-primary tnum @lg:hidden">{due.length}</span>}
+              {due.length > 0 && <span className="block text-center text-caption font-semibold text-primary tnum @lg:hidden">{due.length}</span>}
             </div>
           );
         })}
@@ -245,11 +245,11 @@ export function DayAgenda({ openDay, ...s }: Schedule & { openDay: () => void })
           {due.map((t) => (
             <li key={t.id}>
               <button onClick={() => s.pick(t.id)} className="flex w-full gap-3 px-3.5 py-2 text-left hover:bg-canvas">
-                <span className={cx("w-10 shrink-0 pt-px text-[12.5px] tnum", overdue(t) ? "font-semibold text-critical" : "text-muted")}>{at(dueOf(t)!)}</span>
+                <span className={cx("w-10 shrink-0 pt-px text-body tnum", overdue(t) ? "font-semibold text-critical" : "text-muted")}>{at(dueOf(t)!)}</span>
                 <span aria-hidden className={cx("w-[3px] shrink-0 rounded-full", mark(t))} />
                 <span className="min-w-0 flex-1">
-                  <span className={cx("block text-[13.5px] leading-5 font-medium", t.status === "done" && "text-muted line-through")}>{t.title}</span>
-                  <span className="block truncate text-[12px] text-muted">
+                  <span className={cx("block text-body leading-5 font-medium", t.status === "done" && "text-muted line-through")}>{t.title}</span>
+                  <span className="block truncate text-caption text-muted">
                     {[s.name(t) ?? "No patient", t.status === "done" ? "Done" : overdue(t) ? "Overdue" : t.status === "in_progress" ? "In progress" : t.status === "blocked" ? "Waiting" : null].filter(Boolean).join(" · ")}
                   </span>
                 </span>
@@ -257,9 +257,9 @@ export function DayAgenda({ openDay, ...s }: Schedule & { openDay: () => void })
             </li>
           ))}
         </ol>
-      ) : <p className="px-3.5 pb-3.5 text-[13px] text-muted">Nothing scheduled for this day.</p>}
+      ) : <p className="px-3.5 pb-3.5 text-body text-muted">Nothing scheduled for this day.</p>}
       {none > 0 && (
-        <button onClick={openDay} className="flex w-full items-center gap-2 border-t border-line px-3.5 py-2.5 text-left text-[12.5px] text-muted hover:text-ink">
+        <button onClick={openDay} className="flex w-full items-center gap-2 border-t border-line px-3.5 py-2.5 text-left text-body text-muted hover:text-ink">
           <Icon name="inbox" size={16} /><span className="flex-1">{none} {none === 1 ? "task has" : "tasks have"} no time yet</span><Icon name="chevron_right" size={16} />
         </button>
       )}

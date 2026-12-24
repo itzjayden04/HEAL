@@ -104,10 +104,10 @@ export function Inbox() {
 
   const rail = (id: string, icon: string, label: string, count?: number, tone?: string) => (
     <button key={id} onClick={() => { setBox(id); setOpen(null); }} aria-current={box === id ? "page" : undefined}
-      className={cx("fx-nav flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left text-[13px]", box === id ? "bg-primary/12 font-semibold text-ink" : "text-ink-2 hover:bg-ink/[0.05]")}>
+      className={cx("fx-nav flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-left text-body", box === id ? "bg-primary/12 font-semibold text-ink" : "text-ink-2 hover:bg-ink/[0.05]")}>
       <Icon name={icon} size={18} className={box === id ? "text-primary" : "text-muted"} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      {!!count && <span className={cx("rounded-full px-1.5 text-[11px] font-bold tnum", tone ?? "bg-well text-muted")}>{count}</span>}
+      {!!count && <span className={cx("rounded-full px-1.5 text-caption font-bold tnum", tone ?? "bg-well text-muted")}>{count}</span>}
     </button>
   );
 
@@ -115,8 +115,8 @@ export function Inbox() {
     <div className="-mt-1">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-faint">Notifications</p>
-          <h1 className="text-[26px] leading-8 font-bold tracking-[-0.03em]">{boxTitle}</h1>
+          <p className="text-caption font-semibold uppercase tracking-[0.06em] text-faint">Inbox</p>
+          <h1 className="text-display leading-8 font-bold tracking-[-0.03em]">{boxTitle}</h1>
         </div>
         <Button variant="primary" icon="edit_square" onClick={() => setCompose({})}>New message</Button>
       </div>
@@ -128,15 +128,15 @@ export function Inbox() {
           {rail("starred", "star", "Starred", summary?.starred)}
           {rail("sent", "send", "Sent")}
           {rail("archived", "archive", "Archived")}
-          <p className="mt-3 mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">Channels</p>
+          <p className="mt-3 mb-1 px-2.5 text-caption font-semibold uppercase tracking-[0.06em] text-faint">Channels</p>
           {rail("general", CHANNEL.general.icon, "General", summary?.channels.general)}
           {rail("department", CHANNEL.department.icon, summary?.department.label ?? "Department", summary?.channels.department)}
           {rail("personnel", CHANNEL.personnel.icon, "Personnel", summary?.channels.personnel)}
-          <p className="mt-3 mb-1 flex items-center justify-between px-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">
+          <p className="mt-3 mb-1 flex items-center justify-between px-2.5 text-caption font-semibold uppercase tracking-[0.06em] text-faint">
             Groups <button aria-label="New group" title="New group" onClick={() => setNewGroup(true)} className="grid h-5 w-5 place-items-center rounded-full hover:bg-well hover:text-primary"><Icon name="add" size={15} /></button>
           </p>
           {groups.map((g) => rail(`group:${g.id}`, g.icon || "groups", g.name, summary?.groups[String(g.id)]))}
-          {!groups.length && <p className="px-2.5 text-[12px] text-faint">You aren’t in a group yet.</p>}
+          {!groups.length && <p className="px-2.5 text-caption text-faint">You aren’t in a group yet.</p>}
         </nav>
 
         {/* list */}
@@ -144,14 +144,14 @@ export function Inbox() {
           <div className="space-y-2 border-b border-line/70 p-2.5">
             <label className="flex h-9 items-center gap-2 rounded-[10px] bg-well px-2.5">
               <Icon name="search" size={17} className="text-faint" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search messages, people, patients" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search messages, people, patients" className="min-w-0 flex-1 bg-transparent text-body outline-none" />
               {q && <button aria-label="Clear" onClick={() => setQ("")}><Icon name="close" size={15} className="text-faint" /></button>}
             </label>
             <div className="flex items-center gap-1.5">
-              <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-8 rounded-[8px] border border-line bg-surface px-2 text-[12px] font-medium">
+              <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-8 rounded-[8px] border border-line bg-surface px-2 text-caption font-medium">
                 {SORTS.map(([k, l]) => <option key={k} value={k}>Sort: {l}</option>)}
               </select>
-              <select aria-label="Priority" value={prio} onChange={(e) => setPrio(e.target.value as "" | Priority)} className="h-8 rounded-[8px] border border-line bg-surface px-2 text-[12px] font-medium">
+              <select aria-label="Priority" value={prio} onChange={(e) => setPrio(e.target.value as "" | Priority)} className="h-8 rounded-[8px] border border-line bg-surface px-2 text-caption font-medium">
                 <option value="">Any priority</option>
                 {(Object.keys(PRIORITY) as Priority[]).map((k) => <option key={k} value={k}>{PRIORITY[k].label}</option>)}
               </select>
@@ -160,7 +160,7 @@ export function Inbox() {
             </div>
             <div className="flex gap-1 overflow-x-auto @5xl/page:hidden">
               {["inbox", "alerts", "general", "department", "personnel", ...groups.map((g) => `group:${g.id}`)].map((b) => (
-                <button key={b} onClick={() => setBox(b)} className={cx("whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold", box === b ? "bg-primary text-on-primary" : "bg-well text-muted")}>
+                <button key={b} onClick={() => setBox(b)} className={cx("whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold", box === b ? "bg-primary text-on-primary" : "bg-well text-muted")}>
                   {b === "alerts" ? "Alerts" : b.startsWith("group:") ? groups.find((g) => `group:${g.id}` === b)?.name : CHANNEL[b as Channel]?.label ?? "Inbox"}
                 </button>
               ))}
@@ -168,7 +168,12 @@ export function Inbox() {
           </div>
           {error && <div className="p-3"><ErrorNote error={error} /></div>}
           <ul className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
-            {items.length === 0 && <Empty icon="mark_email_read" title={q ? "Nothing matches" : "You’re all caught up"}>{q ? "Try other words." : "New messages land here."}</Empty>}
+            {/* "All caught up" is only true once the list has actually arrived: a failed or pending load says so. */}
+            {items.length === 0 && (error
+              ? <li className="px-4 py-8 text-center text-body text-muted">Messages could not be loaded, so this list is not complete.</li>
+              : !rows && box !== "alerts"
+                ? <li className="px-4 py-8 text-center text-body text-muted">Loading your messages…</li>
+                : <Empty icon="mark_email_read" title={q ? "Nothing matches" : "You’re all caught up"}>{q ? "Try other words." : "New messages land here."}</Empty>)}
             {items.map((it) => {
               const key = it.type === "msg" ? `m${it.row.id}` : `a${it.note.id}`;
               const pr = PRIORITY[it.type === "msg" ? it.row.priority : it.priority];
@@ -185,18 +190,18 @@ export function Inbox() {
                     )}
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline gap-2">
-                        <span className={cx("min-w-0 flex-1 truncate text-[13px]", unread ? "font-bold text-ink" : "text-ink-2")}>
+                        <span className={cx("min-w-0 flex-1 truncate text-body", unread ? "font-bold text-ink" : "text-ink-2")}>
                           {it.type === "msg" ? (it.row.mine ? `To ${it.row.where}` : it.row.last_sender) : "HEAL"}
                           {it.type === "msg" && it.row.replies > 0 && <span className="ml-1 font-normal text-faint">{it.row.replies + 1}</span>}
                         </span>
-                        <span className={cx("shrink-0 text-[11px] tnum", unread ? "font-semibold text-primary" : "text-faint")}>{ago(it.type === "msg" ? it.row.last_activity_at : it.note.ts)}</span>
+                        <span className={cx("shrink-0 text-caption tnum", unread ? "font-semibold text-primary" : "text-faint")}>{ago(it.type === "msg" ? it.row.last_activity_at : it.note.ts)}</span>
                       </span>
-                      <span className={cx("block truncate text-[12.5px]", unread ? "font-semibold text-ink" : "text-ink-2")}>
+                      <span className={cx("block truncate text-body", unread ? "font-semibold text-ink" : "text-ink-2")}>
                         {pr.rank === 0 && <span className="mr-1 font-bold text-critical">Critical ·</span>}
                         {it.type === "msg" ? it.row.subject : it.note.title}
                       </span>
-                      <span className="flex items-center gap-1.5 text-[12px] text-muted">
-                        <span className="shrink-0 rounded-[5px] bg-well px-1.5 text-[10.5px] font-semibold">{it.type === "msg" ? (it.row.channel === "department" ? it.row.where : it.row.channel === "group" ? it.row.where : CHANNEL[it.row.channel].label) : it.note.kind === "update" ? "Update" : "Alert"}</span>
+                      <span className="flex items-center gap-1.5 text-caption text-muted">
+                        <span className="shrink-0 rounded-[5px] bg-well px-1.5 text-caption font-semibold">{it.type === "msg" ? (it.row.channel === "department" ? it.row.where : it.row.channel === "group" ? it.row.where : CHANNEL[it.row.channel].label) : it.note.kind === "update" ? "Update" : "Alert"}</span>
                         <span className="truncate">{it.type === "msg" ? it.row.snippet : it.note.body}</span>
                       </span>
                     </span>
@@ -212,7 +217,7 @@ export function Inbox() {
         <section className={cx("min-h-0 flex-col", open ? "flex" : "hidden @5xl/page:flex")}>
           {open?.startsWith("m") ? <Reader key={open} id={Number(open.slice(1))} onBack={() => setOpen(null)} onChange={refresh} />
             : open?.startsWith("a") ? <AlertReader note={notes.find((n) => `a${n.id}` === open)} onBack={() => setOpen(null)} />
-            : <div className="grid flex-1 place-items-center p-8 text-center"><div><Icon name="drafts" size={40} className="text-faint" /><p className="mt-2 font-medium">Pick a message to read it</p><p className="text-[12.5px] text-muted">Critical and urgent ones are marked on the left edge.</p></div></div>}
+            : <div className="grid flex-1 place-items-center p-8 text-center"><div><Icon name="drafts" size={40} className="text-faint" /><p className="mt-2 font-medium">Pick a message to read it</p><p className="text-body text-muted">Critical and urgent ones are marked on the left edge.</p></div></div>}
         </section>
       </div>
 
@@ -257,20 +262,20 @@ function Reader({ id, onBack, onChange }: { id: number; onBack: () => void; onCh
       </header>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4 scrollbar-thin animate-rise">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: pr.color }}>{pr.label}</span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-well px-2 py-0.5 text-[11px] font-semibold text-ink-2"><Icon name={CHANNEL[t.channel].icon} size={13} />{t.where}</span>
-          {t.patient && <button onClick={() => h.go("patient", t.patient!.id)} className="inline-flex items-center gap-1 rounded-full bg-primary/12 px-2 py-0.5 text-[11px] font-semibold text-primary"><Icon name="person" size={13} />{t.patient.name}</button>}
+          <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-bold text-white" style={{ background: pr.color }}>{pr.label}</span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-well px-2 py-0.5 text-caption font-semibold text-ink-2"><Icon name={CHANNEL[t.channel].icon} size={13} />{t.where}</span>
+          {t.patient && <button onClick={() => h.go("patient", t.patient!.id)} className="inline-flex items-center gap-1 rounded-full bg-primary/12 px-2 py-0.5 text-caption font-semibold text-primary"><Icon name="person" size={13} />{t.patient.name}</button>}
         </div>
-        <h2 className="mt-2 text-[20px] leading-7 font-bold tracking-[-0.02em]">{t.subject}</h2>
+        <h2 className="mt-2 text-heading leading-7 font-bold tracking-[-0.02em]">{t.subject}</h2>
         <ol className="mt-4 space-y-4">
           {t.messages.map((m) => (
             <li key={m.id} className="flex gap-3">
               <Avatar name={m.sender} size={32} />
               <div className="min-w-0 flex-1">
-                <p className="flex items-baseline gap-2 text-[13px]"><span className="font-semibold">{m.mine ? "You" : m.sender}</span>
-                  {m.sender_role && <span className="text-[11.5px] text-muted">{m.sender_role.replace(/_/g, " ")}</span>}
-                  <span className="ml-auto text-[11.5px] text-faint tnum">{clock(m.created_at)} · {ago(m.created_at)}</span></p>
-                {m.body && <p className="mt-1 whitespace-pre-wrap text-[13.5px] leading-[20px] text-ink-2">{m.body}</p>}
+                <p className="flex items-baseline gap-2 text-body"><span className="font-semibold">{m.mine ? "You" : m.sender}</span>
+                  {m.sender_role && <span className="text-caption text-muted">{m.sender_role.replace(/_/g, " ")}</span>}
+                  <span className="ml-auto text-caption text-faint tnum">{clock(m.created_at)} · {ago(m.created_at)}</span></p>
+                {m.body && <p className="mt-1 whitespace-pre-wrap text-body text-ink-2">{m.body}</p>}
               </div>
             </li>
           ))}
@@ -279,7 +284,7 @@ function Reader({ id, onBack, onChange }: { id: number; onBack: () => void; onCh
       <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-end gap-2 border-t border-line/70 p-3">
         <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={1} placeholder={`Reply to ${t.channel === "personnel" ? (t.mine ? t.where : t.sender) : t.where}`}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(); }}
-          className="max-h-40 min-h-10 flex-1 resize-none rounded-[12px] border border-line bg-canvas px-3 py-2 text-[13px] outline-none [field-sizing:content] focus:border-primary" />
+          className="max-h-40 min-h-10 flex-1 resize-none rounded-[12px] border border-line bg-canvas px-3 py-2 text-body outline-none [field-sizing:content] focus:border-primary" />
         <Button variant="primary" icon="send" disabled={busy || !reply.trim()} type="submit">Reply</Button>
       </form>
     </>
@@ -291,13 +296,13 @@ function AlertReader({ note, onBack }: { note?: Note; onBack: () => void }) {
   if (!note) return <div className="p-6 text-muted">This alert has cleared.</div>;
   return (
     <div className="flex-1 overflow-y-auto px-5 py-4 animate-rise">
-      <button onClick={onBack} className="mb-2 flex items-center gap-1 text-[12.5px] text-muted @5xl/page:hidden"><Icon name="arrow_back" size={16} />Back</button>
-      <span className={cx("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold", note.kind === "critical" ? "bg-critical-bg text-critical" : note.kind === "approval" ? "bg-t2-bg text-t2" : "bg-well text-muted")}>
+      <button onClick={onBack} className="mb-2 flex items-center gap-1 text-body text-muted @5xl/page:hidden"><Icon name="arrow_back" size={16} />Back</button>
+      <span className={cx("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-bold", note.kind === "critical" ? "bg-critical-bg text-critical" : note.kind === "approval" ? "bg-t2-bg text-t2" : "bg-well text-muted")}>
         <Icon name={note.icon} size={13} />{note.kind === "critical" ? "Safety block" : note.kind === "approval" ? "Needs your sign-off" : "Update"}
       </span>
-      <h2 className="mt-2 text-[20px] leading-7 font-bold tracking-[-0.02em]">{note.title}</h2>
-      <p className="mt-1 text-[12px] text-faint">From HEAL · {ago(note.ts)}</p>
-      <p className="mt-3 text-[13.5px] text-ink-2">{note.body}</p>
+      <h2 className="mt-2 text-heading leading-7 font-bold tracking-[-0.02em]">{note.title}</h2>
+      <p className="mt-1 text-caption text-faint">From HEAL · {ago(note.ts)}</p>
+      <p className="mt-3 text-body text-ink-2">{note.body}</p>
       <div className="mt-4 flex gap-2">
         {note.approvalId && <Button variant="primary" icon="task_alt" onClick={() => h.go("approvals", note.approvalId)}>Review</Button>}
         {note.patientId && <Button icon="person" onClick={() => h.go("patient", note.patientId!)}>Open patient</Button>}
@@ -337,7 +342,7 @@ function Compose({ dir, start, onClose, onSent }: { dir: Directory; start: { cha
             const off = c === "general" && !dir.can_broadcast;
             return (
               <button key={c} disabled={off} onClick={() => pick(c)} title={off ? "Only the administrator and team leads post to everyone" : CHANNEL[c].hint}
-                className={cx("fx-toggle flex flex-col items-center gap-1 rounded-[12px] border py-2.5 text-[12px] font-semibold disabled:opacity-35",
+                className={cx("fx-toggle flex flex-col items-center gap-1 rounded-[12px] border py-2.5 text-caption font-semibold disabled:opacity-35",
                   channel === c ? "border-primary bg-primary/12 text-ink" : "border-line bg-surface text-ink-2 hover:border-line-strong")}>
                 <Icon name={CHANNEL[c].icon} size={20} className={channel === c ? "text-primary" : "text-muted"} />{CHANNEL[c].label}
               </button>
@@ -345,23 +350,23 @@ function Compose({ dir, start, onClose, onSent }: { dir: Directory; start: { cha
           })}
         </div>
         {channel !== "general" && (
-          <div><p className="mb-1 text-[12px] font-medium text-ink-2">{channel === "department" ? "Department" : channel === "personnel" ? "Person" : "Group"}</p>
+          <div><p className="mb-1 text-caption font-medium text-ink-2">{channel === "department" ? "Department" : channel === "personnel" ? "Person" : "Group"}</p>
             <Picker value={target} onChange={setTarget} options={options} placeholder={channel === "personnel" ? "Who to?" : "Choose…"} /></div>
         )}
-        <div><p className="mb-1 text-[12px] font-medium text-ink-2">Priority</p>
+        <div><p className="mb-1 text-caption font-medium text-ink-2">Priority</p>
           <div className="grid grid-cols-4 gap-1.5">
             {(Object.keys(PRIORITY) as Priority[]).map((k) => (
-              <button key={k} onClick={() => setPriority(k)} className={cx("fx-toggle flex items-center justify-center gap-1.5 rounded-[10px] border py-2 text-[12.5px] font-semibold",
+              <button key={k} onClick={() => setPriority(k)} className={cx("fx-toggle flex items-center justify-center gap-1.5 rounded-[10px] border py-2 text-body font-semibold",
                 priority === k ? "border-transparent text-white" : "border-line bg-surface text-ink-2")} style={priority === k ? { background: PRIORITY[k].color } : undefined}>
                 {priority !== k && <span className="h-2 w-2 rounded-full" style={{ background: PRIORITY[k].color }} />}{PRIORITY[k].label}
               </button>
             ))}
           </div>
-          {priority === "critical" && <p className="mt-1.5 text-[12px] text-critical">Critical goes to the top of everyone’s list. Use it for things that can’t wait.</p>}
+          {priority === "critical" && <p className="mt-1.5 text-caption text-critical">Critical goes to the top of everyone’s list. Use it for things that can’t wait.</p>}
         </div>
         <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" className={cx(inputCls, "h-11 font-semibold")} maxLength={200} />
         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={5} placeholder="Message" className={cx(inputCls, "h-auto py-2.5")} />
-        <div><p className="mb-1 text-[12px] font-medium text-ink-2">About a patient (optional)</p>
+        <div><p className="mb-1 text-caption font-medium text-ink-2">About a patient (optional)</p>
           <Picker value={patient} onChange={setPatient} options={encounterOptions(h)} allowClear placeholder="No patient" /></div>
         {err && <ErrorNote error={err} />}
         <Button variant="primary" icon="send" className="w-full" disabled={!ready || busy} onClick={send}>{busy ? "Sending…" : "Send"}</Button>
@@ -386,7 +391,7 @@ function NewGroup({ dir, onClose, onMade }: { dir: Directory; onClose: () => voi
       <div className="space-y-3">
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Group name, e.g. Night shift ED" className={cx(inputCls, "h-11 font-semibold")} />
         <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What it is for (optional)" className={inputCls} />
-        <div className="flex items-center justify-between"><p className="text-[12px] font-medium text-ink-2">Members</p><span className="text-[12px] text-muted tnum">{members.length} chosen</span></div>
+        <div className="flex items-center justify-between"><p className="text-caption font-medium text-ink-2">Members</p><span className="text-caption text-muted tnum">{members.length} chosen</span></div>
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find people" className={inputCls} />
         <ul className="max-h-[40dvh] overflow-y-auto rounded-[12px] border border-line scrollbar-thin">
           {people.map((p) => {
@@ -395,7 +400,7 @@ function NewGroup({ dir, onClose, onMade }: { dir: Directory; onClose: () => voi
               <li key={p.username}>
                 <button onClick={() => setMembers(on ? members.filter((x) => x !== p.username) : [...members, p.username])} className="flex w-full items-center gap-3 border-b border-line/60 px-3 py-2 text-left hover:bg-canvas">
                   <span className={cx("grid h-5 w-5 place-items-center rounded-[6px] border-2", on ? "border-primary bg-primary text-on-primary" : "border-line-strong")}>{on && <Icon name="check" size={14} />}</span>
-                  <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium">{p.name}</span><span className="block truncate text-[11.5px] text-muted">{p.role_label}</span></span>
+                  <span className="min-w-0 flex-1"><span className="block truncate text-body font-medium">{p.name}</span><span className="block truncate text-caption text-muted">{p.role_label}</span></span>
                 </button>
               </li>
             );

@@ -14,18 +14,27 @@
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
-  /* type scale: iOS-like hierarchy, dense enough for clinical work */
-  --text-label: 11px;
-  --text-label--line-height: 14px;
+  /* Type scale. Five steps with real gaps, because the whole point of a scale is that size alone tells you
+     what matters. This app had a scale and bypassed it 13:1: 564 of 675 sizes sat inside a 2px band, so the
+     drug name, the gene that blocks it and the footnote were all the same size and hierarchy fell entirely to
+     weight and colour. That is why it read as dense and undifferentiated — nothing could recede.
+     12px is the floor. This is read at arm's length on a ward by someone fourteen hours into a shift.
+     Half-pixel steps are gone: each one cost a decision and no one has ever seen the difference. */
+  --text-label: 12px;             /* uppercase eyebrows only */
+  --text-label--line-height: 16px;
   --text-label--letter-spacing: 0.04em;
-  --text-body: 13.5px;
+  --text-caption: 12px;           /* badges, chips, timestamps, table meta */
+  --text-caption--line-height: 16px;
+  --text-body: 14px;              /* default for everything a person reads */
   --text-body--line-height: 20px;
-  --text-title: 15px;
-  --text-title--line-height: 20px;
-  --text-heading: 19px;
-  --text-heading--line-height: 24px;
-  --text-display: 30px;
-  --text-display--line-height: 36px;
+  --text-title: 16px;             /* card headings, the primary line of a list row */
+  --text-title--line-height: 22px;
+  --text-heading: 20px;           /* section and page headings */
+  --text-heading--line-height: 26px;
+  --text-display: 28px;           /* page title, big figures */
+  --text-display--line-height: 34px;
+  --text-display-lg: 32px;        /* the one number a screen is about */
+  --text-display-lg--line-height: 38px;
 
   /* Colours are variables so dark mode only swaps values (see :root[data-theme="dark"] below).
      Meanings are fixed: teal = primary, blue = T1 auto, amber = T2 needs a human, red = critical,
@@ -118,24 +127,26 @@
   --c-ink: #232325;
   --c-ink-2: #3d3c3a;
   --c-muted: #67655f;
-  --c-faint: #a3a09a;
-  --c-primary: #0d9488;
+  /* Text colours are set to clear 4.5:1 on canvas, surface, well and their own tint (measured 23 Dec 2026).
+     The hues are unchanged, so the warm paper and teal theme stays as it is. */
+  --c-faint: #716d66;
+  --c-primary: #0b7b71;
   --c-primary-hover: #0b7f75;
   --c-primary-soft: #e6f6f4;
   --c-primary-line: #a7e3dc;
   --c-on-primary: #ffffff;
-  --c-t1: #0a6cff;
+  --c-t1: #0062f6;
   --c-t1-bg: #eaf2ff;
   --c-t1-line: #bcd5ff;
-  --c-t2: #b25a00;
+  --c-t2: #ac5700;
   --c-t2-bg: #fff5e5;
   --c-t2-line: #ffd9a1;
   --c-t2-edge: #ff9500;
   --c-t3: #1c1c1e;
-  --c-critical: #e0241a;
+  --c-critical: #d42219;
   --c-critical-bg: #ffeceb;
   --c-critical-line: #ffc4c0;
-  --c-ok: #1f9d47;
+  --c-ok: #197e39;
   --c-ok-bg: #e8f8ed;
   --c-ok-line: #b7e8c6;
   --c-info: #007aff;
@@ -150,6 +161,21 @@
   --c-purple: #af52de;
   --c-pink: #ff2d55;
   --c-gray: #8e8e93;
+
+  /* Deep variants: same hue, dark enough to carry white on top. The raw iOS values above are tuned for
+     large marks on a black phone screen; used as a fill behind an 18px white glyph on a near-white sheet they
+     measure 2.1-2.2:1. Identity colours stay as they are — these are only for white-on-fill. */
+  --c-red-deep: #c62a21;
+  --c-orange-deep: #a35a00;
+  --c-yellow-deep: #806000;
+  --c-green-deep: #1c7a37;
+  --c-mint-deep: #00706b;
+  --c-teal-deep: #16697c;
+  --c-blue-deep: #0062f6;
+  --c-indigo-deep: #4b48c9;
+  --c-purple-deep: #8a3bb0;
+  --c-pink-deep: #c4173f;
+  --c-gray-deep: #5a5a5f;
   --c-seg: #fdfcfb;
   --c-shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 0 0 0.5px rgb(0 0 0 / 0.03);
   --c-shadow-float: 0 18px 48px -12px rgb(0 0 0 / 0.22), 0 4px 12px -4px rgb(0 0 0 / 0.08), 0 0 0 0.5px rgb(0 0 0 / 0.06);
@@ -167,7 +193,8 @@
   --c-ink: #f5f5f7;
   --c-ink-2: #d1d1d6;
   --c-muted: #98989f;
-  --c-faint: #636366;
+  /* Was #636366, the same value as --c-seg, so the count in a selected segment was invisible (1.00:1). */
+  --c-faint: #939397;
   --c-primary: #2dd4bf;
   --c-primary-hover: #5eead4;
   --c-primary-soft: #0f2e2b;
@@ -199,6 +226,21 @@
   --c-purple: #bf5af2;
   --c-pink: #ff375f;
   --c-gray: #8e8e93;
+
+  /* Deep variants: same hue, dark enough to carry white on top. The raw iOS values above are tuned for
+     large marks on a black phone screen; used as a fill behind an 18px white glyph on a near-white sheet they
+     measure 2.1-2.2:1. Identity colours stay as they are — these are only for white-on-fill. */
+  --c-red-deep: #d1352b;
+  --c-orange-deep: #b86800;
+  --c-yellow-deep: #8f6c00;
+  --c-green-deep: #22873f;
+  --c-mint-deep: #007d78;
+  --c-teal-deep: #1a7a8c;
+  --c-blue-deep: #0a6ae0;
+  --c-indigo-deep: #5a57d6;
+  --c-purple-deep: #9a46c2;
+  --c-pink-deep: #d41f48;
+  --c-gray-deep: #6a6a70;
   --c-seg: #636366;
   --c-shadow-card: 0 0 0 0.5px rgb(255 255 255 / 0.06);
   --c-shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.7), 0 0 0 0.5px rgb(255 255 255 / 0.1);
@@ -214,7 +256,13 @@
     font-feature-settings: "cv11", "ss01";
   }
   ::selection { background: color-mix(in srgb, var(--c-primary) 25%, transparent); }
+  /* One focus ring for the whole app: solid primary at full strength (4.64:1 on canvas, 11.28:1 in dark),
+     never a 25% tint. Components must not set `outline-none`; a wrapper that owns the ring uses `focus-ring`. */
   :focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 6px; }
+  .focus-ring:focus-within { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+  /* Same ring, drawn inside the element. For a field inside a grouped list or a rounded composer, where the
+     clipping parent would cut an outset ring off and leave the field looking unfocused. */
+  .focus-ring-inset:focus-within { outline: 2px solid var(--color-primary); outline-offset: -2px; }
   button { cursor: pointer; }
   button:disabled { cursor: not-allowed; }
   /* A grid with no column template gets one column that may shrink. Without this, one wide child (a table, a long
@@ -226,9 +274,19 @@
   }
   /* Taps: no grey flash, no 300ms wait, and small icon buttons get a finger-sized hit area. */
   html { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  /* A minimum hit area on every pointer, not only a finger. WCAG 2.5.8 asks for 24x24 whatever you are
+     pointing with, and the (i) buttons that explain a clinical term are drawn at 20x20 — reachable with a
+     thumb, because the rule below grew them, but a near-miss with a mouse. -2px takes 20px to 24px. */
+  .tap { position: relative; }
+  .tap::after { content: ""; position: absolute; inset: -2px; }
+
   @media (pointer: coarse) {
     .fx-icon { position: relative; }
     .fx-icon::after { content: ""; position: absolute; inset: -6px; }
+    /* For controls drawn smaller than a finger (an (i) button, a tick, a small chip): grow the area a thumb
+       hits without changing how the control looks. -12px takes a 20px control to 44px. */
+    .tap { position: relative; }
+    .tap::after { content: ""; position: absolute; inset: -12px; }
   }
 }
 
@@ -267,6 +325,12 @@
 @utility scrollbar-thin {
   scrollbar-width: thin;
   scrollbar-color: var(--color-line-strong) transparent;
+}
+
+/* A strip that scrolls sideways and must not grow a scrollbar of its own (tab rows, chip rows). */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
 }
 
 /* iOS "material": translucent surface with a blur behind it. */
@@ -346,7 +410,6 @@
 .liquid-bubble {
   transition: transform 0.45s var(--ease-spring), box-shadow 0.3s var(--ease-out), max-width 0.5s var(--ease-out);
 }
-.liquid-bubble:hover { transform: scale(1.035); }
 .liquid-bubble:active { transform: scale(0.96); transition-duration: 0.12s; }
 
 @utility press { transition: transform 0.12s ease; &:active { transform: scale(0.97); } }
@@ -355,8 +418,9 @@
  * One vocabulary, used everywhere. Buttons get a family by purpose, and every button of that purpose moves alike:
  *   fx-primary  commit / confirm (Sign in, Save, Approve): lifts, glows in its colour, light sweeps across, ripples.
  *   fx-soft     neutral / secondary (Cancel, Open, filters): lifts a hair, ripples softly.
- *   fx-danger   destructive (Reject, Sign out, Remove): warms on hover, gives a short shake when pressed.
- *   fx-icon     tool icons (close, hide, resize, help): the glyph turns and scales, the button squeezes.
+ *   fx-danger   destructive (Reject, Sign out, Remove): warms on hover, presses in. It does not shake: a
+ *               control that flinches reads as the app objecting, and Reject is a legitimate clinical answer.
+ *   fx-icon     tool icons (close, hide, resize, help): the glyph grows slightly, the button squeezes.
  *   fx-nav      navigation rows: the glyph slides forward and the active bar grows in.
  *   fx-toggle   segmented controls, switches and chips: the choice pops when it becomes selected.
  * Durations: 120ms for presses, 200-260ms for state, 400-600ms for entrances. All of it switches off under
@@ -374,12 +438,11 @@
 .fx-soft:not(:disabled):hover { transform: translateY(-1px); box-shadow: 0 4px 12px -6px rgb(0 0 0 / 0.18); }
 .fx-primary:not(:disabled):active, .fx-soft:not(:disabled):active { transform: translateY(0) scale(0.965); transition-duration: 0.08s; }
 .fx-danger:not(:disabled):hover { background-color: var(--c-critical-bg); }
-.fx-danger:not(:disabled):active { animation: fx-shake 0.32s ease-in-out; }
-@keyframes fx-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 50% { transform: translateX(3px); } 75% { transform: translateX(-1.5px); } }
+.fx-danger:not(:disabled):active { transform: scale(0.97); }
 
 .fx-icon { transition: transform 0.14s var(--ease-out), background-color 0.2s, color 0.2s; }
 .fx-icon > .icon { transition: transform 0.28s var(--ease-spring); }
-.fx-icon:not(:disabled):hover > .icon { transform: scale(1.12) rotate(-8deg); }
+.fx-icon:not(:disabled):hover > .icon { transform: scale(1.06); }
 .fx-icon:not(:disabled):active { transform: scale(0.88); }
 
 .fx-nav { position: relative; transition: background-color 0.2s, color 0.2s, transform 0.12s; }
@@ -400,25 +463,16 @@
   margin: -6px 0 0 -6px; background: currentColor; opacity: 0.22; transform: scale(0); animation: fx-ripple 0.55s var(--ease-out) forwards; }
 @keyframes fx-ripple { to { transform: scale(var(--r, 30)); opacity: 0; } }
 
-/* Success tick for a button that just finished its job. */
-.fx-done { animation: fx-pop 0.4s var(--ease-spring); }
-
 /* ---------------------------------------------------------------- surfaces */
-/* A new page slides up and comes into focus. */
-.page-enter { animation: page-enter 0.42s var(--ease-out) both; }
-@keyframes page-enter { from { opacity: 0; transform: translateY(10px); filter: blur(3px); } to { opacity: 1; transform: none; filter: none; } }
+/* A new page fades in, briefly. It used to rise and un-blur over 0.42s, with the rows behind it arriving on a
+   staggered delay out to 0.79s — nearly a second before a screen was fully legible, on every single navigation.
+   A clinician reads this between interruptions; motion that delays reading is motion that costs something. */
+.page-enter { animation: page-enter 0.16s var(--ease-out) both; }
+@keyframes page-enter { from { opacity: 0; } to { opacity: 1; } }
 
 /* Children arrive one after another. */
-.stagger > * { animation: rise 0.45s var(--ease-out) both; }
-.stagger > :nth-child(1) { animation-delay: 0.02s; } .stagger > :nth-child(2) { animation-delay: 0.06s; }
-.stagger > :nth-child(3) { animation-delay: 0.1s; } .stagger > :nth-child(4) { animation-delay: 0.14s; }
-.stagger > :nth-child(5) { animation-delay: 0.18s; } .stagger > :nth-child(6) { animation-delay: 0.22s; }
-.stagger > :nth-child(7) { animation-delay: 0.26s; } .stagger > :nth-child(8) { animation-delay: 0.3s; }
-.stagger > :nth-child(n+9) { animation-delay: 0.34s; }
-.stagger-rows > tr { animation: rise 0.4s var(--ease-out) both; }
-.stagger-rows > tr:nth-child(1) { animation-delay: 0.03s; } .stagger-rows > tr:nth-child(2) { animation-delay: 0.06s; }
-.stagger-rows > tr:nth-child(3) { animation-delay: 0.09s; } .stagger-rows > tr:nth-child(4) { animation-delay: 0.12s; }
-.stagger-rows > tr:nth-child(5) { animation-delay: 0.15s; } .stagger-rows > tr:nth-child(n+6) { animation-delay: 0.18s; }
+/* Staggered list entrances were removed: rows that arrive one at a time cannot be scanned, and these sit
+   on lists that carry safety state. */
 
 /* Cards you can act on rise towards the pointer. */
 .lift { transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out); }
@@ -435,7 +489,6 @@
 .flash { animation: flash 0.9s ease-out; }
 @keyframes flash { 0% { background-color: color-mix(in srgb, var(--c-primary) 22%, transparent); } 100% { background-color: transparent; } }
 
-.heartbeat-hover:hover .icon { animation: heartbeat 1.2s ease-in-out infinite; }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 .sheet-in { animation: sheet-in 0.42s var(--ease-out) both; }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
@@ -451,39 +504,15 @@
 @keyframes toast-out { to { opacity: 0; transform: translateY(8px) scale(0.96); } }
 @keyframes toast-life { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
-/* ---------------------------------------------------------------- sign-in */
-.aurora { position: absolute; border-radius: 9999px; filter: blur(70px); opacity: 0.55; will-change: transform; }
-.aurora-a { animation: drift-a 22s ease-in-out infinite alternate; }
-.aurora-b { animation: drift-b 26s ease-in-out infinite alternate; }
-.aurora-c { animation: drift-c 30s ease-in-out infinite alternate; }
-@keyframes drift-a { to { transform: translate(18vw, 8vh) scale(1.15); } }
-@keyframes drift-b { to { transform: translate(-16vw, 12vh) scale(0.9); } }
-@keyframes drift-c { to { transform: translate(10vw, -14vh) scale(1.2); } }
-.ecg-line { stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: ecg 4.8s cubic-bezier(0.6, 0, 0.4, 1) infinite; }
-@keyframes ecg { 0% { stroke-dashoffset: 1400; opacity: 0; } 8% { opacity: 1; } 60% { stroke-dashoffset: 0; opacity: 1; } 100% { stroke-dashoffset: 0; opacity: 0; } }
-.heartbeat { animation: heartbeat 2.4s ease-in-out infinite; }
-@keyframes heartbeat { 0%, 40%, 100% { transform: scale(1); } 10% { transform: scale(1.08); } 20% { transform: scale(0.98); } 30% { transform: scale(1.05); } }
-.role-card { transition: transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out), border-color 0.3s; }
-.role-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px -14px color-mix(in srgb, var(--tint) 60%, transparent), var(--c-shadow-card); }
-.role-card:hover .role-tile { transform: rotate(-8deg) scale(1.1); }
-.role-card .role-tile { transition: transform 0.4s var(--ease-spring); }
-.role-card .role-go { opacity: 0; transform: translateX(-6px); transition: opacity 0.2s, transform 0.3s var(--ease-spring); }
-.role-card:hover .role-go, .role-card:focus-visible .role-go { opacity: 1; transform: none; }
-.shake { animation: shake 0.42s ease-in-out; }
-@keyframes shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(2px); } }
-.zoom-away { animation: zoom-away 0.55s var(--ease-out) forwards; }
-@keyframes zoom-away { to { opacity: 0; transform: scale(1.06); filter: blur(6px); } }
+/* The sign-in page's aurora blobs, animated ECG line, heartbeat, tilting role cards and zoom-away transition
+   were deleted with the decoration itself; what remains below is still in use. */
 .morph-in { animation: morph-in 0.5s var(--ease-spring) both; }
 @keyframes morph-in { from { opacity: 0; transform: scale(0.6) rotate(-12deg); } to { opacity: 1; transform: none; } }
 
 /* ---------------------------------------------------------------- agent buddy */
-.buddy-bob { animation: buddy-bob 3.2s ease-in-out infinite; transform-origin: 50% 90%; }
-@keyframes buddy-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-2.5%) rotate(-2deg); } }
-.buddy-blink { animation: buddy-blink 4.6s infinite; transform-origin: center; transform-box: fill-box; }
-@keyframes buddy-blink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
-.sprout-sway { animation: sprout-sway 3.8s ease-in-out infinite; transform-origin: 50% 100%; transform-box: fill-box; }
-@keyframes sprout-sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
-.buddy-wave { animation: fx-pop 0.5s var(--ease-spring); }
+/* The mascot's bob, blink and sway ran forever, on every agent avatar on screen at once — 41 of them on the
+   governance page. Continuous animation belongs to things that are actually in progress; everything else it
+   teaches the eye to ignore, including the things that are. */
 
 /* ---------------------------------------------------------------- reduced motion */
 @media (prefers-reduced-motion: reduce) {

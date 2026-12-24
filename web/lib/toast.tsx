@@ -14,7 +14,9 @@ const listeners = new Set<(t: Item) => void>();
 let seq = 0;
 
 export function toast(text: string, tone: ToastTone = "ok", opts: ToastOptions = {}) {
-  const life = tone === "error" ? 5000 : opts.action ? 5000 : opts.detail ? 3600 : 2800;
+  // A failure waits to be read and dismissed. Five seconds was long enough for a nurse to walk away
+  // believing a handover had been sent. Everything else still fades on its own.
+  const life = tone === "error" ? 0 : opts.action ? 5000 : opts.detail ? 3600 : 2800;
   const item = { id: ++seq, text, tone, life, ...opts };
   listeners.forEach((l) => l(item));
 }
@@ -37,6 +39,7 @@ export function Toaster() {
   useEffect(() => {
     const add = (t: Item) => {
       setItems((l) => [...l.filter((x) => x.text !== t.text).slice(-2), t]);
+      if (!t.life) return; // life 0: it stays until the person dismisses it
       timers.current.set(t.id, [
         setTimeout(() => setItems((l) => l.map((x) => (x.id === t.id ? { ...x, leaving: true } : x))), t.life),
         setTimeout(() => setItems((l) => l.filter((x) => x.id !== t.id)), t.life + 300),
@@ -51,23 +54,25 @@ export function Toaster() {
         const look = LOOK[t.tone];
         return (
           <div key={t.id} role={t.tone === "error" ? "alert" : "status"} style={{ ["--life" as string]: `${t.life}ms`, ["--tone" as string]: look.color }}
-            className={cx("toast pointer-events-auto relative flex max-w-[min(460px,92vw)] items-center gap-2.5 overflow-hidden rounded-[20px] glass-dark py-2 pr-2 pl-2.5 text-white",
+            className={cx("toast pointer-events-auto relative flex max-w-[min(460px,92vw)] gap-2.5 overflow-hidden rounded-[20px] glass-dark py-2 pr-2 pl-2.5 text-white",
+              t.tone === "error" ? "items-start" : "items-center",
               t.leaving ? "toast-out" : "toast-in")}>
             <span className="toast-icon grid h-7 w-7 shrink-0 place-items-center rounded-full" style={{ color: look.color, background: `color-mix(in srgb, ${look.color} 18%, transparent)` }}>
               <Icon name={t.icon ?? look.icon} size={18} fill />
             </span>
             <span className="min-w-0 flex-1 pr-1">
-              <span className="block truncate text-[13px] font-semibold">{t.text}</span>
-              {t.detail && <span className="block truncate text-[11.5px] text-white/60">{t.detail}</span>}
+              {/* An error wraps: the reason a write failed is never worth cutting off at one line. */}
+              <span className={cx("block text-body font-semibold", t.tone === "error" ? "break-words" : "truncate")}>{t.text}</span>
+              {t.detail && <span className={cx("block text-caption text-white/60", t.tone === "error" ? "break-words" : "truncate")}>{t.detail}</span>}
             </span>
             {t.action && (
               <button onClick={() => { t.action!.run(); dismiss(t.id); }}
-                className="fx-soft h-7 shrink-0 rounded-full bg-white/14 px-3 text-[12px] font-semibold hover:bg-white/22">{t.action.label}</button>
+                className="fx-soft h-7 shrink-0 rounded-full bg-white/14 px-3 text-caption font-semibold hover:bg-white/22">{t.action.label}</button>
             )}
             <button aria-label="Dismiss" onClick={() => dismiss(t.id)} className="fx-icon grid h-7 w-7 shrink-0 place-items-center rounded-full text-white/50 hover:bg-white/10 hover:text-white">
               <Icon name="close" size={15} />
             </button>
-            <span aria-hidden className="toast-life absolute inset-x-0 bottom-0 h-[2px] origin-left" style={{ background: look.color }} />
+            {t.life > 0 && <span aria-hidden className="toast-life absolute inset-x-0 bottom-0 h-[2px] origin-left" style={{ background: look.color }} />}
           </div>
         );
       })}

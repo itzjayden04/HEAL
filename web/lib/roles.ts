@@ -138,9 +138,9 @@ export const ROLE_ICON: Record<string, string> = {
 
 // Manifest colour names -> system colours.
 const COLOR: Record<string, string> = {
-  sky: "var(--c-blue)", blue: "var(--c-blue)", rose: "var(--c-pink)", pink: "var(--c-pink)", red: "var(--c-red)",
-  orange: "var(--c-orange)", amber: "var(--c-orange)", indigo: "var(--c-indigo)", violet: "var(--c-purple)",
-  teal: "var(--c-teal)", emerald: "var(--c-green)", slate: "#8E8E93",
+  sky: "var(--c-blue-deep)", blue: "var(--c-blue-deep)", rose: "var(--c-pink-deep)", pink: "var(--c-pink-deep)", red: "var(--c-red-deep)",
+  orange: "var(--c-orange-deep)", amber: "var(--c-orange-deep)", indigo: "var(--c-indigo-deep)", violet: "var(--c-purple-deep)",
+  teal: "var(--c-teal-deep)", emerald: "var(--c-green-deep)", slate: "var(--c-gray-deep)",
 };
 export const roleColor = (c: string | null | undefined) => (c && COLOR[c]) || "var(--c-primary)";
 
