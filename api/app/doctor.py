@@ -24,7 +24,7 @@ from sqlalchemy import select
 
 from app import pgx
 from app.autonomy import tool
-from app.dosing import DosingError, compute_dose
+from app.dosing import FREQ_PER_DAY, DosingError, allergy_check, compute_dose, per_day  # noqa: F401  (FREQ_PER_DAY and per_day live in app/dosing.py now, one table for the app)
 from app.models import ClinicalNote, Encounter, FormularyDrug, Patient, Tier
 
 ADVISORY = "Second opinion for comparison only. You examine the patient and decide."
@@ -306,8 +306,6 @@ def diagnosis_compare(ctx, encounter_id: int, my_diagnosis: str, presentation: s
 
 
 # ---------------------------------------------------------------- prescription
-FREQ_PER_DAY = [(r"every 4 h", 6), (r"every 6 h", 4), (r"every 8 h", 3), (r"every 12 h", 2), (r"every 24 h|once daily|daily", 1),
-                (r"once", 1), (r"four times", 4), (r"three times", 3), (r"twice", 2)]
 FREQUENCIES = ["once", "every 4 h PRN", "every 4 h", "every 6 h", "every 6 h PRN", "every 8 h", "every 8 h PRN", "every 12 h", "every 24 h"]
 INTERACTIONS = [
     ({"NSAID"}, {"Anticoagulant", "Antiplatelet"}, "NSAID with an anticoagulant or antiplatelet raises bleeding risk."),
@@ -316,11 +314,6 @@ INTERACTIONS = [
     ({"Aminoglycoside"}, {"Loop diuretic", "Glycopeptide"}, "Aminoglycoside with a loop diuretic or vancomycin raises kidney and hearing toxicity."),
     ({"Anticoagulant"}, {"Antiplatelet"}, "Anticoagulant with antiplatelet: check that both are intended."),
 ]
-
-
-def per_day(freq: str) -> int:
-    f = freq.lower()
-    return next((n for pat, n in FREQ_PER_DAY if re.search(pat, f)), 1)
 
 
 def check_line(drug: FormularyDrug | None, patient: Patient, line: dict) -> dict:
@@ -356,7 +349,13 @@ def _dose_check(drug: FormularyDrug | None, patient: Patient, line: dict) -> dic
     try:
         r = compute_dose(drug, patient)
     except DosingError as e:
-        out.update(verdict="warn", flags=[str(e)], heal=None)
+        # No dose can be worked out, but the allergy check never needed one: its caution must not be lost here.
+        flags, verdict = [str(e)], "warn"
+        state, note = allergy_check(drug, patient)
+        if state in ("blocked", "caution"):
+            flags.append(note)
+            verdict = "block" if state == "blocked" else "warn"
+        out.update(verdict=verdict, flags=flags, heal=None)
         return out
     out["heal"] = r.as_dict()
     flags, worst = [], "ok"
@@ -389,10 +388,10 @@ def _dose_check(drug: FormularyDrug | None, patient: Patient, line: dict) -> dic
         flags += [w for w in r.warnings if w not in flags]
         if r.warnings:
             worse("warn")
-    allergies = {a.lower() for a in patient.allergies or []}
-    if "penicillin" in allergies and drug.drug_class == "Cephalosporin":
-        flags.append("Penicillin allergy recorded: small cross-reactivity risk with cephalosporins. Check what the reaction was.")
-        worse("warn")
+    state, note = allergy_check(drug, patient)  # the one allergy table, in app/dosing.py
+    if state in ("blocked", "caution") and note not in flags:
+        flags.append(note)
+        worse("block" if state == "blocked" else "warn")
     out.update(flags=flags, verdict=worst, per_day=per_day(freq))
     return out
 

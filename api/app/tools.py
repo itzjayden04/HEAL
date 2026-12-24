@@ -5,7 +5,7 @@ from datetime import date
 from sqlalchemy import func, select
 
 from app.autonomy import tool
-from app.dosing import compute_dose
+from app.dosing import allergy_status, compute_dose
 from app.llm import get_llm
 from app.models import Bed, Encounter, FormularyDrug, Patient, Task, Tier
 from app.stay import ED_WARDS
@@ -174,8 +174,14 @@ def suggest_triage(ctx, encounter_id: int) -> dict:
 
 # ---------- drafting helpers ----------
 def _patient_line(p: Patient) -> str:
-    age = (date.today() - p.date_of_birth).days // 365 if p.date_of_birth else "?"
-    allergies = ", ".join(p.allergies or []) or "none known"
+    from app.precision import age_years  # counted by the birthday, not days // 365
+
+    age = age_years(p.date_of_birth) if p.date_of_birth else "?"
+    # Never "none known": nobody asked and nothing to report are different facts, and the model writes this
+    # line straight into notes and referrals.
+    allergies = {"recorded": ", ".join(p.allergies or []),
+                 "none_confirmed": "no known allergies, confirmed with the patient",
+                 "not_confirmed": "not confirmed with the patient yet"}[allergy_status(p)]
     return f"{p.full_name}, {age}{p.sex}, {p.mrn}. Weight {p.weight_kg or '?'} kg, eGFR {p.egfr or '?'}. Allergies: {allergies}."
 
 

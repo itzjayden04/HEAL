@@ -1,4 +1,4 @@
-"""Liaison routing and staff sign-in. Need Postgres like test_autonomy.py."""
+"""Liaison routing and staff sign-in. Tests using the db fixture need Postgres, like test_autonomy.py."""
 
 import os
 
@@ -28,12 +28,14 @@ def _db_available() -> bool:
         return False
 
 
-pytestmark = pytest.mark.skipif(not _db_available(), reason="no Postgres for tests")
+NO_DB = not _db_available()
 DRUGS = ["Paracetamol IV", "Paracetamol PO", "Ceftriaxone", "Amoxicillin"]
 
 
 @pytest.fixture()
 def db():
+    if NO_DB:
+        pytest.skip("no Postgres for tests")
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as s:
@@ -283,3 +285,40 @@ def test_a_bundle_the_keywords_are_unsure_of_goes_to_the_model(monkeypatch):
     assert llm.calls == 1
     # The second medicine doesn't inherit the first one's drug, and the bed the model left out still runs.
     assert [(g.intent, g.fields.get("drug")) for g in c.guesses] == [("medication", "Ceftriaxone"), ("medication", None), ("beds", None)]
+
+
+# ---------------------------------------------------------------- no database needed
+def _turn(rows, **result):
+    from app.models import LiaisonMessage, LiaisonThread
+    from tests.test_signoff import FakeDb
+
+    db = FakeDb(*rows)
+    turn = L.Turn.__new__(L.Turn)
+    turn.db, turn.leaves, turn.drugs = db, [], DRUGS
+    turn.thread, turn.message = LiaisonThread(id="LT-1", role="ed_physician"), LiaisonMessage(id=1)
+    turn.run = lambda *_a, **_k: result
+    return turn
+
+
+def test_a_precision_answer_carries_its_card():
+    p = Patient(id=7, full_name="Nur Izzati", mrn="HEAL-PGX1")
+    card = {"patient": {"id": 7}, "lines": ["Genes: HLA-B*15:02 positive."], "encounter_id": 3, "drug": None}
+    turn = _turn([p], **card)
+    turn.do_precision(classifier.Guess("precision", "is carbamazepine safe", 0.9, {}), 1, p, None, False, None)
+    leaf = turn.leaves[0]
+    assert leaf["card"]["type"] == "precision" and leaf["card"]["data"] == card and leaf["card"]["checked_at"]
+    assert "Genes: HLA-B*15:02 positive." in leaf["summary"]  # the words stay, for screens that don't draw the card
+    turn.do_task(classifier.Guess("task", "call the porter", 0.9, {}), 2, p, None, False, None)
+    assert "card" not in turn.leaves[1]
+
+
+def test_age_counts_birthdays_not_days():
+    from datetime import date, timedelta
+
+    today = date.today()
+    tomorrow = today + timedelta(days=1)
+    dob = tomorrow.replace(year=tomorrow.year - 65, day=min(tomorrow.day, 28) if tomorrow.month == 2 else tomorrow.day)
+    if dob.replace(year=today.year) <= today:
+        pytest.skip("29 February")
+    facts = L._patient_facts(Patient(date_of_birth=dob, sex="F", allergies=[]), None)
+    assert facts.startswith(f"Age {today.year - dob.year - 1};")

@@ -368,7 +368,9 @@ class Turn:
     def do_precision(self, g, seq, p, enc, verify, note):
         r = self.run("liaison", "precision.review", patient_id=p.id, drug_name=g.fields.get("drug"), question=g.text)
         text = f"{p.full_name} ({p.mrn}): " + " ".join(r["lines"]) + " Open the patient for the full card. The prescriber decides."
-        self.leaf(g, "done", text, seq, patient=p, encounter_id=r.get("encounter_id"), result=r, note=note)
+        leaf = self.leaf(g, "done", text, seq, patient=p, encounter_id=r.get("encounter_id"), result=r, note=note)
+        # The tool's own data for the screen to draw. Never written by the language model.
+        leaf["card"] = {"type": "precision", "checked_at": datetime.now(timezone.utc).isoformat(), "data": r}
 
     def do_discharge(self, g, seq, p, enc, verify, note):
         if enc is None:
@@ -752,9 +754,9 @@ def _patient_facts(patient: Patient | None, enc: Encounter | None) -> str:
     """De-identified facts only: no name or MRN goes to the model."""
     if patient is None:
         return "No patient selected."
-    from datetime import date
+    from app.precision import _age
 
-    age = (date.today() - patient.date_of_birth).days // 365 if patient.date_of_birth else None
+    age = _age(patient)
     bits = [f"Age {age}" if age is not None else "", f"sex {patient.sex}",
             f"allergies: {', '.join(patient.allergies) if patient.allergies else 'none recorded'}"]
     if enc is not None:

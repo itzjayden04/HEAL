@@ -1,4 +1,4 @@
-"""Staff messages: channels, who sees what, priority order, search, replies and read state. Needs Postgres."""
+"""Staff messages: channels, who sees what, priority order, search, replies and read state. The route tests need Postgres."""
 
 import os
 
@@ -24,11 +24,13 @@ def _db_available() -> bool:
         return False
 
 
-pytestmark = pytest.mark.skipif(not _db_available(), reason="no Postgres for tests")
+NO_DB = not _db_available()
 
 
 @pytest.fixture()
 def client():
+    if NO_DB:
+        pytest.skip("no Postgres for tests")
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     with SessionLocal() as s:
@@ -85,3 +87,29 @@ def test_search_sort_star_and_groups(client):
     doc = _as(client, "ed_physician")
     assert any(m["subject"] == "Handover at 7" for m in client.get(f"/api/messages?box=group:{g['id']}", headers=doc).json())
     assert not any(m["subject"] == "Handover at 7" for m in client.get("/api/messages", headers=_as(client, "porter")).json())
+
+
+def test_the_inbox_costs_the_same_however_full_it_is():
+    """The inbox is polled, so names and patients are looked up together, not once per message. No database needed."""
+    from datetime import datetime, timedelta, timezone
+
+    from app import messages as M
+    from app.models import Message, MessageGroup, Patient, User
+    from tests.test_signoff import FakeDb
+
+    now = datetime(2026, 12, 20, tzinfo=timezone.utc)
+
+    def box(n):
+        rows = [MessageGroup(id=7, name="Sepsis watch", members=["ed_nurse"]), User(id=1, username="ed_nurse", display_name="Nurse N")]
+        for i in range(n):
+            channel, target = [("group", "7"), ("personnel", "ed_nurse"), ("department", "ed"), ("general", None)][i % 4]
+            rows.append(Patient(id=i, full_name=f"Patient {i}", mrn=f"M{i}"))
+            rows.append(Message(id=100 + i, channel=channel, target=target, subject=f"s{i}", body="b", priority="normal", sender_name="HEAL",
+                                patient_id=i, created_at=now, last_activity_at=now + timedelta(minutes=i)))
+        db = FakeDb(*rows)
+        return M.inbox(db, "ed_nurse", "ed_nurse", sort="oldest"), db.queries
+
+    (few, a), (many, b) = box(4), box(40)
+    assert a == b and len(many) == 40
+    assert [m["where"] for m in few] == ["Sepsis watch", "Nurse N", "Emergency", "Everyone"]
+    assert few[1]["patient"] == {"id": 1, "name": "Patient 1", "mrn": "M1"}
