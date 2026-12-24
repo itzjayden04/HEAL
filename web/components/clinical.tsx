@@ -8,6 +8,7 @@ import { age, ago, clock, duration, minutesSince } from "@/lib/format";
 import { ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import type { Approval, Patient, Vitals } from "@/lib/types";
+import { Bump } from "./motion";
 import { BedPicker } from "./stay";
 import {
   AllergyTag, AllergyValue, CheckGrid, geneFindingFor, GeneChips, genesFor, KidneyValue, notInChecks, OFF_LOOK, OffNote,
@@ -46,13 +47,13 @@ const VITALS: { key: keyof Vitals; label: string; unit: string; off: (v: number)
 
 export function VitalsGrid({ vitals, cols = 4 }: { vitals: Vitals; cols?: 3 | 4 }) {
   return (
-    <div className={cx("grid gap-2", cols === 4 ? "grid-cols-[repeat(auto-fill,minmax(124px,1fr))]" : "grid-cols-2 sm:grid-cols-3")}>
+    <div className={cx("grid gap-2", cols === 4 ? "grid-cols-[repeat(auto-fill,minmax(142px,1fr))]" : "grid-cols-2 sm:grid-cols-3")}>
       {VITALS.map(({ key, label, unit, off }) => {
         const v = vitals[key];
         const way = v == null ? null : off(v);
         const value = key === "sbp" && v != null ? `${v}/${vitals.dbp ?? "–"}` : v ?? "–";
         return (
-          <div key={key} className={cx("rounded-lg px-3 py-2.5", way ? "bg-critical-bg" : "bg-canvas")}>
+          <div key={key} className={cx("rounded-lg px-3 py-2.5", way ? "bg-critical-bg" : "bg-well")}>
             <div className="flex items-center justify-between whitespace-nowrap text-caption text-muted">
               <span>{label}<OffNote off={way} /></span>
               {way && <Icon name={OFF_LOOK[way].icon} size={13} className="text-critical" />}
@@ -118,14 +119,16 @@ export function OrderTrack({ a }: { a: Approval }) {
     : !given ? "The ward can give it."
     : `Given${by}.`;
   return (
-    <div className="rounded-[12px] bg-canvas px-3 py-2.5">
+    <div className="rounded-[12px] bg-well px-3 py-2.5">
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption">
         {steps.map((s, i) => (
           <li key={s.label} className="flex items-center gap-2">
-            {i > 0 && <span aria-hidden className={cx("h-px w-4", s.done ? "bg-ok" : "bg-line-strong")} />}
+            {i > 0 && <span aria-hidden className="relative h-0.5 w-4 overflow-hidden rounded-full bg-line-strong">
+              <span className={cx("absolute inset-0 origin-left bg-ok transition-transform duration-500 ease-out", s.done ? "scale-x-100" : "scale-x-0")} />
+            </span>}
             <span className={cx("flex items-center gap-1 font-semibold",
               stopped && i > 0 ? "text-muted line-through" : s.done ? "text-ok" : i === at ? "text-t2" : "text-muted")}>
-              <Icon name={s.done ? "check_circle" : i === at ? "hourglass_top" : "radio_button_unchecked"} size={14} fill={s.done} />{s.label}
+              <Bump on={s.done}><Icon name={s.done ? "check_circle" : i === at ? "hourglass_top" : "radio_button_unchecked"} size={14} fill={s.done} /></Bump>{s.label}
             </span>
           </li>
         ))}
@@ -338,12 +341,12 @@ function ApprovalCardBody({ a, compact = false, onDone }: { a: Approval; compact
             While the checks are still running the row is held empty rather than filled with a verdict that is
             about to change. */}
         {medicine && (checking
-          ? <div aria-hidden className="h-[68px] animate-shimmer rounded-[12px] bg-well" />
+          ? <div aria-hidden className="scan h-[68px] rounded-[12px] bg-well" />
           : <CheckGrid checks={checks} hideAdvice={blocked} />)}
         {medicine && <OrderTrack a={a} />}
         {a.action === "imaging_order" && p.reason && <p className="text-ink-2">{p.reason}</p>}
         {open && (p.steps || p.reasons) && (
-          <div className="rounded-lg bg-canvas px-3 py-2.5">
+          <div className="rounded-lg bg-well px-3 py-2.5">
             <p className="mb-1.5 flex items-center gap-1.5 text-label font-semibold uppercase text-faint">
               <Icon name="function" size={14} /> Working {a.action === "triage_level" && <span className="normal-case tracking-normal">· score {p.score}</span>}
             </p>
@@ -387,7 +390,7 @@ function ApprovalCardBody({ a, compact = false, onDone }: { a: Approval; compact
         {/* Sign and Reject only. The reasons open in place on Reject, so they are not in the way of every
             approval. Chips are 24px tall, 44px to a finger (.tap), real buttons, and take the app's focus ring. */}
         {!decided && mine && !checking && rejecting && (
-          <div role="group" aria-label="Why you are rejecting it" className="flex flex-wrap items-center gap-1.5">
+          <div role="group" aria-label="Why you are rejecting it" className="animate-rise flex flex-wrap items-center gap-1.5">
             <span className="text-caption text-ink-2">Reason</span>
             {["Not indicated", "Wrong patient", "Already done", "Will do it differently", ...(unsafe ? ["Blocked by a safety check"] : [])].map((r, i) => (
               <button key={r} type="button" ref={i === 0 ? firstReason : undefined} aria-pressed={why === r} onClick={() => setWhy(why === r ? null : r)}
@@ -399,7 +402,7 @@ function ApprovalCardBody({ a, compact = false, onDone }: { a: Approval; compact
         {/* The second stage of the signature: what is being signed, for whom, by whom, and at what time. The name
             here is the name the server records as the signer. */}
         {!decided && mine && confirming && (
-          <div className="grid gap-2 rounded-[12px] border border-primary-line bg-primary-soft/50 px-3.5 py-3">
+          <div className="animate-rise grid gap-2 rounded-[12px] border border-primary-line bg-primary-soft/50 px-3.5 py-3">
             <p className="text-caption font-semibold uppercase tracking-[0.06em] text-faint">You are about to sign</p>
             <dl className="grid gap-1 text-body">
               <div className="flex gap-2">

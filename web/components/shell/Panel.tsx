@@ -69,7 +69,7 @@ export function JobList({ jobs, compact = false }: { jobs: Task[]; compact?: boo
         <thead><tr><th>Priority</th><th>Job</th><th>Patient</th><th>From</th><th>For</th><th>Waiting</th><th /></tr></thead>
         <tbody className="stagger-rows">
           {rows.map(({ t, pr, p, waited }) => (
-            <tr key={t.id} className="transition-colors hover:bg-canvas">
+            <tr key={t.id} className="transition-colors hover:bg-well">
               <td><Pill tone={PRIORITY_TONE[pr]}>{PRIORITY_LABEL[pr]}</Pill></td>
               <td className="max-w-[320px] truncate font-medium">{t.title}</td>
               <td className="whitespace-nowrap text-ink-2">{p?.full_name ?? "–"}</td>

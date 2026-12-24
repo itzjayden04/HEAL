@@ -12,6 +12,7 @@
  */
 @theme {
   --font-sans: "Inter Variable", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
 
   /* Type scale. Five steps with real gaps, because the whole point of a scale is that size alone tells you
@@ -114,39 +115,40 @@
   }
 }
 
-/* Light: soft, warm off-whites instead of pure white, so long shifts are easier on the eyes.
+/* Light: white cards on a sage page inside a bottle-green frame. The page has to be clearly darker than the cards,
+   or nothing on it stands out: paper on paper was the old look and it read as unfinished.
    No surface is #fff; contrast between ink and surfaces still clears WCAG AA. */
 :root {
   color-scheme: light;
-  --c-canvas: #f5f3f0;
-  --c-surface: #fbfbf9;
-  --c-elevated: #fdfcfb;
-  --c-well: #f3f2ef;
-  --c-line: #eae9e4;
-  --c-line-strong: #d8d6d0;
-  --c-ink: #232325;
-  --c-ink-2: #3d3c3a;
-  --c-muted: #67655f;
+  --c-canvas: #dce7e0;
+  --c-surface: #fbfdfb;
+  --c-elevated: #fefffe;
+  --c-well: #eaf1ec;
+  --c-line: #d7e1da;
+  --c-line-strong: #b5c6bc;
+  --c-ink: #14231f;
+  --c-ink-2: #2f423b;
+  --c-muted: #4f615a;
   /* Text colours are set to clear 4.5:1 on canvas, surface, well and their own tint (measured 23 Dec 2026).
-     The hues are unchanged, so the warm paper and teal theme stays as it is. */
-  --c-faint: #716d66;
-  --c-primary: #0b7b71;
-  --c-primary-hover: #0b7f75;
-  --c-primary-soft: #e6f6f4;
-  --c-primary-line: #a7e3dc;
+     Checked again on the sage page on 24 Dec 2026. */
+  --c-faint: #566860;
+  --c-primary: #0a6658;
+  --c-primary-hover: #085347;
+  --c-primary-soft: #dcf1ea;
+  --c-primary-line: #93cfc0;
   --c-on-primary: #ffffff;
-  --c-t1: #0062f6;
+  --c-t1: #0053cc;
   --c-t1-bg: #eaf2ff;
   --c-t1-line: #bcd5ff;
-  --c-t2: #ac5700;
+  --c-t2: #924800;
   --c-t2-bg: #fff5e5;
   --c-t2-line: #ffd9a1;
   --c-t2-edge: #ff9500;
   --c-t3: #1c1c1e;
-  --c-critical: #d42219;
-  --c-critical-bg: #ffeceb;
-  --c-critical-line: #ffc4c0;
-  --c-ok: #197e39;
+  --c-critical: #ba1f17;
+  --c-critical-bg: #ffe9e7;
+  --c-critical-line: #f6b3ae;
+  --c-ok: #12692d;
   --c-ok-bg: #e8f8ed;
   --c-ok-line: #b7e8c6;
   --c-info: #007aff;
@@ -176,29 +178,29 @@
   --c-purple-deep: #8a3bb0;
   --c-pink-deep: #c4173f;
   --c-gray-deep: #5a5a5f;
-  --c-seg: #fdfcfb;
-  --c-shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 0 0 0.5px rgb(0 0 0 / 0.03);
-  --c-shadow-float: 0 18px 48px -12px rgb(0 0 0 / 0.22), 0 4px 12px -4px rgb(0 0 0 / 0.08), 0 0 0 0.5px rgb(0 0 0 / 0.06);
+  --c-seg: #ffffff;
+  --c-shadow-card: 0 1px 1px rgb(10 48 40 / 0.05), 0 10px 26px -16px rgb(10 48 40 / 0.34), 0 0 0 0.5px rgb(10 48 40 / 0.07);
+  --c-shadow-float: 0 22px 54px -14px rgb(8 40 34 / 0.38), 0 4px 12px -4px rgb(8 40 34 / 0.12), 0 0 0 0.5px rgb(8 40 34 / 0.08);
 }
 
-/* Dark: true black canvas with elevated greys, iOS dark system colours. */
+/* Dark: the same green world at night, not grey on black. */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --c-canvas: #000000;
-  --c-surface: #1c1c1e;
-  --c-elevated: #2c2c2e;
-  --c-well: #2c2c2e;
-  --c-line: #38383a;
-  --c-line-strong: #48484a;
-  --c-ink: #f5f5f7;
-  --c-ink-2: #d1d1d6;
-  --c-muted: #98989f;
+  --c-canvas: #091714;
+  --c-surface: #12241f;
+  --c-elevated: #1a302a;
+  --c-well: #1b322b;
+  --c-line: #264039;
+  --c-line-strong: #3a574e;
+  --c-ink: #eff7f2;
+  --c-ink-2: #cbdad2;
+  --c-muted: #9fb4ab;
   /* Was #636366, the same value as --c-seg, so the count in a selected segment was invisible (1.00:1). */
-  --c-faint: #939397;
-  --c-primary: #2dd4bf;
-  --c-primary-hover: #5eead4;
-  --c-primary-soft: #0f2e2b;
-  --c-primary-line: #1d5c55;
+  --c-faint: #93a9a0;
+  --c-primary: #4fd6b8;
+  --c-primary-hover: #7ee6cf;
+  --c-primary-soft: #123a32;
+  --c-primary-line: #23665a;
   --c-on-primary: #04201d;
   --c-t1: #64a8ff;
   --c-t1-bg: #0f2240;
@@ -241,8 +243,8 @@
   --c-purple-deep: #9a46c2;
   --c-pink-deep: #d41f48;
   --c-gray-deep: #6a6a70;
-  --c-seg: #636366;
-  --c-shadow-card: 0 0 0 0.5px rgb(255 255 255 / 0.06);
+  --c-seg: #335a4f;
+  --c-shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 0 0 0.5px rgb(255 255 255 / 0.05), 0 12px 28px -18px rgb(0 0 0 / 0.8);
   --c-shadow-float: 0 24px 60px -12px rgb(0 0 0 / 0.7), 0 0 0 0.5px rgb(255 255 255 / 0.1);
 }
 
@@ -255,6 +257,8 @@
     line-height: var(--text-body--line-height);
     font-feature-settings: "cv11", "ss01";
   }
+  /* Headings carry the character. Numbers, doses and everything read closely stay in Inter. */
+  h1, h2 { font-family: var(--font-display); }
   ::selection { background: color-mix(in srgb, var(--c-primary) 25%, transparent); }
   /* One focus ring for the whole app: solid primary at full strength (4.64:1 on canvas, 11.28:1 in dark),
      never a 25% tint. Components must not set `outline-none`; a wrapper that owns the ring uses `focus-ring`. */
@@ -357,7 +361,7 @@
  *   glass-dark  dark glass for toasts and tooltips, the same in both themes.
  * Readers who ask for less transparency, and browsers without backdrop-filter, get near-solid surfaces. */
 :root {
-  --glass-tint: rgb(253 252 250 / 0.66);
+  --glass-tint: rgb(250 253 251 / 0.8);
   --glass-tint-pill: rgb(253 252 250 / 0.72);
   --glass-tint-bar: rgb(251 251 249 / 0.70);
   --glass-edge: rgb(0 0 0 / 0.08);
@@ -365,9 +369,9 @@
   --glass-blur: blur(28px) saturate(185%);
 }
 :root[data-theme="dark"] {
-  --glass-tint: rgb(40 41 46 / 0.62);
-  --glass-tint-pill: rgb(40 41 46 / 0.70);
-  --glass-tint-bar: rgb(28 28 31 / 0.68);
+  --glass-tint: rgb(24 46 40 / 0.78);
+  --glass-tint-pill: rgb(24 46 40 / 0.78);
+  --glass-tint-bar: rgb(12 28 24 / 0.72);
   --glass-edge: rgb(255 255 255 / 0.10);
   --glass-hi: rgb(255 255 255 / 0.10);
   --glass-blur: blur(28px) saturate(160%);
@@ -414,6 +418,71 @@
 
 @utility press { transition: transform 0.12s ease; &:active { transform: scale(0.97); } }
 
+/* ===================================================================== frame
+ * .deep is the bottle-green material: the menu, the top bar, the figures strip and a patient's name plate. It only
+ * swaps the colour names, so every component drawn on it stays as it is and its text stays readable.
+ * .paper goes back to the page's own colours: anything floating (.glass) and any safety panel sitting on green.
+ * Leaf green (--leaf) is the brand mark and "you are here". It is never a status: safe is still --color-ok. */
+:root { --leaf: #c6ea70; --leaf-ink: #15362f; --deep-1: #135247; --deep-2: #0b3730; --wash: #c3d9cc; }
+:root[data-theme="dark"] { --deep-1: #12352d; --deep-2: #0a211c; --wash: #10291f; }
+.deep {
+  --color-canvas: #0e4037; --color-surface: rgb(255 255 255 / 0.12); --color-elevated: rgb(255 255 255 / 0.16);
+  --color-well: rgb(255 255 255 / 0.1); --color-line: rgb(255 255 255 / 0.14); --color-line-strong: rgb(255 255 255 / 0.32);
+  --color-ink: #f4faf6; --color-ink-2: #dbe9e1; --color-muted: #b9d0c5; --color-faint: #abc5b9;
+  --color-primary: var(--leaf); --color-primary-hover: #d6f28f; --color-primary-soft: rgb(198 234 112 / 0.16);
+  --color-primary-line: rgb(198 234 112 / 0.45); --color-on-primary: var(--leaf-ink);
+  --color-t1: #a9ccff; --color-t1-bg: #143c5e; --color-t1-line: #2c5f8c;
+  --color-t2: #ffd18c; --color-t2-bg: #4b3a14; --color-t2-line: #7d6124;
+  --color-critical: #ffbdb6; --color-critical-bg: #5c2320; --color-critical-line: #97443e;
+  --color-ok: #a8ecba; --color-ok-bg: #1a5537; --color-ok-line: #2f7d53;
+  --color-seg: rgb(255 255 255 / 0.2);
+  color: var(--color-ink);
+}
+.paper, .glass {
+  --color-canvas: var(--c-canvas);
+  --color-surface: var(--c-surface);
+  --color-elevated: var(--c-elevated);
+  --color-well: var(--c-well);
+  --color-line: var(--c-line);
+  --color-line-strong: var(--c-line-strong);
+  --color-ink: var(--c-ink);
+  --color-ink-2: var(--c-ink-2);
+  --color-muted: var(--c-muted);
+  --color-faint: var(--c-faint);
+  --color-primary: var(--c-primary);
+  --color-primary-hover: var(--c-primary-hover);
+  --color-primary-soft: var(--c-primary-soft);
+  --color-primary-line: var(--c-primary-line);
+  --color-on-primary: var(--c-on-primary);
+  --color-t1: var(--c-t1);
+  --color-t1-bg: var(--c-t1-bg);
+  --color-t1-line: var(--c-t1-line);
+  --color-t2: var(--c-t2);
+  --color-t2-bg: var(--c-t2-bg);
+  --color-t2-line: var(--c-t2-line);
+  --color-critical: var(--c-critical);
+  --color-critical-bg: var(--c-critical-bg);
+  --color-critical-line: var(--c-critical-line);
+  --color-ok: var(--c-ok);
+  --color-ok-bg: var(--c-ok-bg);
+  --color-ok-line: var(--c-ok-line);
+  --color-seg: var(--c-seg);
+  color: var(--color-ink);
+}
+@utility deep-fill { background: radial-gradient(120% 160% at 100% 0%, color-mix(in srgb, var(--leaf) 13%, transparent), transparent 55%), linear-gradient(160deg, var(--deep-1), var(--deep-2)); }
+/* One frame: the menu and the top bar are the same sheet of green, so the page looks set into it. */
+@utility frame-fill { background: linear-gradient(180deg, var(--deep-1), var(--deep-2) 78%); }
+.deep .glass-pill { --glass-hi: rgb(255 255 255 / 0.16); --glass-tint-pill: rgb(255 255 255 / 0.13); --c-primary: var(--leaf); }
+/* On green the ring keeps its colour and the sign inside it turns white, so it can be read. */
+.deep .glass-pill .ring-mark { color: var(--color-ink) !important; }
+/* Tone colours are light at night, so the sign on them turns dark. */
+:root[data-theme="dark"] .on-tone { color: #08201a; }
+/* The chosen page: a leaf tab, dark text on it. */
+.deep .fx-nav > .glide { background: var(--leaf); }
+.deep .fx-nav[aria-current="page"] { color: var(--leaf-ink); --color-primary: var(--leaf-ink); --color-ink: var(--leaf-ink); }
+/* Light falls on the top of the page and fades down it. */
+@utility page-wash { background: radial-gradient(90% 420px at 88% -120px, color-mix(in srgb, var(--leaf) 26%, transparent), transparent 72%), linear-gradient(180deg, var(--wash), var(--c-canvas) 360px); }
+
 /* ==================================================================== motion
  * One vocabulary, used everywhere. Buttons get a family by purpose, and every button of that purpose moves alike:
  *   fx-primary  commit / confirm (Sign in, Save, Approve): lifts, glows in its colour, light sweeps across, ripples.
@@ -421,7 +490,7 @@
  *   fx-danger   destructive (Reject, Sign out, Remove): warms on hover, presses in. It does not shake: a
  *               control that flinches reads as the app objecting, and Reject is a legitimate clinical answer.
  *   fx-icon     tool icons (close, hide, resize, help): the glyph grows slightly, the button squeezes.
- *   fx-nav      navigation rows: the glyph slides forward and the active bar grows in.
+ *   fx-nav      navigation rows: the glyph slides forward and the mark glides to the chosen row.
  *   fx-toggle   segmented controls, switches and chips: the choice pops when it becomes selected.
  * Durations: 120ms for presses, 200-260ms for state, 400-600ms for entrances. All of it switches off under
  * prefers-reduced-motion (bottom of this file). */
@@ -449,9 +518,6 @@
 .fx-nav .fx-glyph { transition: transform 0.3s var(--ease-spring); }
 .fx-nav:hover .fx-glyph { transform: translateX(2px) scale(1.06); }
 .fx-nav:active { transform: scale(0.98); }
-.fx-nav::before { content: ""; position: absolute; left: -10px; top: 50%; width: 3px; height: 0; border-radius: 3px;
-  background: var(--c-primary); transform: translateY(-50%); transition: height 0.3s var(--ease-spring); }
-.fx-nav[aria-current="page"]::before { height: 20px; }
 
 .fx-toggle { transition: transform 0.12s, background-color 0.2s, color 0.2s, box-shadow 0.2s; }
 .fx-toggle:active { transform: scale(0.95); }
@@ -467,8 +533,78 @@
 /* A new page fades in, briefly. It used to rise and un-blur over 0.42s, with the rows behind it arriving on a
    staggered delay out to 0.79s — nearly a second before a screen was fully legible, on every single navigation.
    A clinician reads this between interruptions; motion that delays reading is motion that costs something. */
-.page-enter { animation: page-enter 0.16s var(--ease-out) both; }
+.page-enter { animation: page-enter 0.16s var(--ease-out) backwards; }
 @keyframes page-enter { from { opacity: 0; } to { opacity: 1; } }
+/* A patient record is one level deeper, so it comes in from the right and goes back the same way. The text is
+   fully legible at 0.16s; only the last few pixels of travel run longer. */
+.page-in { animation: page-enter 0.16s var(--ease-out) backwards, page-x 0.26s var(--ease-out) backwards; --from: 18px; }
+.page-back { animation: page-enter 0.16s var(--ease-out) backwards, page-x 0.26s var(--ease-out) backwards; --from: -18px; }
+@keyframes page-x { from { transform: translateX(var(--from)); } }
+main:has(> .page-in) { overflow-x: clip; }
+
+/* The mark that slides between tabs, segments and menu rows (components/motion.tsx, Glide). Where it does the
+   talking, the button itself does not pop as well. */
+.fx-toggle:has(> .glide) { animation: none; }
+
+/* HEAL is running the checks: a light passes over each one until its answer is in. Only while waiting. */
+.scan { position: relative; overflow: hidden; }
+.scan::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 20%, color-mix(in srgb, var(--c-primary) 20%, transparent) 50%, transparent 80%);
+  animation: scan 1.1s var(--at, 0s) ease-in-out infinite; }
+@keyframes scan { to { transform: translateX(100%); } }
+
+/* A verdict that needs a person lands with one soft ring in its own colour. The words are there, at full
+   strength, from the first frame: nothing about a warning waits for motion. */
+.land { animation: land 0.55s var(--ease-out); }
+@keyframes land { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--land) 45%, transparent); } to { box-shadow: 0 0 0 10px transparent; } }
+
+/* What happened to a card that has just left the sign-off queue. */
+[data-ghost], [data-ghost] * { animation: none !important; pointer-events: none !important; }
+.settle-stamp { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px;
+  background: color-mix(in srgb, var(--c-surface) 86%, transparent); font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+[data-ghost] .settle-stamp > .icon { font-size: 28px; animation: fx-pop 0.3s var(--ease-out) !important; }
+
+/* Rings fill from empty the first time they are drawn, then move between values. */
+.ring-draw { stroke-dashoffset: var(--off); transition: stroke-dashoffset 0.6s var(--ease-out); }
+@starting-style { .ring-draw { stroke-dashoffset: var(--ring); } }
+
+/* The checking line (components/checkline.tsx): a pale machine on the green. */
+.checkline { --anatomy-weight: 0.8px;
+  --anatomy-top: #e4f2e9; --anatomy-paper: #a9cfc0; --anatomy-face: #c9e2d6;
+  --anatomy-shade-0: #6a9f8d; --anatomy-shade-1: #7fb09e; --anatomy-shade-2: #9cc6b6; --anatomy-shade-3: #bcdccf;
+  --anatomy-lit-top: #fafdfb; --anatomy-lit-shade: #d3e8dd;
+  --anatomy-hi: #0f3d34; --anatomy-mid: #37695c; --anatomy-lo: #6d9d8d; --anatomy-faint: #a6c8ba; --anatomy-lit: #0f3d34;
+  --anatomy-halo: #041f1a; --anatomy-halo-opacity: 0.55; --anatomy-dot: #0f3d34; }
+.checkline .iso-face-text { font-family: var(--font-sans); font-weight: 750; letter-spacing: 0.05em; }
+.checkline .cl-belt { --anatomy-top: #1f5d50; --anatomy-shade-0: #123f36; --anatomy-shade-1: #15473d; --anatomy-shade-2: #184f44; --anatomy-shade-3: #1b564a; --anatomy-paper: #184f44; --anatomy-mid: #0e352d; }
+.checkline [data-p="seams"] { --anatomy-faint: #3f8a78; }
+.checkline .cl-bottle { --anatomy-top: #ffffff; --anatomy-shade-0: #b9d3c8; --anatomy-shade-1: #d3e5dc; --anatomy-shade-2: #ebf5ef; --anatomy-shade-3: #ffffff; --anatomy-paper: #ebf5ef; }
+.checkline .cl-shadow { filter: blur(3px); --anatomy-halo-opacity: 0.5; }
+.checkline .cl-cap { --anatomy-top: #d9f394; --anatomy-shade-0: #8bb033; --anatomy-shade-1: #a3cb45; --anatomy-shade-2: #bbe05e; --anatomy-shade-3: #cdee7c; --anatomy-paper: #bbe05e; --anatomy-lo: #7b9d2d; }
+.checkline .cl-label { --anatomy-shade-0: #6f9a1f; --anatomy-shade-1: #86b42e; --anatomy-shade-2: #a0ce46; --anatomy-shade-3: #b3de5b; --anatomy-paper: #a0ce46; --anatomy-lo: #5f861a; }
+.checkline .cl-unsafe .cl-label { --anatomy-shade-0: #3f63b8; --anatomy-shade-1: #5279cf; --anatomy-shade-2: #6c93e6; --anatomy-shade-3: #84a8f3; --anatomy-paper: #6c93e6; --anatomy-lo: #34549f; }
+.checkline .cl-unsafe .cl-cap { --anatomy-top: #dbe6ff; --anatomy-shade-0: #7d97d0; --anatomy-shade-1: #97afe2; --anatomy-shade-2: #b1c6f1; --anatomy-shade-3: #c9d9fb; --anatomy-paper: #b1c6f1; --anatomy-lo: #6b84bb; }
+.checkline .cl-arm { --anatomy-top: #ffd3cd; --anatomy-shade-0: #c9453b; --anatomy-shade-1: #dc5a4f; --anatomy-shade-2: #ee7468; --anatomy-shade-3: #f78f84; --anatomy-paper: #ee7468; }
+.checkline .cl-tray { --anatomy-top: #ffdcd7; --anatomy-shade-0: #d0776e; --anatomy-shade-1: #dd8c83; --anatomy-shade-2: #ebaaa2; --anatomy-shade-3: #f4c2bc; --anatomy-paper: #ebaaa2; --anatomy-mid: #8c3d35; }
+.checkline .cl-paper { --anatomy-top: #ffffff; }
+.checkline .cl-sign { fill: none; stroke: #123f78; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; vector-effect: none; }
+.checkline .cl-nib { fill: #f3e3b8; stroke: #0f3d34; stroke-width: 0.8; }
+.checkline .cl-barrel { fill: #ffb84d; stroke: #0f3d34; stroke-width: 0.8; }
+.checkline .cl-glow { opacity: 0; fill: var(--leaf); filter: blur(9px); transition: opacity 0.25s, fill 0.1s; }
+.checkline .cl-lamp { --anatomy-top: #cfe3d9; --anatomy-paper: #a9cabc; --anatomy-shade-0: #7ea595; --anatomy-shade-1: #92b7a8; --anatomy-shade-2: #a9cabc; --anatomy-shade-3: #bdd8cc; }
+.checkline .cl-lamp[data-s="scan"] { --anatomy-top: #ffffff; --anatomy-shade-3: #ffffff; --anatomy-shade-2: #f4fbe2; }
+.checkline .cl-lamp[data-s="scan"] .cl-glow { opacity: 0.45; fill: #ffffff; }
+.checkline .cl-lamp[data-s="ok"] { --anatomy-top: #ecffb8; --anatomy-paper: #c6ea70; --anatomy-shade-0: #8fb536; --anatomy-shade-1: #aad24c; --anatomy-shade-2: #c6ea70; --anatomy-shade-3: #d9f394; }
+.checkline .cl-lamp[data-s="ok"] .cl-glow { opacity: 0.75; }
+.checkline .cl-lamp[data-s="stop"] { --anatomy-top: #ffd9d4; --anatomy-paper: #ff5a4d; --anatomy-shade-0: #c22c21; --anatomy-shade-1: #e2443a; --anatomy-shade-2: #ff5a4d; --anatomy-shade-3: #ff8379; }
+.checkline .cl-lamp[data-s="stop"] .cl-glow { opacity: 0.95; fill: #ff4a3d; }
+
+/* The sign-in mark is drawn once, left to right, like a trace. */
+.mark-draw { animation: mark-draw 0.7s 0.1s var(--ease-out) backwards; }
+@keyframes mark-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+
+/* "Show working" and other fold-outs ease in under their heading. */
+details[open] > :not(summary) { animation: rise 0.22s var(--ease-out); }
 
 /* Children arrive one after another. */
 /* Staggered list entrances were removed: rows that arrive one at a time cannot be scanned, and these sit

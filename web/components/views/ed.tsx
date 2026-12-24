@@ -84,7 +84,7 @@ export function Triage() {
                   <button
                     onClick={() => { setHeld(e.id); go("triage", e.id); }}
                     className={cx("w-full rounded-lg border px-3 py-2.5 text-left transition-colors",
-                      active ? "border-primary-line bg-primary-soft/60" : "border-transparent hover:bg-canvas")}
+                      active ? "border-primary-line bg-primary-soft/60" : "border-transparent hover:bg-well")}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate font-medium">{p?.full_name} <span className="font-normal text-muted">{p && age(p.date_of_birth)}{p?.sex}</span></span>
@@ -155,7 +155,7 @@ function TriageDetail({ e }: { e: Encounter }) {
 
   return (
     <div className="min-w-0 space-y-5">
-      <Card>
+      <Card deep>
         <PatientBanner p={p} extra={<span className="ml-auto"><Acuity level={e.triage_level} /></span>} />
         <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-line pt-4 sm:grid-cols-5">
           <KeyValue label="Complaint">{e.chief_complaint}</KeyValue>
@@ -284,7 +284,7 @@ export function EdBoard({ mine = false }: { mine?: boolean }) {
                   const m = minutesSince(e.arrived_at);
                   const v = e.vitals;
                   return (
-                    <tr key={e.id} onClick={() => go("patient", e.patient_id)} className="cursor-pointer transition-colors hover:bg-canvas">
+                    <tr key={e.id} onClick={() => go("patient", e.patient_id)} className="cursor-pointer transition-colors hover:bg-well">
                       <td><span className="whitespace-nowrap rounded-md bg-well px-1.5 py-0.5 font-mono text-caption text-ink-2">{bed(e.bed_id)?.label ?? "Waiting room"}</span></td>
                       <td><PatientLine p={patient(e.patient_id)} /></td>
                       <td><Acuity level={e.triage_level} /></td>
@@ -346,7 +346,7 @@ export function PhysicianOverview() {
                 <li key={r.patient_id}>
                   <button onClick={() => { openOnClinical(r.patient_id); go("patient", r.patient_id); }}
                     title="Opens this patient's Clinical tab, where Prescribe safely is"
-                    className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-canvas">
+                    className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-well">
                     <span className="min-w-0 flex-1 truncate font-medium">{r.name}</span>
                     <GeneChips items={r.items} />
                     <Icon name="chevron_right" size={18} className="shrink-0 text-faint" />
@@ -369,7 +369,7 @@ export function PhysicianOverview() {
           <ul>
             {ed.map((e) => (
               <li key={e.id}>
-                <button onClick={() => go("patient", e.patient_id)} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg px-2 py-2.5 text-left hover:bg-canvas">
+                <button onClick={() => go("patient", e.patient_id)} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg px-2 py-2.5 text-left hover:bg-well">
                   <Acuity level={e.triage_level} />
                   {/* The name and the complaint are what the row is for, so they hold the width. The gene chip and
                       the room are context: when the row runs out of space they drop to a line of their own instead

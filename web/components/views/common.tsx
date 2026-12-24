@@ -6,6 +6,7 @@ import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { AuditEntry, Tier } from "@/lib/types";
 import { ApprovalCard } from "../clinical";
+import { useSettle } from "../motion";
 import { useQueueKeys } from "../shell/focus";
 import {
   Avatar, Card, cx, Empty, ErrorNote, Icon, IconTile, PageHeader, Pill, SearchInput, Segmented, Skeleton, Tabs, TierBadge, tableCls } from "../ui";
@@ -25,6 +26,12 @@ export function Approvals() {
   const [at, setAt] = useState(0);
   const [moved, setMoved] = useState(0); // bumped only when the person (or a decision) moves the selection
   const card = useRef(new Map<number, HTMLDivElement | null>());
+  // The word on a card as it leaves is the record's own status, never the button that was pressed.
+  const queue = useSettle<HTMLDivElement>(tab, (id) => {
+    const now = approvals.find((a) => String(a.id) === id)?.status;
+    return now === "approved" ? { text: "Signed", icon: "check_circle", tone: "text-ok" }
+      : now === "rejected" ? { text: "Rejected", icon: "block", tone: "text-critical" } : null;
+  });
   const waitingIds = pending.map((a) => a.id).join(",");
   useEffect(() => {
     // Anything new that arrives while the queue is open joins the same sitting, so the total stays honest.
@@ -101,6 +108,7 @@ export function Approvals() {
           {done} of {batch.length} signed or rejected{pending.length ? `. ${pending.length} to go.` : ". That is all of them."}
         </p>
       )}
+      <div ref={queue} className="relative flex flex-col gap-3">
       {list.length === 0 ? (
         <Card>
           <Empty icon="verified" title={tab === "mine" ? "Nothing waiting for you" : "Nothing here"}>
@@ -108,16 +116,18 @@ export function Approvals() {
           </Empty>
         </Card>
       ) : (
-        <div className="space-y-3">
+        <>
           {list.map((a, i) => (
-            <div key={a.id} id={`approval-${a.id}`} tabIndex={-1} ref={(el) => { card.current.set(a.id, el); }}
-              className={cx("rounded-xl outline-none",
+            <div key={a.id} id={`approval-${a.id}`} data-settle={a.id} tabIndex={-1} ref={(el) => { card.current.set(a.id, el); }} className="outline-none">
+              <div className={cx("rounded-xl",
                 (String(a.id) === param || (tab === "mine" && moved > 0 && i === here)) && "ring-2 ring-primary/30 ring-offset-2 ring-offset-canvas")}>
-              <ApprovalCard a={a} compact={tab === "decided"} onDone={() => moveOn(a.id)} />
+                <ApprovalCard a={a} compact={tab === "decided"} onDone={() => moveOn(a.id)} />
+              </div>
             </div>
           ))}
-        </div>
+        </>
       )}
+      </div>
     </div>
   );
 }
@@ -159,7 +169,7 @@ export function AuditLog() {
                 const face = e.actor_type === "agent" ? agentFace(e.actor, agents.find((a) => a.name === e.actor)?.display_name) : null;
                 return (
                 <Fragment key={e.id}>
-                  <tr onClick={() => setOpen(open === e.id ? null : e.id)} className="cursor-pointer hover:bg-canvas">
+                  <tr onClick={() => setOpen(open === e.id ? null : e.id)} className="cursor-pointer hover:bg-well">
                     <td className="text-muted tnum">{clock(e.ts)}</td>
                     <td>
                       <span className="flex items-center gap-2">
@@ -181,7 +191,7 @@ export function AuditLog() {
                     <td className="text-right"><Icon name={open === e.id ? "expand_less" : "expand_more"} size={18} className="text-faint" /></td>
                   </tr>
                   {open === e.id && (
-                    <tr className="bg-canvas">
+                    <tr className="bg-well">
                       <td colSpan={6} className="px-4 py-3">
                         <pre className="overflow-x-auto rounded-lg bg-[#0f172a] p-3 font-mono text-caption leading-5 text-slate-200">{JSON.stringify(e.details, null, 2)}</pre>
                       </td>

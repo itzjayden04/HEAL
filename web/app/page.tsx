@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Header, Logo } from "@/components/shell/Header";
 import { Floating } from "@/components/shell/Floating";
 import { HelpSheet } from "@/components/shell/Help";
@@ -60,6 +60,9 @@ function Shell() {
   const { status, layout, view, togglePanel } = useHeal();
   const device = useDevice();
   const docked = device === "desktop";
+  // Opening a patient moves in, leaving one moves back out; every other page change is level.
+  const from = useRef({ view, way: "" });
+  if (from.current.view !== view) from.current = { view, way: view === "patient" ? "page-in" : from.current.view === "patient" ? "page-back" : "" };
   const { slots } = layout;
   // Desktop: each slot holds at most one docked panel (see lib/layout.ts). Phone and tablet: the navigation stays
   // where it is (a rail on tablets, the tab bar on phones), and Chat and the jobs panel slide over the page.
@@ -85,7 +88,7 @@ function Shell() {
     );
   };
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="frame-fill flex h-dvh flex-col">
       <a href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[100] focus:rounded-[10px] focus:bg-primary focus:px-4 focus:py-2.5 focus:text-title focus:font-semibold focus:text-on-primary">
         Skip to the main screen
@@ -93,11 +96,11 @@ function Shell() {
       <Header />
       <div className="flex min-h-0 flex-1">
         {side("left")}
-        <div className="relative flex min-w-0 flex-1 flex-col">
+        <div className="page-wash relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-t-[18px] md:rounded-tl-[22px] md:rounded-tr-none">
           <ViewingAs />
           <NotUpdating />
           <main id="main" className="min-h-0 min-w-0 flex-1 overflow-y-auto scrollbar-thin">
-            <div key={view} className="page-enter @container/page mx-auto max-w-[1440px] px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-6 md:pt-6 md:pb-24 xl:px-8 xl:pt-7">
+            <div key={view} className={`page-enter ${from.current.way} @container/page mx-auto max-w-[1440px] px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-6 md:pt-6 md:pb-24 xl:px-8 xl:pt-7`}>
               {status === "loading" ? <Loading /> : status === "error" ? <Offline /> : <Views />}
             </div>
           </main>

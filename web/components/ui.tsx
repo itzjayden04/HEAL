@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import type { Tier } from "@/lib/types";
 import { GLOSSARY } from "./glossary";
-import { CountText } from "./motion";
+import { Bump, CountText, Glide } from "./motion";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 export { cx };
@@ -20,7 +20,7 @@ type BtnVariant = "primary" | "secondary" | "ghost" | "danger" | "approve-soft";
 // Each variant is a purpose, and each purpose has one motion (see "motion" in globals.css).
 const BTN: Record<BtnVariant, string> = {
   primary: "fx-primary bg-primary text-on-primary hover:bg-primary-hover shadow-card",
-  secondary: "fx-soft bg-surface text-ink border border-line hover:bg-canvas hover:border-line-strong",
+  secondary: "fx-soft bg-surface text-ink border border-line hover:bg-well hover:border-line-strong",
   ghost: "fx-soft text-muted hover:text-ink hover:bg-well",
   danger: "fx-danger text-critical",
   "approve-soft": "fx-primary bg-primary-soft text-primary hover:bg-primary-line/50",
@@ -48,20 +48,21 @@ export function Button({
 
 export function Kbd({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <kbd className={cx("ml-1 hidden rounded border border-line bg-well px-1 font-mono text-caption leading-4 text-muted sm:inline", className)}>
+    <kbd className={cx("ml-1 hidden rounded border border-line bg-well px-1 font-mono text-caption leading-4 text-ink sm:inline", className)}>
       {children}
     </kbd>
   );
 }
 
 export function Card({
-  title, subtitle, action, children, className = "", bodyClass = "p-4", id, info, help, lift = false,
+  title, subtitle, action, children, className = "", bodyClass = "p-4", id, info, help, lift = false, deep = false,
 }: {
   title?: React.ReactNode; subtitle?: React.ReactNode; icon?: string; action?: React.ReactNode; info?: string; help?: string;
   children: React.ReactNode; className?: string; bodyClass?: string; id?: string; lift?: boolean;
+  /** On green: only for the plate that says whose record this is. */ deep?: boolean;
 }) {
   return (
-    <section id={id} className={cx("animate-rise rounded-card bg-surface shadow-card", lift && "lift", className)}>
+    <section id={id} className={cx("animate-rise rounded-card shadow-card", deep ? "deep deep-fill" : "bg-surface", lift && "lift", className)}>
       {title && (
         <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-1.5">
           {/* No coloured tile here. A filled icon chip on every heading is the look of a demo dashboard, and with
@@ -122,9 +123,7 @@ export function TierBadge({ tier, code = false }: { tier: Tier; code?: boolean; 
 }
 
 const TRIAGE_BG = ["", "bg-triage-1", "bg-triage-2", "bg-triage-3", "bg-triage-4", "bg-triage-5"];
-const TRIAGE_TEXT = ["", "text-triage-1", "text-triage-2", "text-triage-3", "text-triage-4", "text-triage-5"];
 export const TRIAGE_NAME = ["", "Resuscitation", "Emergent", "Urgent", "Less urgent", "Non-urgent"];
-export const triageText = (l: number) => TRIAGE_TEXT[l] ?? "";
 
 export function TriagePill({ level, withLabel = false }: { level: number | null; withLabel?: boolean }) {
   if (!level) return withLabel
@@ -137,7 +136,7 @@ export function TriagePill({ level, withLabel = false }: { level: number | null;
       <span className={cx("grid h-5 min-w-5 place-items-center rounded-full px-1 text-caption font-bold tnum text-black", TRIAGE_BG[level], level === 1 && "animate-pulse-ring")}>
         {level}
       </span>
-      {withLabel && <span className={cx("text-caption font-medium", TRIAGE_TEXT[level])}>{TRIAGE_NAME[level]}</span>}
+      {withLabel && <span className="text-caption font-semibold text-ink-2">{TRIAGE_NAME[level]}</span>}
     </span>
   );
 }
@@ -193,7 +192,7 @@ export function AllergyChip({ allergies, status }: { allergies: string[]; status
 
 // The semantic tokens, not the iOS system colours: #ff9500 orange on paper measured 2.12:1, so an amber
 // figure could not be read. These four clear 4.5:1 on canvas, surface and well in both themes.
-const TONE_COLOR = { critical: "var(--c-critical)", warn: "var(--c-t2)", ok: "var(--c-ok)", info: "var(--c-t1)" } as const;
+const TONE_COLOR = { critical: "var(--color-critical)", warn: "var(--color-t2)", ok: "var(--color-ok)", info: "var(--color-t1)" } as const;
 
 export type Weight = "hero" | "major" | "minor";
 
@@ -203,7 +202,7 @@ export function Stat({ label, value, hint, icon, tone, ring, info, weight = "maj
   label: string; value: React.ReactNode; hint?: React.ReactNode; icon?: string; tone?: "warn" | "critical" | "ok" | "info"; ring?: number; info?: string;
   weight?: Weight; onClick?: () => void;
 }) {
-  const color = tone ? TONE_COLOR[tone] : "var(--c-primary)";
+  const color = tone ? TONE_COLOR[tone] : "var(--color-primary)";
   const alarm = tone === "critical" && value !== 0 && value !== "0";
   const Tag = onClick ? "button" : "div";
   if (weight === "hero") {
@@ -211,7 +210,7 @@ export function Stat({ label, value, hint, icon, tone, ring, info, weight = "maj
     // work screen look like a sales dashboard. The figure, its name and the ring are the whole card.
     return (
       <Tag onClick={onClick}
-        className={cx("lift relative col-span-2 @xl/page:col-span-3 @4xl/page:col-span-2 flex items-center gap-5 overflow-hidden rounded-card bg-surface px-5 py-4 text-left shadow-card", onClick && "cursor-pointer")}>
+        className={cx("lift relative col-span-2 @xl/page:col-span-3 @4xl/page:col-span-2 flex items-center gap-5 overflow-hidden rounded-card deep deep-fill px-5 py-4 text-left shadow-card", onClick && "cursor-pointer")}>
         <div className="relative min-w-0 flex-1">
           <div className={cx("flex items-center gap-2 text-caption font-semibold uppercase tracking-[0.05em]", tone ? "" : "text-muted")} style={tone ? { color } : undefined}>
             {alarm && <span className="h-2 w-2 rounded-full animate-pulse-ring" style={{ background: color }} />}
@@ -269,7 +268,7 @@ export function Figures({ items, className = "mb-5" }: { items: (Figure | false 
   const list = items.filter(Boolean) as Figure[];
   if (!list.length) return null;
   return (
-    <div className={cx("flex flex-wrap items-stretch gap-y-3 rounded-card bg-surface px-1 py-3 shadow-card", className)}>
+    <div className={cx("flex flex-wrap items-stretch gap-y-3 rounded-card deep deep-fill px-1 py-3.5 shadow-card", className)}>
       {list.map((f) => {
         const color = f.tone ? TONE_COLOR[f.tone] : undefined;
         const body = (
@@ -277,7 +276,7 @@ export function Figures({ items, className = "mb-5" }: { items: (Figure | false 
             <span className="flex items-center gap-1 text-caption font-medium text-muted">
               <span className="truncate">{f.label}</span>{f.info && <Info term={f.info} />}
             </span>
-            <span className="mt-0.5 block text-heading leading-6 font-bold tracking-[-0.02em] tnum" style={color ? { color } : undefined}>{f.value}</span>
+            <span className="mt-0.5 block text-heading leading-6 font-bold tracking-[-0.02em] tnum" style={color ? { color } : undefined}><Bump on={typeof f.value === "object" ? null : f.value} className="origin-left">{f.value}</Bump></span>
             {f.hint && <span className="block truncate text-caption text-muted">{f.hint}</span>}
           </>
         );
@@ -322,9 +321,9 @@ export function Ring({ value, color = "var(--c-primary)", size = 44, stroke = 5,
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} style={{ stroke: `color-mix(in srgb, ${color} 18%, transparent)` }} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={stroke} strokeLinecap="round"
-          strokeDasharray={c} strokeDashoffset={c * (1 - v)} style={{ stroke: color, transition: "stroke-dashoffset .6s cubic-bezier(.2,.8,.2,1)" }} />
+          className="ring-draw" strokeDasharray={c} style={{ stroke: color, ["--ring" as string]: c, ["--off" as string]: c * (1 - v) }} />
       </svg>
-      <span className="absolute inset-0 grid place-items-center" style={{ color }}>
+      <span className="ring-mark absolute inset-0 grid place-items-center" style={{ color }}>
         {label ?? (icon && <Icon name={icon} size={size * 0.36} fill />)}
       </span>
     </span>
@@ -357,19 +356,22 @@ export function IconTile({ icon, color, size = 28, className = "", neutral = fal
     );
   }
   return (
-    <span className={cx("grid shrink-0 place-items-center text-white", className)}
+    <span className={cx("grid shrink-0 place-items-center text-white", color && !color.includes("-deep") && "on-tone", className)}
       style={{ width: size, height: size, borderRadius: size * 0.28, background: color ?? TILE_COLORS[icon] ?? "var(--c-primary)" }}>
       <Icon name={icon} size={size * 0.62} fill />
     </span>
   );
 }
 
-/** One neutral avatar. A colour per person sat beside triage and allergy colours and meant nothing. */
+/** Quiet, cool colours only, picked by name so a person keeps theirs. Never red, orange, yellow or bright green: those
+ *  belong to triage and safety, and a face must not look like a warning. */
+const FACES = [["#cfe6dc", "#0d4a3f"], ["#cfe0ee", "#1c4364"], ["#dcd8ef", "#403a78"], ["#d9e3c8", "#3b4a1c"], ["#ead6e4", "#6a2f58"], ["#cde5e8", "#134b54"]] as const;
 export function Avatar({ name, size = 32, className = "" }: { name: string; size?: number; className?: string }) {
   const text = name.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w) && !/^(Dr\.?|RN|PharmD)$/.test(w.replace(",", ""))).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  const [bg, fg] = FACES[[...name].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % FACES.length];
   return (
-    <span className={cx("grid shrink-0 place-items-center rounded-full bg-well font-semibold text-ink-2 ring-1 ring-line-strong", className)}
-      style={{ width: size, height: size, fontSize: size * 0.38 }}>
+    <span className={cx("grid shrink-0 place-items-center rounded-full font-bold", className)}
+      style={{ width: size, height: size, fontSize: size * 0.38, background: bg, color: fg }}>
       {text}
     </span>
   );
@@ -380,7 +382,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, className = "" }
 }) {
   return (
     // overflow-y-hidden and scrollbar-none: the row scrolls sideways without growing a stray vertical bar.
-    <div role="tablist" className={cx("flex gap-5 overflow-x-auto overflow-y-hidden scrollbar-none border-b border-line", className)}
+    <div role="tablist" data-glide className={cx("isolate flex gap-5 overflow-x-auto overflow-y-hidden scrollbar-none border-b border-line", className)}
       onKeyDown={(e) => {
         const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
         if (!step) return;
@@ -397,10 +399,11 @@ export function Tabs<T extends string>({ tabs, value, onChange, className = "" }
           tabIndex={value === t.id ? 0 : -1}
           onClick={() => onChange(t.id)}
           className={cx(
-            "fx-toggle -mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 pb-2.5 text-body font-medium",
-            value === t.id ? "border-primary text-ink" : "border-transparent text-muted hover:text-ink",
+            "fx-toggle relative -mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 border-transparent pb-2.5 text-body font-medium",
+            value === t.id ? "text-ink" : "text-muted hover:text-ink",
           )}
         >
+          {value === t.id && <Glide className="inset-x-0 -bottom-0.5 h-0.5 bg-primary" />}
           {t.label}
           {t.count != null && <span className={cx("rounded-full px-1.5 text-caption tnum", value === t.id ? "bg-primary-soft text-primary" : "bg-well text-muted")}>{t.count}</span>}
         </button>
@@ -413,17 +416,18 @@ export function Segmented<T extends string>({ options, value, onChange }: {
   options: { id: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void;
 }) {
   return (
-    <div className="inline-flex rounded-[9px] bg-well p-0.5">
+    <div data-glide className="isolate inline-flex rounded-[9px] bg-well p-0.5">
       {options.map((o) => (
         <button
           key={o.id}
           onClick={() => onChange(o.id)}
           aria-pressed={value === o.id}
           className={cx(
-            "fx-toggle flex h-7 coarse:h-11 items-center gap-1.5 rounded-[7px] px-3 text-caption font-semibold",
-            value === o.id ? "bg-seg text-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-muted hover:text-ink",
+            "fx-toggle relative flex h-7 coarse:h-11 items-center gap-1.5 rounded-[7px] px-3 text-caption font-semibold",
+            value === o.id ? "text-ink" : "text-muted hover:text-ink",
           )}
         >
+          {value === o.id && <Glide className="inset-0 rounded-[7px] bg-seg shadow-[0_1px_3px_rgb(0_0_0/0.12)]" />}
           {o.label}
           {/* The selected segment's background is --c-seg, which in dark mode was the same grey as faint:
               the count was invisible (1.00:1). Selected counts follow the label instead (5.50:1 dark). */}

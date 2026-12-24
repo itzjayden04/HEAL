@@ -3,11 +3,14 @@
 // Every account enters only its own role. The administrator signs in as Administrator and opens other roles'
 // workspaces from inside the admin workspace. Accounts and passwords are set by the administrator.
 //
-// The page is deliberately plain. A sign-in screen has one job, and decoration behind it — drifting light, a
-// drawn heartbeat, cards that lean towards the pointer — only competes with the one thing the reader came to do.
+// Two halves. One shows what HEAL does, as a working picture (components/checkline.tsx); the other is the job:
+// pick a role and sign in. Nothing moves on the side you are working on unless you press it.
+// What moves here answers a press: the tile you chose grows into the next page. The mark is traced once, on arrival.
 // Roles are an inset grouped list, the pattern people already know from Settings on their phone.
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Glide, reduced } from "@/components/motion";
 import { cx, ErrorNote, Icon, IconTile } from "@/components/ui";
 import { api, TOKEN_KEY, VIEW_AS_KEY } from "@/lib/api";
 import { greeting } from "@/lib/format";
@@ -46,12 +49,30 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-dvh bg-canvas px-4">
-      <ThemeSwitch />
-      {role
-        ? <Credentials key={role.role} role={role} onBack={() => setRole(null)} onDone={() => router.replace("/")} />
-        : <RolePicker roles={roles} error={loadError} onPick={pick} />}
+    <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <Welcome signingIn={!!role} />
+      <div className="page-wash px-4 pb-6 lg:grid lg:content-center">
+        <div className="lg:absolute lg:top-0 lg:right-6"><ThemeSwitch /></div>
+        {role
+          ? <Credentials key={role.role} role={role} onBack={() => setRole(null)} onDone={() => router.replace("/")} />
+          : <RolePicker roles={roles} error={loadError} onPick={pick} />}
+      </div>
     </div>
+  );
+}
+
+const Checkline = dynamic(() => import("@/components/checkline"), { ssr: false, loading: () => <div className="aspect-[680/520]" /> });
+
+/** What HEAL is, in one sentence and one picture. On a phone it steps aside once a role is chosen. */
+function Welcome({ signingIn }: { signingIn: boolean }) {
+  const H = signingIn ? "p" : "h1";
+  return (
+    <section className={cx("deep deep-fill px-5 pt-5 pb-5 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:flex-col lg:px-12 lg:py-8", signingIn && "max-lg:hidden")}>
+      <div className="flex items-center gap-2.5"><Mark size={36} /><span className="font-display text-heading font-bold tracking-[-0.02em]">HEAL</span></div>
+      <H className="mt-5 max-w-[15ch] font-display text-[30px] leading-[1.08] font-bold tracking-[-0.03em] lg:mt-8 lg:text-[clamp(36px,3.7vw,56px)]">Unsafe medicines, stopped before anyone signs.</H>
+      <p className="mt-3 max-w-[60ch] text-title text-muted">Checked against genes, kidneys and allergies. A person decides.</p>
+      <div className="mx-auto mt-1 w-full max-w-[330px] lg:my-auto lg:max-w-[min(660px,68dvh)]"><Checkline /></div>
+    </section>
   );
 }
 
@@ -61,12 +82,13 @@ function ThemeSwitch() {
   useEffect(() => setPref(readTheme()), []);
   const opts: [ThemePref, string][] = [["light", "Light"], ["dark", "Dark"], ["system", "Auto"]];
   return (
-    <div role="radiogroup" aria-label="Appearance" className="mx-auto flex max-w-[420px] justify-end pt-4">
-      <div className="flex gap-0.5 rounded-[9px] bg-line p-0.5">
+    <div role="radiogroup" aria-label="Appearance" className="mx-auto flex max-w-[420px] justify-end pt-4 lg:pt-6">
+      <div data-glide className="isolate flex gap-0.5 rounded-[9px] bg-line p-0.5">
         {opts.map(([k, label]) => (
           <button key={k} role="radio" aria-checked={pref === k} onClick={() => { setPref(k); applyTheme(k); }}
-            className={cx("h-7 rounded-[7px] px-3 text-body font-medium transition-colors",
-              pref === k ? "bg-surface text-ink shadow-card" : "text-muted hover:text-ink")}>
+            className={cx("relative h-7 rounded-[7px] px-3 text-body font-medium transition-colors",
+              pref === k ? "text-ink" : "text-muted hover:text-ink")}>
+            {pref === k && <Glide className="inset-0 rounded-[7px] bg-surface shadow-card" />}
             {label}
           </button>
         ))}
@@ -78,25 +100,28 @@ function ThemeSwitch() {
 function Mark({ size = 44 }: { size?: number }) {
   return (
     <span className="grid place-items-center rounded-[11px] bg-primary text-on-primary" style={{ width: size, height: size }}>
-      <Icon name="ecg_heart" size={size * 0.56} fill />
+      <span className="mark-draw grid"><Icon name="ecg_heart" size={size * 0.56} fill /></span>
     </span>
   );
 }
 
+// The tile that was pressed in the list: the sign-in page's own tile grows out of it.
+let tileFrom: DOMRect | null = null;
+
 /** An inset grouped list, as on iOS: one surface, rows divided by a hairline that starts where the text starts. */
 function RoleList({ list, onPick }: { list: WorkTypeOption[]; onPick: (r: WorkTypeOption) => void }) {
   return (
-    <ul className="overflow-hidden rounded-[12px] bg-surface">
+    <ul className="overflow-hidden rounded-[16px] bg-surface shadow-card">
       {list.map((o, i) => (
         <li key={o.role}>
-          <button onClick={() => onPick(o)} className="flex w-full items-center gap-3 pl-3.5 text-left transition-colors hover:bg-well">
-            <IconTile icon={o.icon} color={roleColor(o.color)} size={29} />
+          <button onClick={(e) => { tileFrom = e.currentTarget.querySelector("[data-tile]")?.getBoundingClientRect() ?? null; onPick(o); }} className="group flex w-full items-center gap-3 pl-3.5 text-left transition-colors hover:bg-well">
+            <span data-tile className="shrink-0"><IconTile icon={o.icon} color={roleColor(o.color)} size={29} /></span>
             <span className={cx("flex min-w-0 flex-1 items-center gap-3 py-2.5 pr-3.5", i > 0 && "border-t border-line")}>
               <span className="min-w-0 flex-1">
                 <span className="block text-title">{o.display_name}</span>
                 {o.summary && <span className="block text-body text-muted">{o.summary}</span>}
               </span>
-              <Icon name="chevron_right" size={18} className="shrink-0 text-faint" />
+              <Icon name="chevron_right" size={18} className="shrink-0 text-faint transition-transform duration-200 group-hover:translate-x-0.5" />
             </span>
           </button>
         </li>
@@ -130,18 +155,9 @@ function RolePicker({ roles, error, onPick }: { roles: WorkTypeOption[] | null; 
   const listing = browse || !!q;
 
   return (
-    <main className="mx-auto w-full max-w-[420px] pb-16">
-      <header className="pt-8 pb-6">
-        <Mark />
-        <h1 className="mt-5 text-display-lg font-bold tracking-[-0.03em]">
-          Unsafe medicines, stopped before anyone signs.
-        </h1>
-        <p className="mt-3 text-title text-muted">
-          Checked against genes, kidneys and allergies. A person decides.
-        </p>
-      </header>
-
-      <p className="px-3.5 text-body text-ink-2">{hello}. Choose your role to sign in.</p>
+    <main className="mx-auto w-full max-w-[420px] pb-8 max-lg:pt-5">
+      <h2 className="px-3.5 text-display font-bold tracking-[-0.03em]">{hello}</h2>
+      <p className="mt-1 px-3.5 text-title text-muted">Choose your role to sign in.</p>
 
       {recent && (
         <>
@@ -162,7 +178,7 @@ function RolePicker({ roles, error, onPick }: { roles: WorkTypeOption[] | null; 
       )}
 
       {roles && (
-        <div className="focus-ring-inset mt-6 flex h-11 items-center gap-2 rounded-[12px] bg-well px-3.5">
+        <div className="focus-ring-inset mt-5 flex h-11 items-center gap-2 rounded-[12px] bg-surface/70 px-3.5">
           <Icon name="search" size={18} className="shrink-0 text-faint" />
           <input value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search roles" placeholder={`Search all ${roles.length} roles`}
             className="min-w-0 flex-1 bg-transparent text-title outline-none placeholder:text-faint" />
@@ -212,7 +228,18 @@ function Credentials({ role, onBack, onDone }: { role: WorkTypeOption; onBack: (
   const [caps, setCaps] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const user = useRef<HTMLInputElement>(null);
+  const tile = useRef<HTMLSpanElement>(null);
   useEffect(() => { user.current?.focus(); }, []);
+  useLayoutEffect(() => {
+    const a = tileFrom, el = tile.current;
+    tileFrom = null;
+    if (!a || !el || reduced()) return;
+    const b = el.getBoundingClientRect();
+    el.animate([
+      { transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})` },
+      { transform: "none" },
+    ], { duration: 380, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
+  }, []);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === "Escape" && !busy) onBack(); };
     window.addEventListener("keydown", k);
@@ -247,7 +274,7 @@ function Credentials({ role, onBack, onDone }: { role: WorkTypeOption; onBack: (
       </button>
 
       <div className="mt-6 flex flex-col items-center text-center">
-        <IconTile icon={role.icon} color={color} size={56} />
+        <span ref={tile} className="relative z-10 origin-top-left"><IconTile icon={role.icon} color={color} size={56} /></span>
         <h1 className="mt-4 text-display font-bold tracking-[-0.03em]">{role.display_name}</h1>
         {role.summary && <p className="mt-1 text-body text-muted">{role.summary}</p>}
       </div>

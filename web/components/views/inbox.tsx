@@ -181,7 +181,7 @@ export function Inbox() {
               return (
                 <li key={key}>
                   <button onClick={() => setOpen(key)} className={cx("group relative flex w-full gap-2.5 border-b border-line/50 py-2.5 pr-3 pl-4 text-left transition-colors",
-                    open === key ? "bg-primary/10" : "hover:bg-canvas")}>
+                    open === key ? "bg-primary/10" : "hover:bg-well")}>
                     <span className="absolute top-2 bottom-2 left-1 w-[3px] rounded-full" style={{ background: pr.rank <= 1 ? pr.color : "transparent" }} />
                     {it.type === "msg" ? <Avatar name={it.row.sender} size={30} /> : (
                       <span className={cx("grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full", it.note.kind === "critical" ? "bg-critical-bg text-critical" : it.note.kind === "approval" ? "bg-t2-bg text-t2" : "bg-well text-muted")}>
@@ -284,7 +284,7 @@ function Reader({ id, onBack, onChange }: { id: number; onBack: () => void; onCh
       <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-end gap-2 border-t border-line/70 p-3">
         <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={1} placeholder={`Reply to ${t.channel === "personnel" ? (t.mine ? t.where : t.sender) : t.where}`}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(); }}
-          className="max-h-40 min-h-10 flex-1 resize-none rounded-[12px] border border-line bg-canvas px-3 py-2 text-body outline-none [field-sizing:content] focus:border-primary" />
+          className="max-h-40 min-h-10 flex-1 resize-none rounded-[12px] border border-line bg-well px-3 py-2 text-body outline-none [field-sizing:content] focus:border-primary" />
         <Button variant="primary" icon="send" disabled={busy || !reply.trim()} type="submit">Reply</Button>
       </form>
     </>
@@ -398,7 +398,7 @@ function NewGroup({ dir, onClose, onMade }: { dir: Directory; onClose: () => voi
             const on = members.includes(p.username);
             return (
               <li key={p.username}>
-                <button onClick={() => setMembers(on ? members.filter((x) => x !== p.username) : [...members, p.username])} className="flex w-full items-center gap-3 border-b border-line/60 px-3 py-2 text-left hover:bg-canvas">
+                <button onClick={() => setMembers(on ? members.filter((x) => x !== p.username) : [...members, p.username])} className="flex w-full items-center gap-3 border-b border-line/60 px-3 py-2 text-left hover:bg-well">
                   <span className={cx("grid h-5 w-5 place-items-center rounded-[6px] border-2", on ? "border-primary bg-primary text-on-primary" : "border-line-strong")}>{on && <Icon name="check" size={14} />}</span>
                   <span className="min-w-0 flex-1"><span className="block truncate text-body font-medium">{p.name}</span><span className="block truncate text-caption text-muted">{p.role_label}</span></span>
                 </button>

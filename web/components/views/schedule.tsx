@@ -207,7 +207,7 @@ export function Calendar(s: Schedule) {
                 setDrag(null);
               }}
               className={cx("min-h-14 min-w-0 cursor-pointer border-line/70 p-1 transition-colors @lg:min-h-24", i % 7 !== 6 && "border-r", i < cells - 7 && "border-b",
-                drag && over === +d ? "bg-primary/15" : on ? "bg-primary-soft" : "hover:bg-canvas")}>
+                drag && over === +d ? "bg-primary/15" : on ? "bg-primary-soft" : "hover:bg-well")}>
               <button aria-pressed={on} aria-label={`${longDay(d)}, ${due.length} scheduled`}
                 className={cx("grid h-6 min-w-6 place-items-center rounded-full px-1 text-body font-semibold tnum",
                   sameDay(d, now) ? "bg-primary text-on-primary" : d.getMonth() === day.getMonth() ? "text-ink" : "text-faint")}>{d.getDate()}</button>
@@ -244,7 +244,7 @@ export function DayAgenda({ openDay, ...s }: Schedule & { openDay: () => void })
         <ol className="pb-1.5">
           {due.map((t) => (
             <li key={t.id}>
-              <button onClick={() => s.pick(t.id)} className="flex w-full gap-3 px-3.5 py-2 text-left hover:bg-canvas">
+              <button onClick={() => s.pick(t.id)} className="flex w-full gap-3 px-3.5 py-2 text-left hover:bg-well">
                 <span className={cx("w-10 shrink-0 pt-px text-body tnum", overdue(t) ? "font-semibold text-critical" : "text-muted")}>{at(dueOf(t)!)}</span>
                 <span aria-hidden className={cx("w-[3px] shrink-0 rounded-full", mark(t))} />
                 <span className="min-w-0 flex-1">

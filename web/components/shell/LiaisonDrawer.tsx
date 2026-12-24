@@ -173,7 +173,7 @@ function LeafCard({ l, ctx }: { l: Leaf; ctx: FrameCtx }) {
   const s = card ? CARD_MARK[cardVerdict(card)] : STATUS[l.status] ?? STATUS.done;
   const open = l.approval_id ? () => go("approvals", l.approval_id!) : l.patient_id ? () => go("patient", l.patient_id!) : undefined;
   return (
-    <li className="rounded-2xl bg-canvas p-2.5">
+    <li className="rounded-2xl bg-well p-2.5">
       <div className="flex items-start gap-2">
         <span className="mt-px" style={{ color: s.color }}><Icon name={s.icon} size={17} fill /></span>
         <span className="min-w-0 flex-1 text-caption font-semibold">{l.label}</span>

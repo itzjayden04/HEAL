@@ -289,7 +289,7 @@ export function TaskList() {
             <div className="mb-4 rounded-card bg-surface p-3 shadow-card animate-rise">
               <p className="mb-1.5 flex items-center gap-1.5 px-1 text-caption font-semibold text-ink-2"><Icon name="lightbulb" size={16} className="text-sys-orange" />Suggestions from {ROLE_LABEL[role] ?? "your team"}</p>
               {suggestions.length ? suggestions.map((t) => (
-                <div key={t.id} className="flex items-center gap-2 rounded-lg px-1 py-1.5 hover:bg-canvas">
+                <div key={t.id} className="flex items-center gap-2 rounded-lg px-1 py-1.5 hover:bg-well">
                   <span className={cx("h-2 w-2 shrink-0 rounded-full", prio(t) === "stat" ? "bg-sys-red" : prio(t) === "urgent" ? "bg-sys-orange" : "bg-line-strong")} />
                   <span className="min-w-0 flex-1 truncate text-body">{t.title}<span className="text-muted">{who(t) ? ` · ${who(t)!.full_name}` : ""}</span></span>
                   <button onClick={() => toggleDay(t)} aria-label={`Add ${t.title} to My Day`} className="fx-icon grid h-7 w-7 place-items-center rounded-full text-primary hover:bg-primary-soft"><Icon name="add" size={18} /></button>
@@ -495,7 +495,7 @@ function QuickAdd({ role, onAdd, encounters, patientName, suggestDue = "" }: {
     if (!ok) return; // the error is shown below the bar; keep what was typed so it can be sent again
     setTitle(""); setPriority("routine"); setDue(null); setEnc("");
   }
-  const chip = "h-7 rounded-full border border-line bg-canvas px-2.5 text-caption text-ink-2 outline-none focus:border-primary";
+  const chip = "h-7 rounded-full border border-line bg-well px-2.5 text-caption text-ink-2 outline-none focus:border-primary";
   return (
     <form ref={box} onSubmit={submit} onFocus={() => setFocus(true)}
       onBlur={(e) => { if (!box.current?.contains(e.relatedTarget as Node)) setTimeout(() => setFocus(false), 180); }} // after the click lands, so rows don't jump under it
@@ -616,7 +616,7 @@ function Detail({ t, act, close, wide }: { t: Task; act: Act; close: () => void;
 
       {/* my day / due / priority */}
       <div className="divide-y divide-line/70 overflow-hidden rounded-card bg-surface shadow-card">
-        <button onClick={() => act.toggleDay(t)} className={cx(row, "fx-soft hover:bg-canvas", act.inMyDay(t) && "text-primary")}>
+        <button onClick={() => act.toggleDay(t)} className={cx(row, "fx-soft hover:bg-well", act.inMyDay(t) && "text-primary")}>
           <Icon name="wb_sunny" size={19} fill={act.inMyDay(t)} />
           <span className="flex-1">{act.inMyDay(t) ? "Added to My Day" : "Add to My Day"}</span>
         </button>
@@ -719,7 +719,7 @@ function DueInput({ t, act }: { t: Task; act: Act }) {
         act.edit(t, { due_at: iso }, { payload: { ...t.payload, due_at: iso } });
         setV(null);
       }}
-      className="h-7 rounded-full border border-line bg-canvas px-2.5 text-caption text-ink-2 outline-none focus:border-primary" />
+      className="h-7 rounded-full border border-line bg-well px-2.5 text-caption text-ink-2 outline-none focus:border-primary" />
   );
 }
 

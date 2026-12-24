@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/inter";
+import "@fontsource-variable/bricolage-grotesque";
 import "material-symbols/outlined.css";
 import "./globals.css";
 import { THEME_SCRIPT } from "@/lib/theme";
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   description: "Hospital coordination layer: every role sees its own workspace, agents route the paperwork.",
 };
 
-export const viewport = { themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#000000" }, { color: "#eceae4" }] };
+export const viewport = { themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#12352d" }, { color: "#135247" }] };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

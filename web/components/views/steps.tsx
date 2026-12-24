@@ -252,7 +252,7 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
                 <button type="button" role="checkbox" aria-checked={on} onClick={() => {
                   onChange(on ? list.filter((x) => x !== o) : [...list, o]);
                   if (!on && w[o] && onWhy) { const { [o]: _, ...rest } = w; onWhy(rest); }
-                }} className="flex min-w-0 flex-1 items-center gap-3 px-3.5 py-2.5 text-left text-body transition-colors hover:bg-canvas">
+                }} className="flex min-w-0 flex-1 items-center gap-3 px-3.5 py-2.5 text-left text-body transition-colors hover:bg-well">
                   <span className={cx("grid h-5 w-5 shrink-0 place-items-center rounded-[6px] border-2 transition-colors", on ? "border-primary bg-primary text-on-primary" : "border-line-strong")}>
                     {on && <Icon name="check" size={14} />}
                   </span>
@@ -269,7 +269,7 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
               </div>
             );
           })}
-          <button type="button" onClick={() => onChange(all ? [] : [...f.options])} className="w-full border-t border-line/70 px-3.5 py-2 text-left text-body font-semibold text-primary hover:bg-canvas">
+          <button type="button" onClick={() => onChange(all ? [] : [...f.options])} className="w-full border-t border-line/70 px-3.5 py-2 text-left text-body font-semibold text-primary hover:bg-well">
             {all ? "Clear all" : "Tick all"}
           </button>
         </div>
@@ -553,7 +553,7 @@ export function StepSheet({ feature, agent, tool, onClose, onDone }: {
               const unexplained = notDone ? s.options.filter((o) => !(answers[s.name] as string[] | undefined)?.includes(o) && !reasons[o]).length : 0;
               return (
                 <li key={s.name}>
-                  <button onClick={() => setAt(i)} className="flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-canvas">
+                  <button onClick={() => setAt(i)} className="flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-well">
                     <span className={cx("w-[38%] shrink-0 text-body text-muted", s.when && "pl-3")}>{s.when && "↳ "}{s.label}</span>
                     <span className={cx("min-w-0 flex-1 text-body", gap ? "font-medium text-t2" : !v ? "text-faint" : "text-ink")}>
                       {gap ? "Still to fill in" : v || "Skipped"}

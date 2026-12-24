@@ -214,7 +214,7 @@ export function PrecisionPanel({ patientId }: { patientId: number }) {
           <div className="flex flex-wrap gap-2">
             {c.next_calcs.map((n) => (
               <button key={n.tool} onClick={() => go("agent", n.tool)}
-                className="fx-soft inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-3 py-1 text-caption font-semibold hover:border-primary/40">
+                className="fx-soft inline-flex items-center gap-1.5 rounded-full border border-line bg-well px-3 py-1 text-caption font-semibold hover:border-primary/40">
                 <Icon name="calculate" size={15} className="text-primary" />{n.label}
               </button>
             ))}

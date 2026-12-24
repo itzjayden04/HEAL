@@ -159,7 +159,7 @@ export function Ward() {
               return (
                 <li key={t.id}>
                   {/* a row you can act on: it opens the task itself, instead of making the nurse find it again */}
-                  <button onClick={() => go("tasks", t.id)} className="flex w-full items-start gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-canvas">
+                  <button onClick={() => go("tasks", t.id)} className="flex w-full items-start gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-well">
                     <Icon name={waiting ? "hourglass_top" : t.status === "in_progress" ? "progress_activity" : "radio_button_unchecked"}
                       size={18} className={cx("mt-px", waiting ? "text-t2" : "text-muted")} />
                     <span className="min-w-0 flex-1">
@@ -220,7 +220,7 @@ function DosesDue({ ward, bedIds }: { ward: string; bedIds: Set<number> }) {
           return (
             <li key={t.id}>
               <button onClick={() => go("tasks", t.id)} className={cx("flex w-full items-start gap-3 rounded-lg px-2 py-2.5 text-left",
-                bad?.blocked ? "bg-critical-bg" : "hover:bg-canvas")}>
+                bad?.blocked ? "bg-critical-bg" : "hover:bg-well")}>
                 <span className="w-11 shrink-0 pt-0.5 font-mono text-caption font-semibold text-ink-2">{b?.label ?? "–"}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{t.title}</span>
@@ -282,7 +282,7 @@ export function Handover() {
             const xp = patient(x.patient_id);
             return (
               <button key={x.id} onClick={() => setSel(x.id)}
-                className={cx("flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left", x.id === e.id ? "bg-primary-soft/70" : "hover:bg-canvas")}>
+                className={cx("flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left", x.id === e.id ? "bg-primary-soft/70" : "hover:bg-well")}>
                 <span className="w-11 font-mono text-caption text-muted">{bed(x.bed_id)?.label}</span>
                 <span className="min-w-0 flex-1 truncate font-medium">{xp?.full_name}</span>
                 <span title={newsTitle(news(x.vitals))}><Pill tone={newsTone(news(x.vitals))}>{newsLabel(news(x.vitals))}</Pill></span>
@@ -495,7 +495,7 @@ function DischargePlan({ e }: { e: Encounter }) {
           const state = t.status;
           return (
             <li key={t.id} className={cx("flex flex-col rounded-xl border p-3.5",
-              state === "done" ? "border-ok-line bg-ok-bg/50" : state === "blocked" ? "border-dashed border-line-strong bg-canvas" : "border-primary-line bg-surface")}>
+              state === "done" ? "border-ok-line bg-ok-bg/50" : state === "blocked" ? "border-dashed border-line-strong bg-well" : "border-primary-line bg-surface")}>
               <div className="flex items-center justify-between">
                 <span className={cx("grid h-6 w-6 place-items-center rounded-full text-caption font-bold",
                   state === "done" ? "bg-ok text-white" : state === "blocked" ? "bg-well text-faint" : "bg-primary text-on-primary")}>
@@ -648,7 +648,7 @@ function BedActions({ bed: b }: { bed: Bed }) {
   }
   const setStatus = (status: string) => run(() => patch(`/api/beds/${b.id}`, { status }));
   const place = (encId: string, hold: boolean) => run(() => patch(`/api/encounters/${encId}/stay`, hold ? { reserve_bed_id: b.id } : { bed_id: b.id }));
-  const sel = "h-9 w-full rounded-[10px] border border-line bg-canvas px-2.5 text-body outline-none focus:border-primary";
+  const sel = "h-9 w-full rounded-[10px] border border-line bg-well px-2.5 text-body outline-none focus:border-primary";
   return (
     <div className="mt-4 space-y-3 border-t border-line pt-3">
       {(b.status === "free" || b.status === "cleaning") && !housekeeping && (

@@ -45,7 +45,7 @@ function FieldInput({ f, value, onChange }: { f: FrameField; value: string; onCh
           {(f.options ?? []).map((o) => (
             <button key={o} type="button" onClick={() => onChange(value === o ? "" : o)}
               className={cx("fx-toggle rounded-full border px-2.5 py-1 text-caption font-medium",
-                value === o ? "border-primary bg-primary text-on-primary" : "border-line bg-canvas text-ink-2 hover:border-line-strong")}>{o}</button>
+                value === o ? "border-primary bg-primary text-on-primary" : "border-line bg-well text-ink-2 hover:border-line-strong")}>{o}</button>
           ))}
         </div>
         {f.type === "choice_text" && (
@@ -89,7 +89,7 @@ function MessageFrame({ frame, busy, onAnswer }: { frame: Extract<ChatFrame, { t
           <button key={c} disabled={c === "general" && !frame.can_broadcast} onClick={() => { setChannel(c); setTarget(""); }}
             title={c === "general" && !frame.can_broadcast ? "Only the administrator and team leads post to everyone" : CHANNEL[c].hint}
             className={cx("fx-toggle flex min-w-0 flex-col items-center gap-0.5 rounded-[10px] border px-1 py-1.5 text-caption font-semibold disabled:opacity-35",
-              channel === c ? "border-primary bg-primary/12 text-ink" : "border-line bg-canvas text-ink-2")}>
+              channel === c ? "border-primary bg-primary/12 text-ink" : "border-line bg-well text-ink-2")}>
             <Icon name={CHANNEL[c].icon} size={16} className={channel === c ? "text-primary" : "text-muted"} /><span className="w-full truncate text-center">{c === "department" ? "Dept." : CHANNEL[c].label}</span>
           </button>
         ))}
@@ -100,7 +100,7 @@ function MessageFrame({ frame, busy, onAnswer }: { frame: Extract<ChatFrame, { t
         {(Object.keys(PRIORITY) as Priority[]).map((k) => (
           <button key={k} onClick={() => setPriority(k)} style={priority === k ? { background: PRIORITY[k].color } : undefined}
             className={cx("fx-toggle flex items-center justify-center gap-1 rounded-[9px] border py-1.5 text-caption font-semibold",
-              priority === k ? "border-transparent text-white" : "border-line bg-canvas text-ink-2")}>
+              priority === k ? "border-transparent text-white" : "border-line bg-well text-ink-2")}>
             {priority !== k && <span className="h-1.5 w-1.5 rounded-full" style={{ background: PRIORITY[k].color }} />}{PRIORITY[k].label}
           </button>
         ))}
@@ -128,7 +128,7 @@ export function Frame({ frame, active, busy, onAnswer }: { frame: ChatFrame; act
         {frame.options.map((o) => (
           <li key={o.tool ?? o.view ?? o.label}>
             <button onClick={() => (o.view ? h.go(o.view) : h.go("agent", o.tool ?? undefined))}
-              className="fx-soft flex w-full items-center gap-2.5 rounded-2xl border border-line bg-canvas px-3 py-2 text-left hover:border-primary/40">
+              className="fx-soft flex w-full items-center gap-2.5 rounded-2xl border border-line bg-well px-3 py-2 text-left hover:border-primary/40">
               <Icon name="assignment" size={17} className="text-primary" />
               <span className="min-w-0 flex-1"><span className="block truncate text-body font-semibold">{o.label}</span>
                 {o.hint && <span className="block truncate text-caption text-muted">{o.hint}</span>}</span>
@@ -165,7 +165,7 @@ export function Frame({ frame, active, busy, onAnswer }: { frame: ChatFrame; act
         <div className="space-y-1">
           {frame.options.map((o) => (
             <button key={String(o.value)} disabled={busy} onClick={() => onAnswer({ text: o.label, answer: { [frame.field]: o.value } })}
-              className="fx-soft flex w-full items-center justify-between rounded-xl bg-canvas px-3 py-2 text-left text-body hover:text-primary">
+              className="fx-soft flex w-full items-center justify-between rounded-xl bg-well px-3 py-2 text-left text-body hover:text-primary">
               <span className="font-semibold">{o.label}</span>{o.hint && <span className="font-mono text-caption text-faint">{o.hint}</span>}
             </button>
           ))}

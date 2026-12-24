@@ -3,6 +3,7 @@
 // desktop, bottom sheet on phones). Both close on Escape and on a click outside.
 import { createContext, useContext, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { useSheetExit } from "./motion";
 import { cx, Icon, IconTile, Info } from "./ui";
 
 /**
@@ -102,7 +103,9 @@ export function Sheet({ open, onClose, title, subtitle, help, children, width = 
   width?: number; actions?: React.ReactNode;
 }) {
   const panel = useRef<HTMLElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  useSheetExit(root, open);
   useEscape(onClose, open);
   // Open: focus the heading, so the sheet's name is the first thing read and Tab carries on inside it.
   // Close: put focus back where it was, so the keyboard does not land at the top of the page.
@@ -127,7 +130,7 @@ export function Sheet({ open, onClose, title, subtitle, help, children, width = 
   if (!open || typeof document === "undefined") return null;
   // Into <body>, so a moving page (page transitions use transforms) never clips the sheet or its backdrop.
   return createPortal(
-    <div className="fixed inset-0 z-50">
+    <div ref={root} className="fixed inset-0 z-50">
       {/* The header already has a Close button, so the backdrop is a mouse target only, not a tab stop. */}
       <button aria-label="Close" tabIndex={-1} onClick={onClose} className="absolute inset-0 bg-black/30 backdrop-blur-[2px] animate-[fade_0.25s_ease-out]" />
       <section ref={panel} role="dialog" aria-modal aria-labelledby={titleId} onKeyDown={keepTabInside} style={{ ["--w" as string]: `${width}px` }}

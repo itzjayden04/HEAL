@@ -31,7 +31,7 @@ export function BedPicker({ value, onChange, patientId, label = "Bed" }: {
   const canPick = (b: Bed) => bedStatus(b.status).pick || (patientId != null && b.patient_id === patientId);
   const shown = beds.filter((b) => (ward === "all" || b.ward === ward) && (type === "all" || b.bed_type === type) && (!onlyFree || canPick(b) || b.id === value));
   const chosen = beds.find((b) => b.id === value);
-  const sel = "h-8 rounded-full border border-line bg-canvas px-2.5 text-caption text-ink-2";
+  const sel = "h-8 rounded-full border border-line bg-well px-2.5 text-caption text-ink-2";
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-1.5">
@@ -50,7 +50,7 @@ export function BedPicker({ value, onChange, patientId, label = "Bed" }: {
         </button>
         {chosen && <button type="button" onClick={() => onChange(null)} className="ml-auto text-caption font-semibold text-muted hover:text-ink">Clear</button>}
       </div>
-      <div className="max-h-64 space-y-2 overflow-y-auto rounded-[12px] border border-line bg-canvas p-2 scrollbar-thin">
+      <div className="max-h-64 space-y-2 overflow-y-auto rounded-[12px] border border-line bg-well p-2 scrollbar-thin">
         {wards.filter((w) => shown.some((b) => b.ward === w)).map((w) => (
           <div key={w}>
             <p className="mb-1 px-1 text-caption font-semibold uppercase tracking-[0.06em] text-faint">{w}</p>

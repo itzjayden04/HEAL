@@ -47,7 +47,7 @@ export function RadiologyWorklist() {
                   const s = studyState(a);
                   return (
                     <tr key={a.id} onClick={() => a.status === "approved" && go("reports", a.id)}
-                      className={cx(a.status === "approved" ? "cursor-pointer hover:bg-canvas" : "opacity-70")}>
+                      className={cx(a.status === "approved" ? "cursor-pointer hover:bg-well" : "opacity-70")}>
                       <td><TriagePill level={triage(a)} /></td>
                       <td><PatientLine p={patient(a.patient_id)} /></td>
                       {/* A real button, so a keyboard can open the report. The row click still works. */}
@@ -197,7 +197,7 @@ export function RadiologyReport() {
             <TriagePill level={enc?.triage_level ?? null} />
           </div>
           <div className="mt-3 flex flex-wrap gap-2"><AllergyChip allergies={p.allergies} status={p.allergy_status} /></div>
-          <div className="mt-4 rounded-lg bg-canvas px-3 py-2.5">
+          <div className="mt-4 rounded-lg bg-well px-3 py-2.5">
             <p className="text-label font-semibold uppercase text-faint">Clinical question</p>
             <p className="mt-0.5 text-ink-2">{a.payload.reason}</p>
           </div>
@@ -221,8 +221,8 @@ export function RadiologyReport() {
             <ChipField label="Contrast">
               {CONTRAST.map((c) => <Chip key={c} on={show.contrast === c} disabled={!!signed} onClick={() => setContrast(c)}>{c}</Chip>)}
             </ChipField>
-            <Field label="Findings"><textarea disabled={!!signed} rows={6} value={show.findings} onChange={(e) => setFindings(e.target.value)} className={cx(inputCls, "h-auto py-2 leading-6 disabled:bg-canvas")} /></Field>
-            <Field label="Impression"><textarea disabled={!!signed} rows={2} value={show.impression} onChange={(e) => setImpression(e.target.value)} className={cx(inputCls, "h-auto py-2 font-medium leading-6 disabled:bg-canvas")} /></Field>
+            <Field label="Findings"><textarea disabled={!!signed} rows={6} value={show.findings} onChange={(e) => setFindings(e.target.value)} className={cx(inputCls, "h-auto py-2 leading-6 disabled:bg-well")} /></Field>
+            <Field label="Impression"><textarea disabled={!!signed} rows={2} value={show.impression} onChange={(e) => setImpression(e.target.value)} className={cx(inputCls, "h-auto py-2 font-medium leading-6 disabled:bg-well")} /></Field>
             <ChipField label="Result" hint="Urgent and critical go straight to the ordering doctor.">
               {RESULTS.map((r) => <Chip key={r} on={show.result === r} disabled={!!signed} tone={r.startsWith("Critical") ? "critical" : r.includes("urgent") ? "warn" : undefined} onClick={() => setResult(r)}>{r}</Chip>)}
             </ChipField>

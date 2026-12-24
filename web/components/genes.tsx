@@ -400,10 +400,10 @@ export function CheckGrid({ checks, hideAdvice = false, className = "" }:
           className="flex w-full items-center gap-2 rounded-[12px] px-3 py-2 text-left text-body font-semibold text-ok">
           <Icon name="check_circle" size={16} fill />
           <span className="min-w-0">Genes, kidneys, allergies: nothing to flag</span>
-          <Icon name={open ? "expand_less" : "expand_more"} size={16} className="ml-auto shrink-0" />
+          <Icon name="expand_more" size={16} className={cx("ml-auto shrink-0 transition-transform duration-200", open && "rotate-180")} />
         </button>
         {open && (
-          <ul className="grid gap-1.5 border-t border-ok-line px-3 py-2">
+          <ul className="animate-rise grid gap-1.5 border-t border-ok-line px-3 py-2">
             {checks.map((c) => <li key={c.key}><CheckRow c={c} compact /></li>)}
           </ul>
         )}
@@ -412,7 +412,8 @@ export function CheckGrid({ checks, hideAdvice = false, className = "" }:
   }
   const worst = NEEDS_LOOK.find((s) => look.some((c) => c.state === s))!;
   return (
-    <div className={cx("grid gap-2 rounded-[12px] border px-3 py-2.5", STATE_STYLE[worst].card, className)}>
+    <div style={{ ["--land" as string]: worst === "blocked" ? "var(--c-critical)" : worst === "caution" || worst === "lowered" ? "var(--c-t2)" : "var(--c-line-strong)" }}
+      className={cx("land grid gap-2 rounded-[12px] border px-3 py-2.5", STATE_STYLE[worst].card, className)}>
       <ul className="stagger grid gap-2">{look.map((c) => <li key={c.key}><CheckRow c={c} compact hideNext /></li>)}</ul>
       {advice.map((a) => <p key={a} className="text-caption text-ink-2">{a}</p>)}
       {fine.length > 0 && <p className="text-caption text-muted">{names(fine, false)}: nothing to flag</p>}
@@ -605,7 +606,7 @@ export function PrescribeSafely({ p, enc }: { p: Patient; enc?: Encounter }) {
           <p className="text-body text-muted">{genes.length === 1 ? "1 gene result changes" : `${genes.length} gene results change`} prescribing.</p>
         )}
         {error && <ErrorNote error={error} />}
-        {drug && !d && !error && <div className="grid gap-2 sm:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-[74px] animate-shimmer rounded-[12px] bg-well" />)}</div>}
+        {drug && !d && !error && <div className="grid gap-2 sm:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="scan h-[74px] rounded-[12px] bg-well" style={{ ["--at" as string]: `${i * 0.12}s` }} />)}</div>}
 
         {d && checks && (
           <>
@@ -640,7 +641,7 @@ export function PrescribeSafely({ p, enc }: { p: Patient; enc?: Encounter }) {
               </div>
             )}
 
-            <details className="group rounded-[12px] bg-canvas px-3 py-2 text-caption">
+            <details className="group rounded-[12px] bg-well px-3 py-2 text-caption">
               <summary className="flex cursor-pointer list-none items-center gap-1.5 font-semibold text-muted hover:text-ink">
                 <Icon name="function" size={15} /> Show working
                 <Icon name="expand_more" size={16} className="ml-auto transition-transform group-open:rotate-180" />
@@ -708,7 +709,7 @@ export function GeneAlertStrip({ patientIds, title = "Gene alerts in your care" 
   return (
     <section className={cx("mb-6 animate-rise overflow-hidden rounded-card border bg-surface shadow-card", block ? "border-critical-line" : "border-t2-line")}>
       <header className={cx("flex items-center gap-2.5 px-4 py-2.5", block ? "bg-critical-bg/60" : "bg-t2-bg/60")}>
-        <IconTile icon="genetics" size={26} color={block ? "var(--c-red)" : "var(--c-orange)"} />
+        <IconTile icon="genetics" size={26} color={block ? "var(--c-red-deep)" : "var(--c-orange-deep)"} />
         <h2 className="text-title font-semibold">{title}</h2>
         <span className={cx("grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-caption font-bold tnum text-white", block ? "bg-critical" : "bg-t2-edge")}>{rows.length}</span>
         <Info text="HEAL blocks or flags these medicines when they are prescribed." label="What gene alerts do" className="ml-auto" align="end" />

@@ -146,7 +146,7 @@ export function FrontDesk() {
           <Card title="Capacity" icon="bed">
             <div className="grid grid-cols-2 gap-3">
               {[["Emergency", ed], ["Wards", ward]].map(([label, list]) => (
-                <div key={label as string} className="rounded-lg bg-canvas p-3">
+                <div key={label as string} className="rounded-lg bg-well p-3">
                   <p className="text-caption text-muted">{label as string}</p>
                   <p className="mt-1 text-heading font-semibold tnum">{free(list as typeof beds)}<span className="text-body font-normal text-muted"> / {(list as typeof beds).length} free</span></p>
                   <div className="mt-2 h-1 overflow-hidden rounded-full bg-line">
@@ -170,7 +170,7 @@ function ArrivalsCard({ limit }: { limit?: number }) {
     <Card title="Today’s arrivals" icon="schedule" bodyClass="px-2 pb-2" action={limit && list.length > limit ? <Button size="sm" variant="ghost" onClick={() => go("arrivals")}>All {list.length}</Button> : undefined}>
       <ul>
         {list.slice(0, limit).map((e) => (
-          <li key={e.id} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-canvas">
+          <li key={e.id} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-well">
             <span className="w-11 text-caption text-muted tnum">{clock(e.arrived_at)}</span>
             <div className="min-w-0 flex-1"><PatientLine p={patient(e.patient_id)} sub={e.chief_complaint} size="sm" /></div>
             <TriagePill level={e.triage_level} />

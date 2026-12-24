@@ -97,7 +97,7 @@ export function ActivityLog() {
         <div className="divide-y divide-line sm:hidden">
           {groups.map(([label, list]) => (
             <section key={label}>
-              <p className="bg-canvas/70 px-4 py-1.5 text-label font-semibold uppercase text-muted">{label} · {list.length}</p>
+              <p className="bg-well px-4 py-1.5 text-label font-semibold uppercase text-muted">{label} · {list.length}</p>
               <ul className="stagger divide-y divide-line">
                 {list.slice(0, 60).map((e) => {
                   const d = describe(e);
@@ -121,14 +121,14 @@ export function ActivityLog() {
               <thead><tr><th className="w-20">Time</th><th>Who</th><th>What</th><th>About</th><th /></tr></thead>
               {groups.map(([label, list]) => (
                 <tbody key={label} className="stagger-rows">
-                  <tr className="!border-t-0"><td colSpan={5} className="bg-canvas/70 !py-1.5 text-label font-semibold uppercase text-muted">{label} · {list.length}</td></tr>
+                  <tr className="!border-t-0"><td colSpan={5} className="bg-well !py-1.5 text-label font-semibold uppercase text-muted">{label} · {list.length}</td></tr>
                   {list.map((e) => {
                     const d = describe(e);
                     const face = isAgent(e) ? faceOf(e.actor) : null;
                     const mineAgent = isAgent(e) && myAgents.has(e.actor);
                     return (
                       <Fragment key={e.id}>
-                        <tr onClick={() => setOpen(open === e.id ? null : e.id)} className={cx("cursor-pointer transition-colors hover:bg-canvas", open === e.id && "bg-canvas")}>
+                        <tr onClick={() => setOpen(open === e.id ? null : e.id)} className={cx("cursor-pointer transition-colors hover:bg-well", open === e.id && "bg-well")}>
                           <td className="text-muted tnum">{clock(e.ts)}</td>
                           <td>
                             <span className="flex items-center gap-2">
@@ -150,7 +150,7 @@ export function ActivityLog() {
                           <td className="text-right"><Icon name={open === e.id ? "expand_less" : "expand_more"} size={18} className="text-faint" /></td>
                         </tr>
                         {open === e.id && (
-                          <tr className="bg-canvas">
+                          <tr className="bg-well">
                             <td colSpan={5} className="px-4 py-3 animate-rise">
                               <Facts cols={4} items={[
                                 ["When", new Date(e.ts).toLocaleString()], ["Work type", e.role ? ROLE_LABEL[e.role] ?? e.role : "–"],
