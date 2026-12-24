@@ -56,7 +56,7 @@ export function PrecisionChatCard({ card }: { card: ChatCard }) {
   const h = HEAD[v];
   const named = d.drug?.drug?.toLowerCase() ?? "";
   const safer = [...new Set((d.genes?.actionable ?? []).flatMap((a) => a.alternatives))]
-    .concat((d.options ?? []).filter((o) => o.gene_verdict === "ok" && o.drug.toLowerCase() !== named).map((o) => o.drug))
+    .concat((d.options ?? []).filter((o) => o.verdict === "ok" && o.drug.toLowerCase() !== named).map((o) => o.drug))
     .filter((x, i, xs) => xs.indexOf(x) === i);
 
   return (

@@ -8,7 +8,7 @@ from app.autonomy import REGISTRY
 from app.calc import CALC_BY_NAME
 from app.hospital import ROLE_BY_NAME, agent_rows, tool_rows
 from app.liaison.classifier import keyword_classify
-from app.models import Encounter, Patient
+from app.models import Encounter, FormularyDrug, Patient
 
 FORMULARY = ["Carbamazepine", "Gabapentin", "Paracetamol PO", "Ticagrelor"]
 
@@ -61,8 +61,29 @@ def test_gene_groups():
     assert cohort.gene_group("HLA-B*15:02", None) is None
 
 
-def _fake_db(p: Patient, enc: Encounter):
-    return (lambda model, ident: p if model is Patient and ident == p.id else None), (lambda stmt: [enc])
+# The formulary rows the card reads the allergy and kidney rules off, as app/seed.py writes them.
+RX = [FormularyDrug(name="Paracetamol IV", drug_class="Analgesic", route="IV", frequency="every 6 h", unit="mg",
+                    dose_per_kg=15, max_single_dose=1000, max_daily_dose=4000, renal_egfr_threshold=30,
+                    renal_factor=0.75, round_to=50, allergy_group=None),
+      FormularyDrug(name="Ibuprofen", drug_class="NSAID", route="PO", frequency="every 8 h", unit="mg",
+                    fixed_dose=400, max_single_dose=400, max_daily_dose=1200, renal_egfr_threshold=30,
+                    renal_factor=0, round_to=200, allergy_group="nsaid"),
+      FormularyDrug(name="Codeine", drug_class="Opioid", route="PO", frequency="every 6 h PRN", unit="mg",
+                    fixed_dose=30, max_single_dose=60, max_daily_dose=240, renal_egfr_threshold=30,
+                    renal_factor=0, round_to=15, allergy_group="codeine"),
+      FormularyDrug(name="Tramadol", drug_class="Opioid", route="PO", frequency="every 6 h PRN", unit="mg",
+                    fixed_dose=50, max_single_dose=100, max_daily_dose=400, renal_egfr_threshold=30,
+                    renal_factor=0.5, round_to=25, allergy_group=None),
+      FormularyDrug(name="Morphine IV", drug_class="Opioid", route="IV", frequency="every 4 h PRN", unit="mg",
+                    dose_per_kg=0.1, max_single_dose=10, renal_egfr_threshold=30, renal_factor=0.5, round_to=0.5,
+                    allergy_group=None)]
+
+
+def _fake_db(p: Patient, enc: Encounter, drugs: list[FormularyDrug] | None = None):
+    def select_all(stmt):
+        return list(drugs or []) if "formulary" in str(stmt).lower() else [enc]
+
+    return (lambda model, ident: p if model is Patient and ident == p.id else None), select_all
 
 
 def test_precision_card_combines_genes_risk_and_evidence():
@@ -78,9 +99,60 @@ def test_precision_card_combines_genes_risk_and_evidence():
     assert c["drug"]["verdict"] == "block"
     assert {r["name"] for r in c["risk"]} >= {"Kidney function", "Early warning (NEWS2)", "Allergies"}
     assert c["lines"][0].startswith("Genes: HLA-B*15:02 positive. Avoid carbamazepine")
-    assert any(line.startswith("Options without a gene problem: gabapentin, levetiracetam") for line in c["lines"])
+    assert any(line.startswith("Options with nothing to flag: gabapentin, levetiracetam") for line in c["lines"])
     assert c["evidence"]["available"] and c["encounter_id"] == 3
     assert "precision.review" in REGISTRY and REGISTRY["precision.review"].tier == "T0"
+
+
+def test_an_option_the_patient_is_allergic_to_is_never_offered_as_the_safer_one():
+    """The card used to rank on the gene check alone, so it led with an NSAID for a patient allergic to NSAIDs."""
+    p = Patient(id=12, mrn="HEAL-1003", full_name="Sample Six", sex="M", date_of_birth=date(1952, 4, 9),
+                weight_kg=70, egfr=28, allergies=["nsaid"], pgx=[])
+    enc = Encounter(id=6, patient_id=12, status="in_treatment", department="ed",
+                    chief_complaint="Pain after a fall", vitals={}, arrived_at=datetime.now(timezone.utc))
+    get, sel = _fake_db(p, enc, RX)
+    opts = {o["drug"]: o for o in precision.build(get, sel, 12)["options"]}
+    assert opts["paracetamol + nsaid"]["verdict"] == "block"
+    assert opts["paracetamol + nsaid"]["verdict_by"] == "allergy"
+    assert opts["paracetamol + nsaid"]["verdict_label"] == "Avoid: allergy"
+    assert any("nsaid" in w.lower() for w in opts["paracetamol + nsaid"]["warnings"])
+    # One reason per check, the loudest one: the allergy, then the kidney rule that blocks it.
+    assert opts["paracetamol + nsaid"]["warnings"] == ["Allergy: nsaid is recorded and Ibuprofen is an NSAID.",
+                                                       "eGFR 28 is below 30, so this medicine is blocked."]
+    # eGFR 28 blocks codeine outright and only lowers the others, and the gene check cleared none of them.
+    assert opts["codeine"]["verdict"] == "block" and opts["codeine"]["verdict_by"] == "kidneys"
+    assert opts["morphine"]["verdict"] == "warn" and opts["morphine"]["verdict_label"] == "Lower the dose"
+    assert [o["drug"] for o in precision.build(get, sel, 12)["options"] if o["verdict"] == "ok"] == []
+    lines = precision.build(get, sel, 12)["lines"]
+    assert any(line.startswith("Options with nothing to flag: none.") for line in lines)
+    assert any("paracetamol + nsaid (avoid: allergy)" in line for line in lines)
+
+
+def test_an_option_is_clear_when_genes_allergies_and_kidneys_are_all_clear():
+    p = Patient(id=13, mrn="HEAL-1013", full_name="Sample Seven", sex="M", date_of_birth=date(1972, 4, 9),
+                weight_kg=70, egfr=95, allergies=[], profile={"allergies_confirmed": True}, pgx=[])
+    enc = Encounter(id=7, patient_id=13, status="in_treatment", department="ed",
+                    chief_complaint="Pain after a fall", vitals={}, arrived_at=datetime.now(timezone.utc))
+    get, sel = _fake_db(p, enc, RX)
+    opts = {o["drug"]: o for o in precision.build(get, sel, 13)["options"]}
+    assert opts["paracetamol + nsaid"]["verdict"] == "ok"
+    assert opts["paracetamol + nsaid"]["verdict_label"] == "Nothing to flag"
+    assert opts["paracetamol + nsaid"]["warnings"] == []
+    assert opts["codeine"]["verdict"] == "info"  # CYP2D6 was never tested: a gap, not a pass
+
+
+def test_an_unasked_allergy_or_a_missing_rule_never_reads_as_nothing_to_flag():
+    p = Patient(id=14, mrn="HEAL-1014", full_name="Sample Eight", sex="M", date_of_birth=date(1972, 4, 9),
+                weight_kg=70, egfr=95, allergies=[], pgx=[])
+    enc = Encounter(id=8, patient_id=14, status="in_treatment", department="ed",
+                    chief_complaint="Pain after a fall", vitals={}, arrived_at=datetime.now(timezone.utc))
+    get, sel = _fake_db(p, enc, RX)
+    opts = {o["drug"]: o for o in precision.build(get, sel, 14)["options"]}
+    assert opts["morphine"]["verdict_label"] == "No gene problem"  # nobody asked about allergies
+    p.profile = {"allergies_confirmed": True}
+    assert {o["drug"]: o for o in precision.build(get, sel, 14)["options"]}["morphine"]["verdict_label"] == "Nothing to flag"
+    get, sel = _fake_db(p, enc, [])  # no formulary row, so no kidney rule was read
+    assert {o["drug"]: o for o in precision.build(get, sel, 14)["options"]}["morphine"]["verdict_label"] == "No gene problem"
 
 
 def test_a_medicine_whose_gene_was_never_tested_is_not_called_problem_free():
@@ -90,7 +162,7 @@ def test_a_medicine_whose_gene_was_never_tested_is_not_called_problem_free():
                     vitals={}, arrived_at=datetime.now(timezone.utc))
     get, sel = _fake_db(p, enc)
     c = precision.build(get, sel, 8, "Carbamazepine")
-    clear = next(line for line in c["lines"] if line.startswith("Options without a gene problem"))
+    clear = next(line for line in c["lines"] if line.startswith("Options with nothing to flag"))
     assert "carbamazepine" not in clear
     assert "Genes not checked yet for: carbamazepine." in c["lines"]
     assert "Carbamazepine: genes not checked yet." in c["lines"]

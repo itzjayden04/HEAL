@@ -5,20 +5,23 @@ import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { PrecisionCard, PrecisionOption, TimelineItem } from "@/lib/types";
 import { GeneTag } from "../genes";
-import { Button, Card, cx, ErrorNote, Icon, Skeleton } from "../ui";
+import { Button, Card, cx, ErrorNote, Icon, Info, Skeleton } from "../ui";
 
 const TONE_CLS: Record<string, string> = {
   ok: "border-ok-line bg-ok-bg text-ok", info: "border-t1-line bg-t1-bg text-t1",
   warn: "border-t2-line bg-t2-bg text-t2", critical: "border-critical-line bg-critical-bg text-critical",
 };
-/** One row per gene verdict, so the word, the colour and the rule mark can never drift apart. */
-const VERDICT: Record<string, { label: string; text: string; rule: string }> = {
-  block: { label: "Avoid: gene", text: "text-critical", rule: "bg-critical" },
-  warn: { label: "Gene caution", text: "text-t2", rule: "bg-t2-edge" },
-  info: { label: "Genes not checked yet", text: "text-muted", rule: "bg-line-strong" },
-  ok: { label: "No gene problem", text: "text-ok", rule: "bg-ok" },
+/** One row per verdict, so the word, the colour and the rule mark can never drift apart. */
+const VERDICT: Record<string, { text: string; rule: string }> = {
+  block: { text: "text-critical", rule: "bg-critical" },
+  warn: { text: "text-t2", rule: "bg-t2-edge" },
+  info: { text: "text-muted", rule: "bg-line-strong" },
+  ok: { text: "text-ok", rule: "bg-ok" },
 };
 const DOT: Record<string, string> = { ok: "bg-ok", info: "bg-t1", warn: "bg-t2-edge", critical: "bg-critical" };
+
+/** A caution stays on the card. Only a note that changes nothing goes behind (i). */
+const flagged = (tone: string) => tone === "warn" || tone === "critical";
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const pct = (n: number) => `${n}%`;
@@ -26,18 +29,18 @@ const pct = (n: number) => `${n}%`;
 const andList = (xs: string[], join = "and") =>
   xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} ${join} ${xs[xs.length - 1]}`;
 
-/** The one sentence the prescriber came for, built only from the server's own numbers: of the options the gene
- *  check clears, the ones with the fewest serious events, named against whatever the genes block. Serious events
+/** The one sentence the prescriber came for, built only from the server's own numbers: of the options every
+ *  check clears, the ones with the fewest serious events, named against whatever the checks block. Serious events
  *  decide it, because that is the only column where the options actually differ; nothing is decided here that the
  *  server did not already send. Ties are listed, never broken: picking one of two equal options would invent a
  *  preference the evidence does not have. */
 function recommend(c: PrecisionCard): { pick: string; instead: string | null; detail: string } | null {
   const usable = c.options.filter((o) => o.n > 0 && o.serious != null);
-  const clear = usable.filter((o) => o.gene_verdict === "ok");
+  const clear = usable.filter((o) => o.verdict === "ok");
   if (!clear.length) return null;
   const low = Math.min(...clear.map((o) => o.serious as number));
   const leaders = clear.filter((o) => o.serious === low);
-  const avoid = c.options.filter((o) => o.gene_verdict === "block");
+  const avoid = c.options.filter((o) => o.verdict === "block");
   const n = leaders.reduce((s, o) => s + o.n, 0);
   const split = leaders.length > 1 ? ` (${leaders.map((o) => `${o.drug} ${o.n}`).join(", ")})` : "";
   let detail = low === 0
@@ -56,7 +59,7 @@ function recommend(c: PrecisionCard): { pick: string; instead: string | null; de
 function PanelCard({ condition, children }: { condition?: string | null; children: React.ReactNode }) {
   return (
     <Card title="Precision prescribing" icon="genetics"
-      subtitle={condition ? `${condition} · genes, risk and patients like this one` : "Genes, risk and patients like this one"}>
+      subtitle={condition ?? undefined} help="Options for this patient, from genes, risk and similar patients. A prescriber decides.">
       {children}
     </Card>
   );
@@ -85,8 +88,7 @@ export function PrecisionPanel({ patientId }: { patientId: number }) {
           <ErrorNote error={error} />
           {/* A panel that failed is not a panel that found nothing. Say so, and point at the check that still runs. */}
           <p className="text-body text-ink-2">
-            Nothing on this card has been checked. Prescribe safely, above, still checks genes, kidneys and allergies
-            on the server before any medicine is drafted.
+            Nothing on this card has been checked. Prescribe safely, above, still checks every medicine.
           </p>
           <Button icon="refresh" onClick={reload}>Try again</Button>
         </div>
@@ -107,7 +109,7 @@ export function PrecisionPanel({ patientId }: { patientId: number }) {
           {slow && (
             <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-ink-2" role="status">
               <Icon name="schedule" size={15} className="text-t2" />
-              Still waiting. Nothing here has been checked yet.
+              Still waiting. Nothing checked yet.
               <button onClick={reload} className="font-semibold text-primary hover:underline">Try again</button>
             </p>
           )}
@@ -135,7 +137,10 @@ export function PrecisionPanel({ patientId }: { patientId: number }) {
             <p className="mt-1 text-body text-ink-2">{rec.detail}</p>
           </div>
         ) : (
-          <p className="text-ink-2">{ev.summary}</p>
+          <p className="text-ink-2">
+            {/* Nothing cleared every check, so the numbers must not lead: they would rank an option the rules flag. */}
+            {c.options.length && !c.options.some((o) => o.verdict === "ok") ? <span className="font-semibold text-ink">No option here is clear for this patient.</span> : !ev.summary.startsWith("No comparison for this complaint yet") ? ev.summary : <>No comparison for this complaint yet. <Info text={ev.summary} label="What can be compared" /></>}
+          </p>
         )}
 
         <div className="flex flex-wrap items-center gap-1.5">
@@ -160,14 +165,15 @@ export function PrecisionPanel({ patientId }: { patientId: number }) {
                 </thead>
                 <tbody className="divide-y divide-line">
                   {c.options.map((o) => {
-                    const v = VERDICT[o.gene_verdict] ?? VERDICT.info;
+                    const v = VERDICT[o.verdict] ?? VERDICT.info;
                     return (
                       <tr key={o.drug}>
                         <td className="py-2 pr-3 font-semibold capitalize">{o.drug}</td>
                         <td className="py-2 pr-3">
                           <span className={cx("flex items-center gap-2 font-medium whitespace-nowrap", v.text)}>
-                            <span aria-hidden className={cx("h-3.5 w-[3px] rounded-full", v.rule)} />{v.label}
+                            <span aria-hidden className={cx("h-3.5 w-[3px] rounded-full", v.rule)} />{o.verdict_label}
                           </span>
+                          {o.warnings.length > 0 && <span className="mt-0.5 block max-w-[28ch] text-caption font-normal text-ink-2">{o.warnings.join(" ")}</span>}
                         </td>
                         <td className={cx("py-2", (o.serious ?? 0) >= 5 && "font-semibold text-critical")}>
                           <span className="whitespace-nowrap tnum">
@@ -185,8 +191,7 @@ export function PrecisionPanel({ patientId }: { patientId: number }) {
                 and 68 to find out what "220 similar patients" was counting. */}
             {counted.length > 0 && (
               <p className="text-caption text-muted">
-                Out of {total} similar patients: {counted.map((o) => `${o.drug} ${o.n}`).join(", ")}.
-                {ev.matched_on?.length ? ` Matched on ${ev.matched_on.join(", ")}.` : ""} Serious-event rates carry a 95% range.
+                {total} similar patients (made-up demo data), 95% range
               </p>
             )}
           </div>
@@ -196,9 +201,10 @@ export function PrecisionPanel({ patientId }: { patientId: number }) {
           <ul className="grid gap-2 sm:grid-cols-2">
             {c.risk.map((r) => (
               <li key={r.name} className={cx("rounded-[12px] border px-3 py-2", TONE_CLS[r.tone])}>
-                <span className="block text-caption font-medium opacity-80">{r.name}</span>
+                <span className="flex items-center justify-between gap-1 text-caption font-medium"><span className="opacity-80">{r.name}</span>
+                  {r.note && !flagged(r.tone) && <Info text={r.note} label={`About ${r.name}`} align="end" />}</span>
                 <span className="block font-semibold tnum">{r.value}</span>
-                <span className="block text-caption text-ink-2">{r.note}</span>
+                {r.note && flagged(r.tone) && <span className="block text-caption text-ink-2">{r.note}</span>}
               </li>
             ))}
           </ul>
@@ -227,6 +233,12 @@ export function PrecisionPanel({ patientId }: { patientId: number }) {
 
         <Disclosure open={how} onToggle={() => setHow(!how)} label="Where these numbers come from">
           <div className="space-y-2">
+            {counted.length > 0 && (
+              <p className="text-ink-2">
+                {counted.map((o) => `${o.drug} ${o.n}`).join(", ")} patients.
+                {ev.matched_on?.length ? ` Matched on ${ev.matched_on.join(", ")}.` : ""}
+              </p>
+            )}
             <ol className="space-y-1">
               {ev.trace.map((t, i) => (
                 <li key={t.step} className="flex gap-2"><span className="tnum text-faint">{i + 1}.</span>
@@ -240,9 +252,10 @@ export function PrecisionPanel({ patientId }: { patientId: number }) {
         </Disclosure>
 
         {/* What "Read only" meant when it was a bare pill in the corner. */}
-        <p className="flex items-start gap-1.5 text-caption text-faint">
-          <Icon name="visibility" size={15} className="mt-px shrink-0" />
-          <span>Read only: this card sets out the options and the numbers behind them. A prescriber chooses and signs. {c.advisory} {c.sources.join(" · ")}</span>
+        <p className="flex items-center gap-1.5 text-caption text-faint">
+          <Icon name="visibility" size={15} className="shrink-0" />
+          Read only. A prescriber decides. Not for clinical use.
+          <Info text={`${c.advisory} ${c.sources.join(" · ")}`} label="Sources and limits" />
         </p>
       </div>
     </PanelCard>
@@ -254,8 +267,7 @@ export function PrecisionPanel({ patientId }: { patientId: number }) {
 function Response({ options }: { options: PrecisionOption[] }) {
   return (
     <p className="text-ink-2">
-      Did well means the medicine worked and there was no serious reaction; the rest either did not respond or had
-      one. {options.map((o) => `${o.drug} ${o.did_well ?? "–"}%`).join(", ")}.
+      Worked with no serious reaction: {options.map((o) => `${o.drug} ${o.did_well ?? "–"}%`).join(", ")}.
     </p>
   );
 }
