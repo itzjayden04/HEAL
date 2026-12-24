@@ -90,10 +90,10 @@ export function TaskList() {
   // Five entries, because the app already carries a twelve-item sidebar and a second rail of sixteen was a
   // second app bolted on. Urgent and Waiting went: every list sorts by priority and marks what is waiting.
   const smart: ListDef[] = [
-    { id: "myday", label: "My Day", icon: "wb_sunny", color: "var(--c-orange)", hint: "What you plan to get through today. Jobs you have started are here too.", match: inMyDay },
+    { id: "myday", label: "My Day", icon: "wb_sunny", color: "var(--c-orange)", hint: "Your plan for today, with jobs you have started.", match: inMyDay },
     { id: "important", label: "Important", icon: "star", color: "var(--c-pink)", hint: "Tasks you starred. Only you see your stars.", match: starred },
     { id: "scheduled", label: "Scheduled", icon: "event", color: "var(--c-blue)",
-      hint: "Tasks with a due time. Read them as a list, as one day by the hour, or as the month. Drag a task in the day or month view to change its time; everyone doing it sees the change.",
+      hint: "Tasks with a due time. Drag one to change its time for everyone.",
       match: (t) => inScope(t) && (view !== "list" || !!t.payload?.due_at), count: (open) => onDay(open, new Date()).length },
     { id: "team", label: "My team", icon: "group", color: "var(--c-teal)", hint: `Everything sent to ${ROLE_LABEL[role] ?? "your team"}.`, match: (t) => t.assigned_role === role },
     { id: "all", label: "All tasks", icon: "checklist", color: "var(--c-indigo)", hint: "Every task across the hospital.", match: () => true },
@@ -289,7 +289,7 @@ export function TaskList() {
             <div className="mb-4 rounded-card bg-surface p-3 shadow-card animate-rise">
               <p className="mb-1.5 flex items-center gap-1.5 px-1 text-caption font-semibold text-ink-2"><Icon name="lightbulb" size={16} className="text-sys-orange" />Suggestions from {ROLE_LABEL[role] ?? "your team"}</p>
               {suggestions.length ? suggestions.map((t) => (
-                <div key={t.id} className="flex items-center gap-2 rounded-lg px-1 py-1.5 hover:bg-canvas">
+                <div key={t.id} className="flex items-center gap-2 rounded-lg px-1 py-1.5 hover:bg-well">
                   <span className={cx("h-2 w-2 shrink-0 rounded-full", prio(t) === "stat" ? "bg-sys-red" : prio(t) === "urgent" ? "bg-sys-orange" : "bg-line-strong")} />
                   <span className="min-w-0 flex-1 truncate text-body">{t.title}<span className="text-muted">{who(t) ? ` · ${who(t)!.full_name}` : ""}</span></span>
                   <button onClick={() => toggleDay(t)} aria-label={`Add ${t.title} to My Day`} className="fx-icon grid h-7 w-7 place-items-center rounded-full text-primary hover:bg-primary-soft"><Icon name="add" size={18} /></button>
@@ -318,7 +318,7 @@ export function TaskList() {
               <IconTile icon={list.icon} color={list.color} size={52} />
               <p className="mt-3 text-title font-semibold">{q ? "Nothing matches" : listId === "myday" ? "Focus on your day" : "All clear"}</p>
               <p className="mt-1 max-w-xs text-body text-muted">
-                {q ? "Try other words." : listId === "myday" ? "Add tasks you mean to finish today, or tap the bulb for suggestions from your team." : "Add a task above, or wait for other teams to send you one."}
+                {q ? "Try other words." : listId === "myday" ? "Add a task, or tap the bulb for ideas." : "Nothing to do here."}
               </p>
             </div>
           )}
@@ -345,7 +345,7 @@ export function TaskList() {
         ) : (
           <aside className="sticky top-2">
             <div className="grid h-56 place-items-center rounded-card border border-dashed border-line-strong text-center text-body text-muted">
-              <div className="px-6"><Icon name="touch_app" size={28} className="text-faint" /><p className="mt-1">Pick a task to see its steps, note and who asked for it</p></div>
+              <div className="px-6"><Icon name="touch_app" size={28} className="text-faint" /><p className="mt-1">Pick a task</p></div>
             </div>
           </aside>
         ))}
@@ -495,7 +495,7 @@ function QuickAdd({ role, onAdd, encounters, patientName, suggestDue = "" }: {
     if (!ok) return; // the error is shown below the bar; keep what was typed so it can be sent again
     setTitle(""); setPriority("routine"); setDue(null); setEnc("");
   }
-  const chip = "h-7 rounded-full border border-line bg-canvas px-2.5 text-caption text-ink-2 outline-none focus:border-primary";
+  const chip = "h-7 rounded-full border border-line bg-well px-2.5 text-caption text-ink-2 outline-none focus:border-primary";
   return (
     <form ref={box} onSubmit={submit} onFocus={() => setFocus(true)}
       onBlur={(e) => { if (!box.current?.contains(e.relatedTarget as Node)) setTimeout(() => setFocus(false), 180); }} // after the click lands, so rows don't jump under it
@@ -616,7 +616,7 @@ function Detail({ t, act, close, wide }: { t: Task; act: Act; close: () => void;
 
       {/* my day / due / priority */}
       <div className="divide-y divide-line/70 overflow-hidden rounded-card bg-surface shadow-card">
-        <button onClick={() => act.toggleDay(t)} className={cx(row, "fx-soft hover:bg-canvas", act.inMyDay(t) && "text-primary")}>
+        <button onClick={() => act.toggleDay(t)} className={cx(row, "fx-soft hover:bg-well", act.inMyDay(t) && "text-primary")}>
           <Icon name="wb_sunny" size={19} fill={act.inMyDay(t)} />
           <span className="flex-1">{act.inMyDay(t) ? "Added to My Day" : "Add to My Day"}</span>
         </button>
@@ -659,7 +659,7 @@ function Detail({ t, act, close, wide }: { t: Task; act: Act; close: () => void;
         ) : waiting ? (
           <div className="mt-2.5 rounded-[10px] border border-t2-line bg-t2-bg px-2.5 py-2 text-caption text-t2">
             <p className="flex items-start gap-1.5 font-semibold"><Icon name="hourglass_top" size={14} className="mt-px" />{PHARMACY_WAIT}</p>
-            <p className="mt-0.5 text-ink-2">You can give it once they verify it. Recording it as not given is always open to you.</p>
+            <p className="mt-0.5 text-ink-2">You can still record it as not given.</p>
           </div>
         ) : null)}
         {/* A dose is recorded only by the nurses it was sent to, which is the rule the server enforces; everything
@@ -671,7 +671,7 @@ function Detail({ t, act, close, wide }: { t: Task; act: Act; close: () => void;
           <Button size="sm" variant={t.payload?.approval_id && !t.payload?.fulfil ? "primary" : "secondary"}
             icon={t.payload?.approval_id ? "medication" : "edit_calendar"} className="mt-3 w-full" onClick={() => setFulfil(true)}>
             {t.payload?.approval_id ? (t.payload?.fulfil ? "Change the dose record" : "Record this dose")
-              : t.payload?.fulfil ? "Change what was arranged" : "Arrange it: pick time, place, bed and services"}
+              : t.payload?.fulfil ? "Change what was arranged" : "Arrange"}
           </Button>
         )}
         {queryApprovalId != null && <PharmacyQuery approvalId={queryApprovalId} />}
@@ -719,7 +719,7 @@ function DueInput({ t, act }: { t: Task; act: Act }) {
         act.edit(t, { due_at: iso }, { payload: { ...t.payload, due_at: iso } });
         setV(null);
       }}
-      className="h-7 rounded-full border border-line bg-canvas px-2.5 text-caption text-ink-2 outline-none focus:border-primary" />
+      className="h-7 rounded-full border border-line bg-well px-2.5 text-caption text-ink-2 outline-none focus:border-primary" />
   );
 }
 
@@ -740,7 +740,7 @@ function TaskNote({ t, editable, save }: { t: Task; editable: boolean; save: (no
         placeholder={editable ? "Add note" : "No note"} className="block w-full resize-none rounded-card bg-transparent px-3.5 py-3 text-body outline-none placeholder:text-faint" />
       {theirs !== null && (
         <div className="border-t border-line/70 px-3.5 py-2.5 text-caption">
-          <p className="font-semibold text-t2">A colleague changed this note while you were typing.</p>
+          <p className="font-semibold text-t2">A colleague changed this note.</p>
           <p className="mt-0.5 whitespace-pre-wrap text-ink-2">{theirs || "(they cleared it)"}</p>
           <button type="button" onClick={() => setDraft(null)} className="mt-1 font-semibold text-primary hover:underline">Use theirs instead</button>
         </div>
@@ -769,7 +769,7 @@ function PharmacyQuery({ approvalId }: { approvalId: number }) {
     try {
       await post(`/api/approvals/${approvalId}/answer-query`, { action, note: note.trim() });
       await reload();
-      toast(action === "cancel" ? "Order cancelled. Pharmacy has been told." : "Pharmacy has your answer. The order is back in their queue.", "ok");
+      toast(action === "cancel" ? "Order cancelled. Pharmacy has been told." : "Sent back to pharmacy.", "ok");
     } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   }
 
@@ -798,8 +798,8 @@ function PharmacyQuery({ approvalId }: { approvalId: number }) {
           {action && (
             <>
               <p className="text-caption text-muted">{action === "cancel"
-                ? "The dose is closed as not needed, never as given, and pharmacy is told. Prescribe again from the patient's Clinical tab."
-                : "Pharmacy gets your answer and the order goes back into their queue to verify."}</p>
+                ? "Closes the dose as not needed. Pharmacy is told."
+                : "Goes back to pharmacy to verify."}</p>
               <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={500}
                 placeholder="Tell pharmacy why, in a sentence" className={cx(inputCls, "h-auto py-2 text-body")} />
               {err && <ErrorNote error={err} />}
@@ -884,21 +884,21 @@ function FulfilSheet({ t, onClose }: { t: Task; onClose: () => void }) {
   }
   return (
     <Sheet open onClose={onClose} width={620} title={t.title}
-      subtitle={t.payload?.approval_id ? "Record what happened. A dose not given goes back to the prescriber." : "Pick what you are arranging. Nothing is fixed: change any of it."}>
+      help={t.payload?.approval_id ? "A dose not given goes back to the prescriber." : "You can change any of this later."}>
       {error && <ErrorNote error={error} />}
       {!data || !answers ? <p className="py-8 text-center text-muted">Loading…</p> : (
         <div className="space-y-6">
           {waiting && (
             <div className="rounded-[12px] border border-t2-line bg-t2-bg px-3 py-2.5 text-body">
               <p className="flex items-start gap-1.5 font-semibold text-t2"><Icon name="hourglass_top" size={15} className="mt-px" />{PHARMACY_WAIT}</p>
-              <p className="mt-0.5 text-ink-2">Record it as not given at any time. To give it before pharmacy has checked it, write why below.</p>
+              <p className="mt-0.5 text-ink-2">You can record it as not given. To give it early, write why below.</p>
             </div>
           )}
           <ChoiceForm fields={fields} answers={answers} onChange={setAnswers} />
           {giving && (
             <div className="rounded-[12px] border border-critical-line bg-critical-bg/60 p-3">
               <p className="text-body font-semibold text-critical">Giving this dose before the pharmacy check</p>
-              <p className="mt-0.5 text-caption text-ink-2">Your name, the reason and the time go in the record, and pharmacy is told at once.</p>
+              <p className="mt-0.5 text-caption text-ink-2">Your name, reason and time are recorded. Pharmacy is told.</p>
               <textarea value={urgent} onChange={(e) => setUrgent(e.target.value)} rows={2} maxLength={400}
                 placeholder="Why this cannot wait for the pharmacy check" className={cx(inputCls, "mt-2 h-auto py-2 text-body")} />
               {blockedByPharmacy && <p className="mt-1 text-caption text-muted">Write at least a few words.</p>}
@@ -915,7 +915,7 @@ function FulfilSheet({ t, onClose }: { t: Task; onClose: () => void }) {
               <button type="button" onClick={() => setShowStay(!showStay)} aria-expanded={showStay}
                 className="flex w-full items-center gap-2 px-3.5 py-3 text-left text-body font-semibold">
                 <Icon name="room_service" size={18} className="text-primary" />
-                <span className="flex-1">Room class, meals, special care and extras</span>
+                <span className="flex-1">Room, meals and extras</span>
                 <Icon name={showStay ? "expand_less" : "expand_more"} size={20} className="text-faint" />
               </button>
               {showStay && <div className="border-t border-line p-3.5"><ChoiceForm fields={data.stay_fields} answers={stay} onChange={setStay} /></div>}
@@ -935,9 +935,9 @@ function FulfilSheet({ t, onClose }: { t: Task; onClose: () => void }) {
           </div>
           {isDose
             ? <p className="text-center text-caption text-faint">
-                {needsOutcome ? "Pick what happened first." : `Recorded in your name, ${persona.name}, with the time. This closes the task.`}
+                {needsOutcome ? "Pick what happened first." : `Recorded as ${persona.name}`}
               </p>
-            : <p className="text-center text-caption text-faint">Whoever asked is told. A bed move books the clean, a diet change reaches the kitchen. Tick the task off when the job is done.</p>}
+            : <p className="text-center text-caption text-faint">The other teams are told automatically.</p>}
         </div>
       )}
     </Sheet>

@@ -170,7 +170,7 @@ export function Inbox() {
           <ul className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
             {/* "All caught up" is only true once the list has actually arrived: a failed or pending load says so. */}
             {items.length === 0 && (error
-              ? <li className="px-4 py-8 text-center text-body text-muted">Messages could not be loaded, so this list is not complete.</li>
+              ? <li className="px-4 py-8 text-center text-body text-muted">Messages did not load. This list is not complete.</li>
               : !rows && box !== "alerts"
                 ? <li className="px-4 py-8 text-center text-body text-muted">Loading your messages…</li>
                 : <Empty icon="mark_email_read" title={q ? "Nothing matches" : "You’re all caught up"}>{q ? "Try other words." : "New messages land here."}</Empty>)}
@@ -181,7 +181,7 @@ export function Inbox() {
               return (
                 <li key={key}>
                   <button onClick={() => setOpen(key)} className={cx("group relative flex w-full gap-2.5 border-b border-line/50 py-2.5 pr-3 pl-4 text-left transition-colors",
-                    open === key ? "bg-primary/10" : "hover:bg-canvas")}>
+                    open === key ? "bg-primary/10" : "hover:bg-well")}>
                     <span className="absolute top-2 bottom-2 left-1 w-[3px] rounded-full" style={{ background: pr.rank <= 1 ? pr.color : "transparent" }} />
                     {it.type === "msg" ? <Avatar name={it.row.sender} size={30} /> : (
                       <span className={cx("grid h-[30px] w-[30px] shrink-0 place-items-center rounded-full", it.note.kind === "critical" ? "bg-critical-bg text-critical" : it.note.kind === "approval" ? "bg-t2-bg text-t2" : "bg-well text-muted")}>
@@ -217,7 +217,7 @@ export function Inbox() {
         <section className={cx("min-h-0 flex-col", open ? "flex" : "hidden @5xl/page:flex")}>
           {open?.startsWith("m") ? <Reader key={open} id={Number(open.slice(1))} onBack={() => setOpen(null)} onChange={refresh} />
             : open?.startsWith("a") ? <AlertReader note={notes.find((n) => `a${n.id}` === open)} onBack={() => setOpen(null)} />
-            : <div className="grid flex-1 place-items-center p-8 text-center"><div><Icon name="drafts" size={40} className="text-faint" /><p className="mt-2 font-medium">Pick a message to read it</p><p className="text-body text-muted">Critical and urgent ones are marked on the left edge.</p></div></div>}
+            : <div className="grid flex-1 place-items-center p-8 text-center"><div><Icon name="drafts" size={40} className="text-faint" /><p className="mt-2 font-medium">Pick a message</p></div></div>}
         </section>
       </div>
 
@@ -284,7 +284,7 @@ function Reader({ id, onBack, onChange }: { id: number; onBack: () => void; onCh
       <form onSubmit={(e) => { e.preventDefault(); send(); }} className="flex items-end gap-2 border-t border-line/70 p-3">
         <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={1} placeholder={`Reply to ${t.channel === "personnel" ? (t.mine ? t.where : t.sender) : t.where}`}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(); }}
-          className="max-h-40 min-h-10 flex-1 resize-none rounded-[12px] border border-line bg-canvas px-3 py-2 text-body outline-none [field-sizing:content] focus:border-primary" />
+          className="max-h-40 min-h-10 flex-1 resize-none rounded-[12px] border border-line bg-well px-3 py-2 text-body outline-none [field-sizing:content] focus:border-primary" />
         <Button variant="primary" icon="send" disabled={busy || !reply.trim()} type="submit">Reply</Button>
       </form>
     </>
@@ -335,7 +335,7 @@ function Compose({ dir, start, onClose, onSent }: { dir: Directory; start: { cha
     : channel === "personnel" ? dir.people.map((p) => ({ value: p.username, label: p.name, sub: p.role_label, group: dir.departments.find((d) => d.key === p.department)?.label }))
     : channel === "group" ? dir.groups.map((g) => ({ value: String(g.id), label: g.name, sub: `${g.members.length} members` })) : [];
   return (
-    <Sheet open onClose={onClose} width={560} title="New message" subtitle={CHANNEL[channel].hint}>
+    <Sheet open onClose={onClose} width={560} title="New message" help={CHANNEL[channel].hint}>
       <div className="space-y-4">
         <div className="grid grid-cols-4 gap-1.5">
           {(Object.keys(CHANNEL) as Channel[]).map((c) => {
@@ -362,7 +362,7 @@ function Compose({ dir, start, onClose, onSent }: { dir: Directory; start: { cha
               </button>
             ))}
           </div>
-          {priority === "critical" && <p className="mt-1.5 text-caption text-critical">Critical goes to the top of everyone’s list. Use it for things that can’t wait.</p>}
+          {priority === "critical" && <p className="mt-1.5 text-caption text-critical">Goes to the top of everyone’s list.</p>}
         </div>
         <input value={subject} onChange={(e) => setSubject(e.target.value)} placeholder="Subject" className={cx(inputCls, "h-11 font-semibold")} maxLength={200} />
         <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={5} placeholder="Message" className={cx(inputCls, "h-auto py-2.5")} />
@@ -387,7 +387,7 @@ function NewGroup({ dir, onClose, onMade }: { dir: Directory; onClose: () => voi
     try { onMade(await post<Group>("/api/message-groups", { name, description, members })); } finally { setBusy(false); }
   }
   return (
-    <Sheet open onClose={onClose} width={520} title="New group" subtitle="For a team that crosses departments. You are added automatically.">
+    <Sheet open onClose={onClose} width={520} title="New group" help="For a team across departments. You are added automatically.">
       <div className="space-y-3">
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Group name, e.g. Night shift ED" className={cx(inputCls, "h-11 font-semibold")} />
         <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="What it is for (optional)" className={inputCls} />
@@ -398,7 +398,7 @@ function NewGroup({ dir, onClose, onMade }: { dir: Directory; onClose: () => voi
             const on = members.includes(p.username);
             return (
               <li key={p.username}>
-                <button onClick={() => setMembers(on ? members.filter((x) => x !== p.username) : [...members, p.username])} className="flex w-full items-center gap-3 border-b border-line/60 px-3 py-2 text-left hover:bg-canvas">
+                <button onClick={() => setMembers(on ? members.filter((x) => x !== p.username) : [...members, p.username])} className="flex w-full items-center gap-3 border-b border-line/60 px-3 py-2 text-left hover:bg-well">
                   <span className={cx("grid h-5 w-5 place-items-center rounded-[6px] border-2", on ? "border-primary bg-primary text-on-primary" : "border-line-strong")}>{on && <Icon name="check" size={14} />}</span>
                   <span className="min-w-0 flex-1"><span className="block truncate text-body font-medium">{p.name}</span><span className="block truncate text-caption text-muted">{p.role_label}</span></span>
                 </button>

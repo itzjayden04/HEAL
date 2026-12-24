@@ -3,6 +3,7 @@ import { Mascot } from "../buddy";
 import { useState } from "react";
 import { navIcon } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
+import { Bump, Glide } from "../motion";
 import { Sheet } from "../overlay";
 import { cx, Icon, IconTile } from "../ui";
 import { openHelp } from "./Help";
@@ -37,14 +38,15 @@ function NavItem({ icon, label, active, count, onClick, urgent, wide = false }: 
       aria-current={active ? "page" : undefined}
       className={cx(
         "fx-nav group relative flex w-full items-center gap-3 rounded-[11px] px-2 text-left text-body", wide ? "h-12" : "h-10 coarse:h-12",
-        active ? "bg-primary/12 font-semibold text-ink" : "text-ink-2 hover:bg-ink/[0.05] hover:text-ink",
+        active ? "font-semibold text-ink" : "text-ink-2 hover:bg-ink/[0.05] hover:text-ink",
       )}
     >
+      {active && <Glide className="inset-0 rounded-[11px] bg-primary/12" />}
       <span className="fx-glyph">{glyph}</span>
       <span className={cx("flex-1 truncate", !wide && "hidden lg:block")}>{label}</span>
       {!!count && (
-        <span className={cx("h-5 min-w-5 place-items-center rounded-full px-1.5 text-caption font-bold tnum", wide ? "grid" : "hidden lg:grid",
-          urgent ? "bg-sys-orange text-black" : "bg-well text-muted")}>{count}</span>
+        <Bump on={count}><span className={cx("h-5 min-w-5 place-items-center rounded-full px-1.5 text-caption font-bold tnum", wide ? "grid" : "hidden lg:grid",
+          urgent ? "bg-sys-orange text-black" : active ? "bg-ink/12 text-ink" : "bg-well text-muted")}>{count}</span></Bump>
       )}
       {!!count && urgent && !wide && <span className="absolute top-1.5 left-7 h-2 w-2 rounded-full bg-sys-orange ring-2 ring-surface lg:hidden" />}
     </button>
@@ -108,10 +110,10 @@ export function Sidebar({ side = "left" }: { side?: "left" | "right" }) {
   );
 
   return (
-    <aside className={cx("hidden w-[68px] shrink-0 flex-col border-line/70 bg-surface/60 md:flex lg:w-60", side === "left" ? "border-r slide-from-left" : "border-l slide-from-right")}>
+    <aside className={cx("hidden w-[68px] shrink-0 flex-col md:flex lg:w-60 tint", side === "left" ? "slide-from-left" : "slide-from-right")}>
       <p className="hidden h-11 shrink-0 items-end truncate px-5 pb-2 text-caption font-semibold uppercase tracking-[0.06em] text-faint lg:flex">{manifest?.display_name ?? "Workspace"}</p>
       <nav className="flex-1 overflow-y-auto px-3 pt-3 pb-3 scrollbar-thin lg:pt-0">
-        <div className="stagger">
+        <div data-glide className="isolate">
           <Group>
             <NavItem icon="home" label="Overview" active={view === "home"} onClick={() => go("home")} />
             <NavItem icon="notifications" label={LABEL.notifications} active={view === "notifications"} count={unread} urgent onClick={() => go("notifications")} />
@@ -151,6 +153,7 @@ export function MobileNav() {
     <button key={id} onClick={onClick} aria-current={active ? "page" : undefined}
       aria-label={count ? `${label}, ${count} waiting` : undefined}
       className={cx("fx-toggle relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 py-1.5 text-caption", active ? "text-primary" : "text-muted")}>
+      {active && <Glide className="inset-x-0 top-1 mx-auto h-[26px] w-12 rounded-full bg-primary/12" />}
       {icon === "smart_toy" ? <Mascot size={24} still /> : <Icon name={icon} size={22} fill={active} />}
       <span className="max-w-[72px] truncate">{label}</span>
       {/* The sign-off tab carries its number: that count is how many signatures a person still owes. Everywhere
@@ -162,7 +165,7 @@ export function MobileNav() {
   );
   return (
     <>
-      <nav aria-label="Workspace" className="glass-bar fixed inset-x-0 bottom-0 z-30 flex border-t border-line/70 pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label="Workspace" data-glide className="tint frame-fill isolate fixed inset-x-0 bottom-0 z-30 flex pb-[env(safe-area-inset-bottom)] md:hidden">
         {items.map((n) => tab(n.id, n.label, n.icon, view === n.id || (view === "patient" && n.id === "patients"),
           DOTTED.has(n.id) && !!counts[n.id], () => go(n.id), n.id === SIGN_OFF ? counts[n.id] : undefined))}
         {tab("more", "More", "menu", inMore || more, rest.some((n) => DOTTED.has(n.id) && counts[n.id]), () => setMore(true))}

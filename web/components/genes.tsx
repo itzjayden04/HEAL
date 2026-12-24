@@ -242,7 +242,7 @@ export function SafetyStrip({ p }: { p: Patient }) {
         : recorded ? (
           <>
             <Pill tone="ok" icon="genetics">{`${recorded} gene result${recorded === 1 ? "" : "s"} for this patient, none change prescribing`}</Pill>
-            <Info label="About these gene results" text="This counts the results on record for this patient. It is not a pass for any one medicine: each medicine is checked against its own genes when it is prescribed, and a gene with no result shows as not checked yet." />
+            <Info label="About these gene results" text="Counts results on record. It is not a pass: each medicine is checked on its own when prescribed." />
           </>
         )
         : <Pill tone="neutral" icon="genetics">Genes not checked yet</Pill>}
@@ -310,10 +310,10 @@ const CHECK_META: Record<CheckKey, { label: string; icon: string }> = {
 /** The owner's words. Grey is "we don't know", and it is never a pass. */
 const STATE_STYLE: Record<CheckState, { word: string; mark: string; card: string; rule: string; text: string; next: string }> = {
   clear: { word: "Clear", mark: "check_circle", card: "border-ok-line bg-ok-bg", rule: "bg-ok", text: "text-ok", next: "" },
-  caution: { word: "Caution", mark: "error", card: "border-t2-line bg-t2-bg", rule: "bg-t2-edge", text: "text-t2", next: "Read this before you sign." },
-  blocked: { word: "Blocked", mark: "block", card: "border-critical-line bg-critical-bg", rule: "bg-critical", text: "text-critical", next: "Do not give it. Choose a safer medicine." },
-  lowered: { word: "Dose lowered", mark: "trending_down", card: "border-t2-line bg-t2-bg", rule: "bg-t2-edge", text: "text-t2", next: "Check the lowered dose before you sign." },
-  not_checked: { word: "Not checked yet", mark: "help", card: "border-line-strong bg-well", rule: "bg-line-strong", text: "text-ink-2", next: "Order the test, or check it yourself before you sign." },
+  caution: { word: "Caution", mark: "error", card: "border-t2-line bg-t2-bg", rule: "bg-t2-edge", text: "text-t2", next: "Read before you sign." },
+  blocked: { word: "Blocked", mark: "block", card: "border-critical-line bg-critical-bg", rule: "bg-critical", text: "text-critical", next: "Choose a safer medicine." },
+  lowered: { word: "Dose lowered", mark: "trending_down", card: "border-t2-line bg-t2-bg", rule: "bg-t2-edge", text: "text-t2", next: "Check the lowered dose." },
+  not_checked: { word: "Not checked yet", mark: "help", card: "border-line-strong bg-well", rule: "bg-line-strong", text: "text-ink-2", next: "Check before you sign." },
   no_rule: { word: "No rule for this medicine", mark: "remove", card: "border-line bg-well", rule: "bg-line-strong", text: "text-muted", next: "" },
   skipped: { word: "Skipped", mark: "remove", card: "border-line bg-well", rule: "bg-line-strong", text: "text-muted", next: "An earlier check already blocked it." },
 };
@@ -340,7 +340,8 @@ export function CheckRow({ c, compact = false, hideNext = false, className = "" 
   const s = STATE_STYLE[c.state];
   const lead = NEEDS_LOOK.includes(c.state) ? checkPhrase(c) : m.label;
   const bare = (t: string) => t.replace(/[.\s]+$/, "").toLowerCase();
-  const note = c.note && bare(c.note) === bare(lead) ? "" : c.note;
+  // Only an exact repeat is dropped: a note that names a gene or a reason always stays.
+  const note = c.note && [bare(lead), `${bare(lead)} with the patient yet`].includes(bare(c.note)) ? "" : c.note;
   if (compact) {
     return (
       <span className={cx("flex min-w-0 items-start gap-2 text-caption", className)}>
@@ -374,6 +375,13 @@ export function CheckRow({ c, compact = false, hideNext = false, className = "" 
  *  missed too. Nothing is hidden — the full three are a click away, and anything unresolved stays on the face. */
 const NEEDS_LOOK: CheckState[] = ["blocked", "caution", "lowered", "not_checked"];
 
+/** The warnings the check list does not already print word for word, so no sentence is read twice. */
+export function notInChecks(texts: string[], checks: SafetyCheck[]) {
+  const bare = (t: string) => t.replace(/[.\s]+$/, "").toLowerCase();
+  const shown = new Set(checks.filter((c) => NEEDS_LOOK.includes(c.state) && c.note).map((c) => bare(c.note)));
+  return texts.filter((t) => !shown.has(bare(t)));
+}
+
 export function CheckGrid({ checks, hideAdvice = false, className = "" }:
   { checks: SafetyCheck[]; hideAdvice?: boolean; className?: string }) {
   const [open, setOpen] = useState(false);
@@ -391,11 +399,11 @@ export function CheckGrid({ checks, hideAdvice = false, className = "" }:
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open}
           className="flex w-full items-center gap-2 rounded-[12px] px-3 py-2 text-left text-body font-semibold text-ok">
           <Icon name="check_circle" size={16} fill />
-          <span className="min-w-0">Genes, kidneys and allergies checked. Nothing to flag.</span>
-          <Icon name={open ? "expand_less" : "expand_more"} size={16} className="ml-auto shrink-0" />
+          <span className="min-w-0">Genes, kidneys, allergies: nothing to flag</span>
+          <Icon name="expand_more" size={16} className={cx("ml-auto shrink-0 transition-transform duration-200", open && "rotate-180")} />
         </button>
         {open && (
-          <ul className="grid gap-1.5 border-t border-ok-line px-3 py-2">
+          <ul className="animate-rise grid gap-1.5 border-t border-ok-line px-3 py-2">
             {checks.map((c) => <li key={c.key}><CheckRow c={c} compact /></li>)}
           </ul>
         )}
@@ -404,13 +412,14 @@ export function CheckGrid({ checks, hideAdvice = false, className = "" }:
   }
   const worst = NEEDS_LOOK.find((s) => look.some((c) => c.state === s))!;
   return (
-    <div className={cx("grid gap-2 rounded-[12px] border px-3 py-2.5", STATE_STYLE[worst].card, className)}>
+    <div style={{ ["--land" as string]: worst === "blocked" ? "var(--c-critical)" : worst === "caution" || worst === "lowered" ? "var(--c-t2)" : "var(--c-line-strong)" }}
+      className={cx("land grid gap-2 rounded-[12px] border px-3 py-2.5", STATE_STYLE[worst].card, className)}>
       <ul className="stagger grid gap-2">{look.map((c) => <li key={c.key}><CheckRow c={c} compact hideNext /></li>)}</ul>
       {advice.map((a) => <p key={a} className="text-caption text-ink-2">{a}</p>)}
-      {fine.length > 0 && <p className="text-caption text-muted">Also checked: {names(fine)} — nothing to flag.</p>}
+      {fine.length > 0 && <p className="text-caption text-muted">{names(fine, false)}: nothing to flag</p>}
       {skipped.length > 0 && (
         <p className="text-caption text-muted">
-          {names(skipped, false)}: not run, because an earlier check already blocked this medicine.
+          {names(skipped, false)}: not run
         </p>
       )}
     </div>
@@ -553,7 +562,7 @@ export function PrescribeSafely({ p, enc }: { p: Patient; enc?: Encounter }) {
 
   return (
     <Card title="Prescribe safely" icon="medication" action={<TierBadge tier={canDraft ? "T2" : "T0"} short />}
-      subtitle="Genes, kidneys and allergies checked before anything is drafted">
+      help="Every medicine is checked against this patient's genes, kidneys and allergies before it is drafted.">
       <div className="space-y-4">
         <label className="flex h-11 items-center gap-2 rounded-[12px] bg-well px-3 focus-within:ring-2 focus-within:ring-primary/25">
           <Icon name="search" size={18} className="text-faint" />
@@ -566,15 +575,11 @@ export function PrescribeSafely({ p, enc }: { p: Patient; enc?: Encounter }) {
 
         {/* The allergy tag is not repeated here: the safety strip at the top of this screen carries it, and the
             allergy check for the medicine picked below is one of the three checks, with its own verdict. */}
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-ink-2">
-          {drugs && <span className="min-w-0">{marked
-            ? "Every medicine in the list carries this patient's own gene, kidney and allergy check."
-            : "Medicines are not marked for this patient here. Pick one to see its checks."}</span>}
-        </p>
+        {drugs && !marked && <p className="text-body text-ink-2">The list is not checked for this patient. Pick a medicine to check it.</p>}
 
         {flagged.length > 0 && (
           <ul className="space-y-1.5 rounded-[12px] bg-well px-3 py-2.5">
-            <li className="text-caption font-semibold uppercase tracking-[0.06em] text-faint">What this patient's record changes</li>
+            <li className="text-caption font-semibold uppercase tracking-[0.06em] text-faint">Flagged for this patient</li>
             {flagged.map((x) => {
               const s = STATE_STYLE[x.for_patient!.state];
               return (
@@ -593,27 +598,24 @@ export function PrescribeSafely({ p, enc }: { p: Patient; enc?: Encounter }) {
         {unchecked.length > 0 && (
           <p className="flex min-w-0 items-start gap-2 text-caption text-ink-2">
             <span aria-hidden className="mt-[5px] h-3 w-[3px] shrink-0 rounded-full bg-line-strong" />
-            <span>{unchecked.length === 1 ? "One medicine in the list" : `${unchecked.length} medicines in the list`} could not be checked all the way for this patient, so {unchecked.length === 1 ? "it is" : "they are"} marked Not checked yet. That is not the same as fine.</span>
+            <span>{unchecked.length} medicine{unchecked.length === 1 ? "" : "s"} not fully checked. Not checked does not mean safe.</span>
           </p>
         )}
 
-        {!drug && (
-          <p className="text-body text-muted">
-            {genes.length ? <>This patient has {genes.length === 1 ? "a gene result that changes" : `${genes.length} gene results that change`} prescribing. {marked ? "Medicines to avoid are marked in the list." : "Pick a medicine to see what the result means for it."}</>
-              : "Every medicine is checked against this patient's genes, kidneys and allergies, the same way each time."}
-          </p>
+        {!drug && genes.length > 0 && (
+          <p className="text-body text-muted">{genes.length === 1 ? "1 gene result changes" : `${genes.length} gene results change`} prescribing.</p>
         )}
         {error && <ErrorNote error={error} />}
-        {drug && !d && !error && <div className="grid gap-2 sm:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="h-[74px] animate-shimmer rounded-[12px] bg-well" />)}</div>}
+        {drug && !d && !error && <div className="grid gap-2 sm:grid-cols-3">{[0, 1, 2].map((i) => <div key={i} className="scan h-[74px] rounded-[12px] bg-well" style={{ ["--at" as string]: `${i * 0.12}s` }} />)}</div>}
 
         {d && checks && (
           <>
-            <CheckGrid checks={checks} />
+            <CheckGrid checks={checks} hideAdvice={blocked} />
 
             {blocked ? (
               <div className="rounded-[12px] border border-critical-line bg-critical-bg/60 px-3.5 py-3">
                 <p className="flex items-start gap-2 font-semibold text-critical"><Icon name="block" size={18} className="mt-px" />Don’t give {drug} to this patient.</p>
-                {warnings.length > 0 && <p className="mt-1 pl-[26px] text-body text-ink-2">{warnings.join(" ")}</p>}
+                {notInChecks(warnings, checks).length > 0 && <p className="mt-1 pl-[26px] text-body text-ink-2">{notInChecks(warnings, checks).join(" ")}</p>}
                 {alternatives.length > 0 && (
                   <div className="mt-2.5 flex flex-wrap items-center gap-1.5 pl-[26px]">
                     <span className="text-caption font-semibold text-ink-2">Choose a safer medicine</span>
@@ -633,15 +635,15 @@ export function PrescribeSafely({ p, enc }: { p: Patient; enc?: Encounter }) {
                   <span className="text-heading font-bold tracking-[-0.02em] tnum">{d.dose ?? "–"} {d.unit}</span>
                   <span className="ml-1.5 text-body text-ink-2">{d.route}, {d.frequency}</span>
                 </div>
-                {warnings.length > 0 && (
-                  <p className="flex min-w-0 flex-1 items-start gap-1.5 text-caption text-t2"><Icon name="error" size={15} className="mt-px" fill />{warnings.join(" ")}</p>
+                {notInChecks(warnings, checks).length > 0 && (
+                  <p className="flex min-w-0 flex-1 items-start gap-1.5 text-caption text-t2"><Icon name="error" size={15} className="mt-px" fill />{notInChecks(warnings, checks).join(" ")}</p>
                 )}
               </div>
             )}
 
-            <details className="group rounded-[12px] bg-canvas px-3 py-2 text-caption">
+            <details className="group rounded-[12px] bg-well px-3 py-2 text-caption">
               <summary className="flex cursor-pointer list-none items-center gap-1.5 font-semibold text-muted hover:text-ink">
-                <Icon name="function" size={15} /> How this was worked out
+                <Icon name="function" size={15} /> Show working
                 <Icon name="expand_more" size={16} className="ml-auto transition-transform group-open:rotate-180" />
               </summary>
               <ol className="mt-2 space-y-1 text-ink-2">
@@ -657,23 +659,23 @@ export function PrescribeSafely({ p, enc }: { p: Patient; enc?: Encounter }) {
                     {busy ? "Drafting…" : "Draft for sign-off"}
                   </Button>
                   <span className="text-caption text-muted">
-                    {blocked ? "Blocked, so it can’t be drafted. Pick a safer option." : !enc ? "Open a visit first." : "The pharmacy agent drafts it. A doctor signs before anything happens."}
+                    {blocked ? "Blocked. Pick a safer option." : !enc ? "Open a visit first." : "A doctor signs before anything happens."}
                   </span>
                 </>
               ) : (
-                <span className="flex items-center gap-1.5 text-caption text-muted"><Icon name="visibility" size={15} />Read only for your role. A prescriber drafts the order.</span>
+                <span className="flex items-center gap-1.5 text-caption text-muted"><Icon name="visibility" size={15} />Read only for your role</span>
               )}
             </div>
             {err && <ErrorNote error={err} />}
             {blockedDraft !== null && (
               <p className="flex items-start gap-1.5 rounded-[12px] border border-critical-line bg-critical-bg px-3 py-2 text-body font-semibold text-critical">
                 <Icon name="block" size={16} className="mt-px" fill />
-                <span>Unsafe medicine blocked. Nothing was drafted.{blockedDraft ? ` ${blockedDraft}` : ""}</span>
+                <span>Unsafe medicine blocked. Not drafted.{blockedDraft ? ` ${blockedDraft}` : ""}</span>
               </p>
             )}
             {done && (
               <div className="flex flex-wrap items-center gap-2">
-                <p className="flex items-center gap-1.5 text-caption text-ok"><Icon name="check" size={15} />{done} drafted. It needs a doctor’s signature.</p>
+                <p className="flex items-center gap-1.5 text-caption text-ok"><Icon name="check" size={15} />{done} drafted. Needs a doctor’s signature.</p>
                 {canSign && <Button icon="task_alt" onClick={() => go("approvals")}>Review and sign</Button>}
               </div>
             )}
@@ -694,7 +696,7 @@ export function GeneAlertStrip({ patientIds, title = "Gene alerts in your care" 
     return (
       <section className="mb-6 flex flex-wrap items-center gap-3 rounded-card border border-t2-line bg-t2-bg/60 px-4 py-2.5">
         <Icon name="genetics" size={18} className="text-t2" />
-        <p className="min-w-0 text-body text-ink-2">Gene alerts could not be loaded. Check each patient’s genes before you prescribe.</p>
+        <p className="min-w-0 text-body text-ink-2">Gene alerts did not load. Check genes before you prescribe.</p>
         <button onClick={reload} className="ml-auto text-caption font-semibold text-primary hover:underline">Try again</button>
       </section>
     );
@@ -707,10 +709,10 @@ export function GeneAlertStrip({ patientIds, title = "Gene alerts in your care" 
   return (
     <section className={cx("mb-6 animate-rise overflow-hidden rounded-card border bg-surface shadow-card", block ? "border-critical-line" : "border-t2-line")}>
       <header className={cx("flex items-center gap-2.5 px-4 py-2.5", block ? "bg-critical-bg/60" : "bg-t2-bg/60")}>
-        <IconTile icon="genetics" size={26} color={block ? "var(--c-red)" : "var(--c-orange)"} />
+        <IconTile icon="genetics" size={26} color={block ? "var(--c-red-deep)" : "var(--c-orange-deep)"} />
         <h2 className="text-title font-semibold">{title}</h2>
         <span className={cx("grid h-5 min-w-5 place-items-center rounded-full px-1.5 text-caption font-bold tnum text-white", block ? "bg-critical" : "bg-t2-edge")}>{rows.length}</span>
-        <span className="ml-auto hidden text-caption text-muted sm:block">HEAL blocks or flags these medicines when they’re prescribed</span>
+        <Info text="HEAL blocks or flags these medicines when they are prescribed." label="What gene alerts do" className="ml-auto" align="end" />
       </header>
       <ul className="divide-y divide-line">
         {rows.map((r) => (
@@ -745,14 +747,14 @@ export function GeneImpact() {
     <section className="mb-6">
       <h2 className="mb-3 flex items-center gap-2 text-title font-semibold">
         <Icon name="genetics" size={20} className="text-primary" /> Precision prescribing impact
-        <Info text="Counted live from gene results on record, pharmacy alerts sent and medication drafts that a gene, kidney or allergy check marked unsafe." />
+        <Info text="Live counts from gene results, pharmacy alerts and drafts marked unsafe." />
       </h2>
       <div className="stagger grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Unsafe drafts flagged" value={i.unsafe_drafts_flagged} icon="block" tone={i.unsafe_drafts_flagged ? "critical" : "ok"}
           hint={`${i.unsafe_drafts_stopped} rejected by a doctor`} />
         <Stat label="Patients with risky genes" value={i.actionable} icon="genetics" tone={i.actionable ? "warn" : undefined} hint={`of ${i.genotyped} genotyped`} />
-        <Stat label="Pharmacy gene alerts" value={i.pharmacy_alerts} icon="notifications_active" hint="Sent when a result changes prescribing" />
-        <Stat weight="minor" label="Genotyped patients" value={i.genotyped} icon="biotech" hint="Results read from lab reports" />
+        <Stat label="Pharmacy gene alerts" value={i.pharmacy_alerts} icon="notifications_active" />
+        <Stat weight="minor" label="Genotyped patients" value={i.genotyped} icon="biotech" />
       </div>
     </section>
   );

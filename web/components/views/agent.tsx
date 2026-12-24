@@ -26,8 +26,8 @@ import { GeneAlertStrip, GeneImpact } from "../genes";
  */
 const KIND: Record<string, { label: string; icon: string; color: string; hint: string }> = {
   T0: { label: "Reads only", icon: "visibility", color: "var(--c-blue)", hint: "Looks things up. Changes nothing." },
-  T1: { label: "Drafts for you to sign", icon: "edit_document", color: "var(--c-green)", hint: "Writes the paperwork and logs it. Documents still need your signature." },
-  T2: { label: "Drafts for you to sign", icon: "front_hand", color: "var(--c-orange)", hint: "Clinical. Nothing happens until the named person signs it." },
+  T1: { label: "Drafts for you to sign", icon: "edit_document", color: "var(--c-green)", hint: "Writes the paperwork. You sign it." },
+  T2: { label: "Drafts for you to sign", icon: "front_hand", color: "var(--c-orange)", hint: "Nothing happens until it is signed." },
 };
 
 // MyAgentView used to live here: a second agent screen, reached from nowhere, grouping the same tools under a
@@ -97,7 +97,7 @@ function ParamInput({ p, value, onChange }: { p: ToolParam; value: string; onCha
   }
   if (["details", "observations", "dictation", "reason"].includes(p.name)) {
     return <textarea rows={4} value={value} onChange={(e) => onChange(e.target.value)} className={cx(inputCls, "h-auto py-2")}
-      placeholder={p.name === "details" ? "In your own words. The agent uses only this and the record." : ""} />;
+      placeholder={p.name === "details" ? "In your own words" : ""} />;
   }
   return <input value={value} onChange={(e) => onChange(e.target.value)} className={inputCls}
     inputMode={p.type === "int" || p.type === "float" ? "decimal" : undefined} />;
@@ -139,7 +139,7 @@ export function RunSheet({ target, onClose, onDone }: { target: { agent: string;
   // Signing replaces the tool sheet, so there is only ever one sheet on screen.
   if (note) return <NoteSheet key={note.id} note={note} onClose={() => { setNote(null); onClose(); }} />;
   return (
-    <Sheet open onClose={onClose} width={560} title={tool.display_name} subtitle={tool.description}>
+    <Sheet open onClose={onClose} width={560} title={tool.display_name} help={tool.description}>
       <div className="space-y-4">
         <div className="flex items-start gap-3 rounded-card bg-surface p-3 shadow-card">
           <IconTile icon={k.icon} color={k.color} size={30} />
@@ -191,7 +191,7 @@ export function Result({ value, onOpenNote, onApprovals }: {
   if (typeof v.note_id === "number") {
     return (
       <div className="space-y-3 rounded-card bg-surface p-4 shadow-card">
-        <p className="flex items-center gap-1.5 font-semibold text-ok"><Icon name="check_circle" size={18} fill /> Drafted. It needs your signature.</p>
+        <p className="flex items-center gap-1.5 font-semibold text-ok"><Icon name="check_circle" size={18} fill /> Drafted. Needs your signature.</p>
         <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-well p-3 text-body leading-5">{String(v.body)}</pre>
         <Button variant="primary" icon="draw" className="w-full" onClick={() => onOpenNote(v.note_id as number, String(v.body), String(v.title))}>Read, edit and sign</Button>
       </div>
@@ -200,7 +200,7 @@ export function Result({ value, onOpenNote, onApprovals }: {
   if (typeof v.approval_id === "number") {
     return (
       <div className="space-y-3 rounded-card border border-t2-line bg-t2-bg/60 p-4">
-        <p className="flex items-center gap-1.5 font-semibold text-t2"><Icon name="front_hand" size={18} fill /> Suggestion drafted. Nothing happens until it is signed.</p>
+        <p className="flex items-center gap-1.5 font-semibold text-t2"><Icon name="front_hand" size={18} fill /> Drafted. Nothing happens until it is signed.</p>
         <p className="text-ink-2">Waiting for {String(v.waiting_for ?? "sign-off")}.</p>
         <Button icon="task_alt" onClick={onApprovals}>Open sign-offs</Button>
       </div>
@@ -209,7 +209,7 @@ export function Result({ value, onOpenNote, onApprovals }: {
   if (typeof v.task_id === "number") {
     return (
       <p className="flex items-center gap-1.5 rounded-card bg-ok-bg p-4 font-semibold text-ok">
-        <Icon name="send" size={18} /> Sent to {String(v.sent_to ?? "the team")} ({String(v.priority ?? v.status ?? "routine")}). It is in their job list now.
+        <Icon name="send" size={18} /> Sent to {String(v.sent_to ?? "the team")} ({String(v.priority ?? v.status ?? "routine")})
       </p>
     );
   }
@@ -264,7 +264,7 @@ export function ShiftCard() {
   const { items, done, toggle, progress } = useShift(user.username, role, manifest?.manifest.group);
   const n = done.filter((i) => i < items.length).length;
   return (
-    <Card title="Handover checklist" icon="fact_check" subtitle={`${n} of ${items.length} done today. Yours, on this computer.`}
+    <Card title="Handover checklist" icon="fact_check" subtitle={`${n} of ${items.length} done today`}
       action={<Ring value={progress} color="var(--c-green)" size={34} stroke={4} label={<span className="text-caption font-bold tnum">{Math.round(progress * 100)}</span>} />}
       bodyClass="px-2 pb-2">
       <ul>
@@ -357,7 +357,7 @@ function RoleDoor() {
   const groups = [...new Set(shown.map((w) => w.group ?? "Operations"))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
   return (
     <Card className="mb-6" title="Open a role's workspace" icon="switch_account"
-      subtitle="See HEAL as that role sees it. You act as that role until you go back to admin, and it is logged."
+      help="You act as that role until you go back to admin. It is logged."
       action={<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a role" aria-label="Find a role"
         className="h-8 w-40 rounded-lg bg-well px-3 text-body placeholder:text-faint" />}>
       <div className="max-h-[300px] space-y-4 overflow-y-auto pr-1 scrollbar-thin">
@@ -409,12 +409,12 @@ export function AdminHome() {
           inch to the left, and the third is reached from the figures above. */}
       <RoleDoor />
       <div className="grid gap-5 @4xl/page:grid-golden">
-        <Card title="On shift now" icon="groups" subtitle="Signed in within the last 12 hours" bodyClass="p-0"
+        <Card title="On shift now" icon="groups" help="Signed in within the last 12 hours." bodyClass="p-0"
           action={<Button size="sm" variant="ghost" onClick={() => go("staff")}>All staff</Button>}>
           {!stats && <div className="p-4"><Skeleton className="h-16" /></div>}
           {stats && !online.length && (
             <Empty icon="bedtime" title="No one signed in in the last 12 hours">
-              Overnight this is normal. Accounts and shifts are on the staff page.
+              See the staff page.
             </Empty>
           )}
           <ul className="divide-y divide-line">

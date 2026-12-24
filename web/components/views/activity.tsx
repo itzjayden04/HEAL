@@ -74,8 +74,8 @@ export function ActivityLog() {
 
   return (
     <>
-      <PageHeader eyebrow="Reference" title="Log" info="Log" subtitle={h.role === "admin"
-        ? "Everything that happened across the hospital, in plain words. The audit log keeps the technical record."
+      <PageHeader eyebrow="Reference" title="Log" info="Log" help={h.role === "admin"
+        ? "Everything that happened, in plain words. The audit log has the technical record."
         : "What you, your agent and your team did, newest first."} />
       {/* No figures row here: the counts repeated the filter buttons right below them, and nobody acts on
           "team events today". The log itself is what the page is for. */}
@@ -97,7 +97,7 @@ export function ActivityLog() {
         <div className="divide-y divide-line sm:hidden">
           {groups.map(([label, list]) => (
             <section key={label}>
-              <p className="bg-canvas/70 px-4 py-1.5 text-label font-semibold uppercase text-muted">{label} · {list.length}</p>
+              <p className="bg-well px-4 py-1.5 text-label font-semibold uppercase text-muted">{label} · {list.length}</p>
               <ul className="stagger divide-y divide-line">
                 {list.slice(0, 60).map((e) => {
                   const d = describe(e);
@@ -121,14 +121,14 @@ export function ActivityLog() {
               <thead><tr><th className="w-20">Time</th><th>Who</th><th>What</th><th>About</th><th /></tr></thead>
               {groups.map(([label, list]) => (
                 <tbody key={label} className="stagger-rows">
-                  <tr className="!border-t-0"><td colSpan={5} className="bg-canvas/70 !py-1.5 text-label font-semibold uppercase text-muted">{label} · {list.length}</td></tr>
+                  <tr className="!border-t-0"><td colSpan={5} className="bg-well !py-1.5 text-label font-semibold uppercase text-muted">{label} · {list.length}</td></tr>
                   {list.map((e) => {
                     const d = describe(e);
                     const face = isAgent(e) ? faceOf(e.actor) : null;
                     const mineAgent = isAgent(e) && myAgents.has(e.actor);
                     return (
                       <Fragment key={e.id}>
-                        <tr onClick={() => setOpen(open === e.id ? null : e.id)} className={cx("cursor-pointer transition-colors hover:bg-canvas", open === e.id && "bg-canvas")}>
+                        <tr onClick={() => setOpen(open === e.id ? null : e.id)} className={cx("cursor-pointer transition-colors hover:bg-well", open === e.id && "bg-well")}>
                           <td className="text-muted tnum">{clock(e.ts)}</td>
                           <td>
                             <span className="flex items-center gap-2">
@@ -150,7 +150,7 @@ export function ActivityLog() {
                           <td className="text-right"><Icon name={open === e.id ? "expand_less" : "expand_more"} size={18} className="text-faint" /></td>
                         </tr>
                         {open === e.id && (
-                          <tr className="bg-canvas">
+                          <tr className="bg-well">
                             <td colSpan={5} className="px-4 py-3 animate-rise">
                               <Facts cols={4} items={[
                                 ["When", new Date(e.ts).toLocaleString()], ["Work type", e.role ? ROLE_LABEL[e.role] ?? e.role : "–"],
@@ -172,8 +172,8 @@ export function ActivityLog() {
           {data && rows.length === 0 && (
             <Empty icon="history" title="Nothing here yet">
               {q || who !== "all" ? "Try another filter."
-                : kind === "decisions" ? "No decisions yet. Sign-ins and workspace switches are under All events."
-                : "Your actions and your agent's runs will show up here."}
+                : kind === "decisions" ? "Sign-ins are under All events."
+                : "Your actions show up here."}
             </Empty>
           )}
         </div>

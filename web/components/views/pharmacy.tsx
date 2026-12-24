@@ -46,7 +46,7 @@ export function PharmacyVerify() {
 
   return (
     <>
-      <PageHeader eyebrow="Pharmacy" title="Order verification" info="Verification" subtitle="Doses come from the hospital formulary. You check each one before it reaches the ward."
+      <PageHeader eyebrow="Pharmacy" title="Order verification" info="Verification" help="Doses come from the hospital formulary. You check each one before it reaches the ward."
         actions={<Segmented value={f} onChange={setF} options={[{ id: "todo", label: "Open", count: orders.filter(open).length }, { id: "all", label: "All", count: orders.length }]} />} />
       <GeneAlertStrip title="Patients whose genes change prescribing" />
       <div className="grid gap-5 @4xl/page:grid-golden-list">
@@ -61,7 +61,7 @@ export function PharmacyVerify() {
               const gene = orderChecks(a, hit, pat).find((c) => c.key === "genes")!;
               return (
                 <li key={a.id}>
-                  <button onClick={() => { setPicked(a.id); go("verify", a.id); }} className={cx("w-full rounded-lg border px-3 py-2.5 text-left", a.id === sel?.id ? "border-primary-line bg-primary-soft/60" : "border-transparent hover:bg-canvas")}>
+                  <button onClick={() => { setPicked(a.id); go("verify", a.id); }} className={cx("w-full rounded-lg border px-3 py-2.5 text-left", a.id === sel?.id ? "border-primary-line bg-primary-soft/60" : "border-transparent hover:bg-well")}>
                     <div className="flex items-start justify-between gap-2">
                       <span className="min-w-0 truncate font-medium">{pat?.full_name}</span>
                       <Pill tone={s.tone} className="shrink-0">{s.label}</Pill>
@@ -77,7 +77,7 @@ export function PharmacyVerify() {
           </ul>
         </Card>
         {sel ? <OrderDetail key={sel.id} a={sel} />
-          : moved ? <Card><Empty icon="medication" title="This order has moved on" >Someone else has dealt with it. Pick another order from the list.</Empty></Card>
+          : moved ? <Card><Empty icon="medication" title="This order has moved on" >Pick another order.</Empty></Card>
           : <Card><Empty icon="medication" title="Nothing to verify" /></Card>}
       </div>
     </>
@@ -130,7 +130,7 @@ function OrderDetail({ a }: { a: Approval }) {
 
   return (
     <div className="min-w-0 space-y-5">
-      <Card>
+      <Card plate>
         <PatientBanner p={p} extra={<span className="ml-auto flex gap-4 text-caption text-muted tnum">
           <span>{p.weight_kg == null ? "Weight not recorded" : `${p.weight_kg} kg`}</span>
           <span className={cx((p.egfr ?? 99) < 30 && "font-semibold text-critical")}>{p.egfr == null ? "Kidney function not recorded" : `eGFR ${p.egfr}`}</span>
@@ -158,12 +158,12 @@ function OrderDetail({ a }: { a: Approval }) {
         {stale && (
           <p className="mt-4 flex items-start gap-3 rounded-xl border border-t2-line bg-t2-bg p-3.5 font-semibold text-t2">
             <Icon name="error" size={20} fill className="shrink-0" />
-            The record has changed since this was drafted, so the dose no longer matches. Query it with the prescriber.
+            The record changed, so this dose no longer matches. Query the prescriber.
           </p>
         )}
         <div className="mt-4"><CheckGrid checks={checks} /></div>
         <div className="mt-4"><OrderTrack a={a} /></div>
-        <div className="mt-5 rounded-xl bg-canvas p-4">
+        <div className="mt-5 rounded-xl bg-well p-4">
           <p className="mb-2 flex items-center gap-1.5 text-label font-semibold uppercase text-faint"><Icon name="function" size={14} /> Dose calculation</p>
           <ol className="space-y-1.5">
             {pl.steps?.map((st: string, i: number) => (
@@ -176,7 +176,7 @@ function OrderDetail({ a }: { a: Approval }) {
             <Icon name="cancel" size={20} className="shrink-0 text-muted" />
             <div>
               <p className="font-medium">Cancelled by {pl.cancelled.by ?? "the prescriber"}{pl.cancelled.at ? `, ${ago(pl.cancelled.at)}` : ""}</p>
-              <p className="mt-0.5 text-ink-2">{pl.cancelled.note ? pl.cancelled.note : "Nothing will be given. Nobody is waiting on an answer for it."}</p>
+              <p className="mt-0.5 text-ink-2">{pl.cancelled.note ? pl.cancelled.note : "Nothing will be given."}</p>
             </div>
           </div>
         )}
@@ -189,7 +189,7 @@ function OrderDetail({ a }: { a: Approval }) {
         {/* The grouped background with white groups inside is the phone-settings pattern: the form reads as a
             short list of decisions rather than a wall of buttons, and the real action stays the loudest thing. */}
         {canAct && (
-          <div className="mt-5 space-y-4 rounded-[14px] bg-canvas p-3">
+          <div className="mt-5 space-y-4 rounded-[14px] bg-well p-3">
             <ChoiceList label="Supply from" collapse options={choices?.supply_from ?? ["Main pharmacy"]}
               selected={supply ? [supply] : []} onPick={setSupply} />
             <div className="grid gap-3 sm:grid-cols-2">
@@ -198,7 +198,7 @@ function OrderDetail({ a }: { a: Approval }) {
               </Field>
               <Field label="Note for the ward"><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Optional" className={inputCls} /></Field>
             </div>
-            <ChoiceList label="Intervention" hint="Anything you changed or did. Leave blank if none."
+            <ChoiceList label="Intervention" hint="Optional"
               collapse multiple options={INTERVENTIONS} selected={steps} onPick={(o) => setSteps(flip(steps, o))} />
             {querying && (
               <ChoiceList label="Why you are querying it" tone="warn" multiple
@@ -216,10 +216,10 @@ function OrderDetail({ a }: { a: Approval }) {
         {err && <div className="mt-4"><ErrorNote error={err} /></div>}
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
           <p className={cx("text-caption", blocked || stale ? "font-semibold text-critical" : "text-muted")}>
-            {a.status === "cancelled" ? "This order was cancelled by the prescriber. Nothing will be given, and nothing is waiting on you."
+            {a.status === "cancelled" ? "Cancelled by the prescriber. Nothing will be given."
               : pl.verified_by ? `Verified ${ago(pl.verified_at)}. The ward can give it.`
-              : blocked ? "A blocked order cannot be verified. The prescriber should reject it and choose a safer medicine."
-              : stale ? "An out of date order cannot be verified. Query it with the prescriber."
+              : blocked ? "Blocked. It cannot be verified."
+              : stale ? "Out of date. Query the prescriber."
               : a.status === "pending" ? "A doctor has to sign this order first."
               : "Check the calculation, then verify."}
           </p>
@@ -271,7 +271,7 @@ export function Formulary() {
 
   return (
     <>
-      <PageHeader eyebrow="Pharmacy" title="Formulary" info="Formulary" subtitle="The rules every dose is calculated from. Your pharmacy owns these values." />
+      <PageHeader eyebrow="Pharmacy" title="Formulary" info="Formulary" help="Every dose is calculated from these rules. Your pharmacy owns them." />
       {error && <ErrorNote error={error} />}
       <div className="grid gap-5 @4xl/page:grid-golden">
         <Card bodyClass="">
@@ -286,7 +286,7 @@ export function Formulary() {
               </thead>
               <tbody>
                 {rows.map((d) => (
-                  <tr key={d.id} onClick={() => setSel(d)} className={cx("cursor-pointer", drug?.id === d.id ? "bg-primary-soft/60" : "hover:bg-canvas")}>
+                  <tr key={d.id} onClick={() => setSel(d)} className={cx("cursor-pointer", drug?.id === d.id ? "bg-primary-soft/60" : "hover:bg-well")}>
                     <td><p className="font-medium">{d.name}</p><p className="text-caption text-muted">{d.drug_class}</p></td>
                     <td><Pill>{d.route}</Pill></td>
                     <td className="text-ink-2 tnum">{d.fixed_dose != null ? `${d.fixed_dose} ${d.unit}` : `${d.dose_per_kg} ${d.unit}/kg`}</td>
@@ -323,7 +323,7 @@ export function Formulary() {
               </Field>
               {pErr && <div className="mt-3"><ErrorNote error={pErr} /></div>}
               {preview && (
-                <div className={cx("mt-3 rounded-xl p-3.5", preview.contraindicated ? "bg-critical-bg" : "bg-canvas")}>
+                <div className={cx("mt-3 rounded-xl p-3.5", preview.contraindicated ? "bg-critical-bg" : "bg-well")}>
                   <p className={cx("text-heading font-semibold tnum", preview.contraindicated && "text-critical")}>
                     {preview.contraindicated ? "Do not give to this patient" : `${preview.dose} ${preview.unit}`}
                   </p>

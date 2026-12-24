@@ -89,16 +89,16 @@ function endSession(reason: SignOutReason) {
  * so the status line is kept as technical detail for a disclosure instead of being shown as the message.
  */
 const PLAIN: Record<number, string> = {
-  0: "Can’t reach the HEAL server. Check your connection and try again. Nothing you typed has been lost.",
-  400: "HEAL could not accept that. Check what you entered and try again.",
-  401: "Your session has ended. Sign in again to carry on.",
-  403: "Your work type is not allowed to do that. Ask the person whose job it is, or an administrator.",
-  404: "That record is not there any more. Refresh the page and look for it again.",
-  409: "Someone changed this before you. Refresh the page and read it again before you repeat your change.",
-  422: "Some of what was sent was not accepted. Check the fields and try again.",
-  429: "HEAL is busy right now. Wait a moment, then try again.",
+  0: "Can’t reach the HEAL server. Check your connection. Nothing you typed is lost.",
+  400: "That was not accepted. Check what you entered.",
+  401: "Your session ended. Sign in again.",
+  403: "Your role cannot do that.",
+  404: "That record is gone. Refresh the page.",
+  409: "Someone changed this first. Refresh and read it again.",
+  422: "Some fields were not accepted. Check them.",
+  429: "HEAL is busy. Try again in a moment.",
 };
-const SERVER_FAULT = "The HEAL server could not finish that. Nothing was saved. Try again in a moment; if it keeps happening, call IT.";
+const SERVER_FAULT = "The server could not finish that. Try again. If it keeps happening, call IT.";
 
 export const plainError = (status: number) => PLAIN[status] ?? (status >= 500 ? SERVER_FAULT : "That did not work. Try it again.");
 

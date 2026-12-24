@@ -53,12 +53,12 @@ export function Knowledge() {
   return (
     <>
       <PageHeader eyebrow="Shared by every agent" title="Knowledge" info="Knowledge base"
-        subtitle="The reference library every HEAL agent reads before it answers or drafts. Search it the same way your agent does." />
+        help="The library every HEAL agent reads before it answers. The patient's record and local protocol come first." />
       {/* No figures row here: how many subjects the library holds changes nobody's next step, and the
           counts it showed are already on the filter below. The search box is the first thing wanted. */}
       <Card bodyClass="">
         <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
-          <SearchInput value={q} onChange={setQ} placeholder="Ask like you would ask your agent, e.g. PPH bundle, metformin and contrast" className="w-full sm:flex-1" />
+          <SearchInput value={q} onChange={setQ} placeholder="Search guidance" className="w-full sm:flex-1" />
           {!hits && <Segmented value={scope} onChange={setScope} options={[{ id: "mine", label: "For my role", count: mine.length }, { id: "all", label: "Everything", count: docs.length }]} />}
         </div>
         {error && <div className="p-4"><ErrorNote error={error} /></div>}
@@ -66,16 +66,16 @@ export function Knowledge() {
         {searchError && <div className="p-4"><ErrorNote error={`Search did not answer, so these are not results. ${searchError}`} /></div>}
         {loading && !data && <div className="space-y-2 p-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-10" />)}</div>}
         {hits && (hits.length === 0
-          ? <Empty icon="search_off" title="Nothing in the library fits">Try other words, or an abbreviation such as NEWS2, DKA or PPH.</Empty>
+          ? <Empty icon="search_off" title="Nothing in the library fits">Try other words.</Empty>
           : <ul className="stagger divide-y divide-line">{hits.map((h) => <HitRow key={h.id} h={h} open={open === h.id} onToggle={() => setOpen(open === h.id ? null : h.id)} />)}</ul>)}
         {!hits && !searchError && areas.map(([area, list]) => (
           <section key={area}>
-            <p className="bg-canvas/70 px-4 py-1.5 text-label font-semibold uppercase text-muted">{area} · {list.length}</p>
+            <p className="bg-well px-4 py-1.5 text-label font-semibold uppercase text-muted">{area} · {list.length}</p>
             <ul className="divide-y divide-line">{list.map((d) => <DocRow key={d.doc} d={d} open={open === d.doc} onToggle={() => setOpen(open === d.doc ? null : d.doc)} />)}</ul>
           </section>
         ))}
       </Card>
-      <p className="mt-3 text-caption text-faint">General guidance with its sources named. The patient&apos;s own record, local protocol and the clinician responsible come first.</p>
+      <p className="mt-3 text-caption text-faint">General guidance. Local protocol comes first.</p>
     </>
   );
 }
@@ -83,7 +83,7 @@ export function Knowledge() {
 function HitRow({ h, open, onToggle }: { h: Hit; open: boolean; onToggle: () => void }) {
   return (
     <li>
-      <button onClick={onToggle} className={cx("flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-canvas", open && "bg-canvas")}>
+      <button onClick={onToggle} className={cx("flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-well", open && "bg-well")}>
         <Icon name="article" size={18} className="shrink-0 text-primary" />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-medium">{h.heading}</span>
@@ -106,11 +106,10 @@ function DocRow({ d, open, onToggle }: { d: Doc; open: boolean; onToggle: () => 
   useEffect(() => { if (open && !full) api<FullDoc>(`/api/knowledge/${encodeURIComponent(d.doc)}`).then(setFull).catch(() => undefined); }, [open, full, d.doc]);
   return (
     <li>
-      <button onClick={onToggle} className={cx("flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-canvas", open && "bg-canvas")}>
+      <button onClick={onToggle} className={cx("flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-well", open && "bg-well")}>
         <Icon name={d.generated ? "rule" : "menu_book"} size={18} className="shrink-0 text-primary" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium">{d.title}</span>
-          <span className="block truncate text-caption text-muted">{d.sections.length} sections · {d.sections.slice(0, 3).map((s) => s.heading).join(", ")}{d.sections.length > 3 ? "…" : ""}</span>
+          <span className="block font-medium">{d.title}</span>
         </span>
         <Icon name={open ? "expand_less" : "expand_more"} size={18} className="text-faint" />
       </button>

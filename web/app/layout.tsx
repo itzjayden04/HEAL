@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: "Hospital coordination layer: every role sees its own workspace, agents route the paperwork.",
 };
 
-export const viewport = { themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#000000" }, { color: "#eceae4" }] };
+export const viewport = { themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#0f2c38" }, { color: "#b5e6e6" }] };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

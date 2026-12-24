@@ -99,7 +99,7 @@ export function Ward() {
 
   return (
     <>
-      <PageHeader eyebrow="Inpatient" title={ward} subtitle="Tap a bed to open the patient."
+      <PageHeader eyebrow="Inpatient" title={ward} help="Tap a bed to open the patient."
         actions={wards.length > 4
           ? <select value={ward} onChange={(e) => setWard(e.target.value)} aria-label="Ward" className="h-9 rounded-full border border-line bg-surface px-3 text-body">{wards.map((w) => <option key={w}>{w}</option>)}</select>
           : <Segmented value={ward} onChange={setWard} options={wards.map((w) => ({ id: w, label: w.replace("Ward ", "") }))} />} />
@@ -159,7 +159,7 @@ export function Ward() {
               return (
                 <li key={t.id}>
                   {/* a row you can act on: it opens the task itself, instead of making the nurse find it again */}
-                  <button onClick={() => go("tasks", t.id)} className="flex w-full items-start gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-canvas">
+                  <button onClick={() => go("tasks", t.id)} className="flex w-full items-start gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-well">
                     <Icon name={waiting ? "hourglass_top" : t.status === "in_progress" ? "progress_activity" : "radio_button_unchecked"}
                       size={18} className={cx("mt-px", waiting ? "text-t2" : "text-muted")} />
                     <span className="min-w-0 flex-1">
@@ -220,7 +220,7 @@ function DosesDue({ ward, bedIds }: { ward: string; bedIds: Set<number> }) {
           return (
             <li key={t.id}>
               <button onClick={() => go("tasks", t.id)} className={cx("flex w-full items-start gap-3 rounded-lg px-2 py-2.5 text-left",
-                bad?.blocked ? "bg-critical-bg" : "hover:bg-canvas")}>
+                bad?.blocked ? "bg-critical-bg" : "hover:bg-well")}>
                 <span className="w-11 shrink-0 pt-0.5 font-mono text-caption font-semibold text-ink-2">{b?.label ?? "–"}</span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium">{t.title}</span>
@@ -243,7 +243,7 @@ function DosesDue({ ward, bedIds }: { ward: string; bedIds: Set<number> }) {
           );
         })}
       </ul>
-      {due.length > 0 && <p className="px-2 pt-2 pb-1 text-caption text-muted">Open a dose to record it as given, late or not given.</p>}
+      {due.length > 0 && <p className="px-2 pt-2 pb-1 text-caption text-muted">Open a dose to record it.</p>}
     </Card>
   );
 }
@@ -275,14 +275,14 @@ export function Handover() {
 
   return (
     <>
-      <PageHeader eyebrow="Inpatient" title="Shift handover" info="SBAR" subtitle="Olive drafts the SBAR from the live record. Edit it, tick the checklist, pick who takes over and sign." />
+      <PageHeader eyebrow="Inpatient" title="Shift handover" info="SBAR" help="Olive drafts it from the live record. Edit, tick the checklist, pick who takes over, then sign." />
       <div className="grid gap-5 @4xl/page:grid-golden-list">
         <Card bodyClass="p-2" className="self-start">
           {ward.map((x) => {
             const xp = patient(x.patient_id);
             return (
               <button key={x.id} onClick={() => setSel(x.id)}
-                className={cx("flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left", x.id === e.id ? "bg-primary-soft/70" : "hover:bg-canvas")}>
+                className={cx("flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left", x.id === e.id ? "bg-primary-soft/70" : "hover:bg-well")}>
                 <span className="w-11 font-mono text-caption text-muted">{bed(x.bed_id)?.label}</span>
                 <span className="min-w-0 flex-1 truncate font-medium">{xp?.full_name}</span>
                 <span title={newsTitle(news(x.vitals))}><Pill tone={newsTone(news(x.vitals))}>{newsLabel(news(x.vitals))}</Pill></span>
@@ -312,6 +312,7 @@ function HandoverForm({ e, sbar }: { e: Encounter; sbar: string[][] }) {
   const [err, setErr] = useState<string | null>(null);
   const nurses = (dir?.people ?? []).filter((x) => /nurse|midwife/i.test(x.role_label));
   const others = (dir?.people ?? []).filter((x) => !nurses.includes(x));
+  const person = (x: (typeof others)[number]) => <option key={x.username} value={x.username}>{x.name === x.role_label ? x.name : `${x.name} · ${x.role_label}`}</option>;
   const missing = (form?.fields ?? []).filter((f) => f.required && !answers[f.name]);
   // A handover is not signed off a checklist nobody could read: until it loads, Sign stays off.
   const checklistReady = !!form;
@@ -366,8 +367,8 @@ function HandoverForm({ e, sbar }: { e: Encounter; sbar: string[][] }) {
         <Field label="Hand over to" className="min-w-56 flex-1">
           <select value={to} disabled={done} onChange={(ev) => setTo(ev.target.value)} className={inputCls}>
             <option value="">Just file it in the case folder</option>
-            {nurses.length > 0 && <optgroup label="Nursing">{nurses.map((x) => <option key={x.username} value={x.username}>{x.name} · {x.role_label}</option>)}</optgroup>}
-            {others.length > 0 && <optgroup label="Everyone else">{others.map((x) => <option key={x.username} value={x.username}>{x.name} · {x.role_label}</option>)}</optgroup>}
+            {nurses.length > 0 && <optgroup label="Nursing">{nurses.map(person)}</optgroup>}
+            {others.length > 0 && <optgroup label="Everyone else">{others.map(person)}</optgroup>}
           </select>
         </Field>
         {done ? <Pill tone="ok" icon="verified">Signed</Pill> : (
@@ -398,7 +399,7 @@ export function Discharges() {
   }
   return (
     <>
-      <PageHeader eyebrow="Inpatient" title="Discharges" info="Discharge" subtitle="Each step unlocks when the one before it is done. The bed is released last."
+      <PageHeader eyebrow="Inpatient" title="Discharges" info="Discharge" help="Each step unlocks after the one before. The bed is released last."
         actions={others.length > 0 && (
           <div className="flex items-center gap-2">
             <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Patient" className="h-9 rounded-full border border-line bg-surface px-3 text-body">
@@ -444,7 +445,7 @@ function DischargeChoices({ e }: { e: Encounter }) {
         {err && <div className="mt-3"><ErrorNote error={err} /></div>}
         <div className="mt-4 flex items-center gap-2">
           <Button variant="primary" icon="check" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</Button>
-          <p className="text-caption text-faint">Transport, follow-up and equipment go to their teams by themselves.</p>
+          <p className="text-caption text-faint">The other teams are told automatically.</p>
         </div>
       </div>
     </details>
@@ -494,7 +495,7 @@ function DischargePlan({ e }: { e: Encounter }) {
           const state = t.status;
           return (
             <li key={t.id} className={cx("flex flex-col rounded-xl border p-3.5",
-              state === "done" ? "border-ok-line bg-ok-bg/50" : state === "blocked" ? "border-dashed border-line-strong bg-canvas" : "border-primary-line bg-surface")}>
+              state === "done" ? "border-ok-line bg-ok-bg/50" : state === "blocked" ? "border-dashed border-line-strong bg-well" : "border-primary-line bg-surface")}>
               <div className="flex items-center justify-between">
                 <span className={cx("grid h-6 w-6 place-items-center rounded-full text-caption font-bold",
                   state === "done" ? "bg-ok text-white" : state === "blocked" ? "bg-well text-faint" : "bg-primary text-on-primary")}>
@@ -551,7 +552,7 @@ export function BedBoard() {
 
   return (
     <>
-      <PageHeader eyebrow="Patient flow" title="Bed board" info="Bed board" subtitle="Every bed in the hospital, live. Pick a bed to see who is in it and what is pending."
+      <PageHeader eyebrow="Patient flow" title="Bed board" info="Bed board" help="Every bed, live. Pick one to see who is in it."
         actions={<Segmented value={filter} onChange={setFilter} options={[{ id: "all", label: "All" }, { id: "free", label: "Free" }, { id: "cleaning", label: "Cleaning" }, { id: "reserved", label: "Held" }, { id: "occupied", label: "Occupied" }, { id: "blocked", label: "Out of service" }]} />} />
       <StatGrid className="mb-5">
         <Stat weight="hero" info="Occupancy" label="Occupancy" ring={occ / 100} value={`${occ}%`} icon="donut_large" hint={`${count("occupied")} of ${beds.length} beds`} tone={occ > 90 ? "critical" : occ > 80 ? "warn" : undefined} />
@@ -647,7 +648,7 @@ function BedActions({ bed: b }: { bed: Bed }) {
   }
   const setStatus = (status: string) => run(() => patch(`/api/beds/${b.id}`, { status }));
   const place = (encId: string, hold: boolean) => run(() => patch(`/api/encounters/${encId}/stay`, hold ? { reserve_bed_id: b.id } : { bed_id: b.id }));
-  const sel = "h-9 w-full rounded-[10px] border border-line bg-canvas px-2.5 text-body outline-none focus:border-primary";
+  const sel = "h-9 w-full rounded-[10px] border border-line bg-well px-2.5 text-body outline-none focus:border-primary";
   return (
     <div className="mt-4 space-y-3 border-t border-line pt-3">
       {(b.status === "free" || b.status === "cleaning") && !housekeeping && (

@@ -49,12 +49,12 @@ export function NoteSheet({ note, onClose, onSigned }: { note: Note | null; onCl
         )}
         {!signed && canSign && (
           <p className="flex items-start gap-1.5 text-caption text-muted">
-            <Icon name="info" size={15} className="mt-px" /> The agent only words what is in the record and what you told it. Check every line before you sign.
+            <Icon name="info" size={15} className="mt-px" /> Check every line before you sign.
           </p>
         )}
         {!signed && !canSign && (
           <p className="flex items-start gap-1.5 text-caption text-muted">
-            <Icon name="lock" size={15} className="mt-px" /> {note.requested_by ? `Only ${note.requested_by}, or their work type, can sign this draft.` : "Only the person who asked for this draft, or their work type, can sign it."}
+            <Icon name="lock" size={15} className="mt-px" /> {note.requested_by ? `Only ${note.requested_by} or their team can sign.` : "Only the person who asked, or their team, can sign."}
           </p>
         )}
         {err && <ErrorNote error={err} />}

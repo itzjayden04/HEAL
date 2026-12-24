@@ -261,6 +261,9 @@ export interface StaffStats {
 export interface PrecisionOption {
   drug: string; n: number; did_well: number | null; no_response: number | null; serious: number | null; serious_ci: [number, number];
   events: string[]; gene_verdict: "block" | "warn" | "info" | "ok"; gene_message: string | null;
+  /** Genes, allergies and kidneys together: what this option is for this patient. */
+  verdict: "block" | "warn" | "info" | "ok"; verdict_by: "genes" | "allergy" | "kidneys" | null;
+  verdict_label: string; warnings: string[];
 }
 
 /** Genes, risk and similar patients for one patient on one card. Read only; the prescriber decides. */

@@ -173,7 +173,7 @@ function LeafCard({ l, ctx }: { l: Leaf; ctx: FrameCtx }) {
   const s = card ? CARD_MARK[cardVerdict(card)] : STATUS[l.status] ?? STATUS.done;
   const open = l.approval_id ? () => go("approvals", l.approval_id!) : l.patient_id ? () => go("patient", l.patient_id!) : undefined;
   return (
-    <li className="rounded-2xl bg-canvas p-2.5">
+    <li className="rounded-2xl bg-well p-2.5">
       <div className="flex items-start gap-2">
         <span className="mt-px" style={{ color: s.color }}><Icon name={s.icon} size={17} fill /></span>
         <span className="min-w-0 flex-1 text-caption font-semibold">{l.label}</span>
@@ -353,7 +353,7 @@ export function Chat() {
           <div className="px-2 pt-4 text-center">
             <Mascot size={64} ring className="mx-auto" />
             <p className="mt-3 text-title font-semibold">What do you need?</p>
-            <p className="mt-1 text-body text-muted">Several things in one message are fine. Chat opens case folders, routes each request to the right team, and asks when it isn’t sure. Attach a PDF or photo of a letter, or speak instead of typing. Clinical steps still need a human to sign.</p>
+            <p className="mt-1 text-body text-muted">Type, speak or attach a file. A person still signs clinical steps.</p>
             <div className="mt-4 space-y-2">
               {(EXAMPLES[role] ?? EXAMPLES.ed_physician).map((x) => (
                 <button key={x} onClick={() => send(x)} className="fx-soft block w-full rounded-2xl bg-surface px-3 py-2.5 text-left text-body shadow-card hover:text-primary">“{x}”</button>
@@ -412,7 +412,7 @@ export function Chat() {
           </button>
         </form>
         <div className="mt-2 flex items-center justify-between px-1 text-caption text-faint">
-          <span>Chat routes and drafts. Clinical decisions need a human.</span>
+          <span>Clinical decisions need a human.</span>
           {thread && thread.messages.length > 0 && <button onClick={start} className="font-semibold hover:text-ink">New chat</button>}
         </div>
       </div>
@@ -518,7 +518,7 @@ export function MyActivity() {
         {error && <li className="p-3 text-caption text-critical">{error}</li>}
         {!data && !error && <li className="p-3 text-caption text-muted">Loading…</li>}
         {data && shown.length === 0 && (
-          <li className="px-3 py-8 text-center text-body text-muted">{items.length ? "Nothing matches." : "Things you ask Chat to do show up here, with where they stand now."}</li>
+          <li className="px-3 py-8 text-center text-body text-muted">{items.length ? "Nothing matches." : "Your requests show here."}</li>
         )}
         {shown.map((i) => {
           const s = liveStatus(i.status);

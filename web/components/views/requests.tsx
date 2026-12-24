@@ -97,7 +97,7 @@ export function ChatActivity() {
   return (
     <>
       <PageHeader eyebrow="Your work" title="Activity" info="Activity"
-        subtitle="Everything you asked Chat to do, and where each one stands now. It moves on its own when someone signs, finishes or replies."
+        help="Everything you asked Chat to do, and where it stands now."
         actions={<>
           <span className="text-caption text-muted">{data ? "Live, updates every 20 seconds" : ""}</span>
           <Button variant="primary" onClick={() => { if (!liaisonOpen) toggleLiaison(); }} className="pl-1.5">
@@ -142,7 +142,7 @@ export function ChatActivity() {
         {data && shown.length === 0 && (
           <Empty icon="forum" title={items.length ? "Nothing matches" : "Nothing asked yet"}
             action={items.length ? undefined : <Button variant="primary" icon="forum" onClick={() => { if (!liaisonOpen) toggleLiaison(); }}>Open Chat</Button>}>
-            {items.length ? "Try another filter." : "Ask Chat for something, like a bed, a triage or a dose check. It shows up here and keeps its status up to date."}
+            {items.length ? "Try another filter." : "Ask Chat for a bed, a triage or a dose check."}
           </Empty>
         )}
 
@@ -150,7 +150,7 @@ export function ChatActivity() {
           const pid = group === "patient" ? list.find((i) => i.patient_id)?.patient_id : null;
           return (
             <section key={label}>
-              <div className="flex items-center justify-between bg-canvas/70 px-4 py-1.5">
+              <div className="flex items-center justify-between bg-well px-4 py-1.5">
                 <p className="text-label font-semibold uppercase text-muted">{label} · {list.length}</p>
                 {pid && <button onClick={() => go("patient", pid)} className="flex items-center gap-0.5 text-caption font-semibold text-primary hover:underline">Open patient <Icon name="chevron_right" size={14} /></button>}
               </div>
@@ -159,9 +159,9 @@ export function ChatActivity() {
                   const s = liveStatus(i.status);
                   const expanded = open === i.id;
                   return (
-                    <li key={i.id} className={cx(expanded && "bg-canvas/60")}>
+                    <li key={i.id} className={cx(expanded && "bg-well")}>
                       <button onClick={() => setOpen(expanded ? null : i.id)} aria-expanded={expanded}
-                        className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-canvas">
+                        className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors hover:bg-well">
                         <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full" style={{ color: s.color, background: `color-mix(in srgb, ${s.color} 12%, transparent)` }}>
                           <Icon name={s.icon} size={17} fill />
                         </span>

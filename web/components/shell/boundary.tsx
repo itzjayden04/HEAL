@@ -34,8 +34,7 @@ export class ViewBoundary extends React.Component<
           </span>
           <h2 className="mt-4 text-heading font-semibold">This screen stopped working</h2>
           <p className="mt-1.5 text-body text-ink-2">
-            Nothing was signed, sent or recorded because of it. Everything else in HEAL still works — pick another
-            screen from the menu, or try this one again.
+            Nothing was signed, sent or recorded because of it.
           </p>
           <div className="mt-5 flex justify-center gap-2">
             <button onClick={() => this.setState({ error: null })}

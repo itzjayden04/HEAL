@@ -73,7 +73,7 @@ export function FrontDesk() {
 
   return (
     <>
-      <PageHeader eyebrow="Reception" title="Front desk" info="Front desk" subtitle="Register a patient for the emergency department, a clinic, an admission, a day case or maternity." />
+      <PageHeader eyebrow="Reception" title="Front desk" info="Front desk" help="Register a patient for emergency, clinic, admission, day case or maternity." />
       <div className="grid gap-5 @4xl/page:grid-golden">
         <Card title="New registration" icon="person_add">
           <form onSubmit={submit} className="space-y-5 pt-1">
@@ -95,12 +95,12 @@ export function FrontDesk() {
                 <Control f={ALLERGY_FIELD} bare focus={false} value={allergies} onChange={pickAllergies} onPicked={() => {}} />
                 <p className={cx("mt-1.5 text-caption", allergies.length ? "text-muted" : "font-medium text-t2")}>
                   {allergies.includes(NOT_ASKED)
-                    ? "Saved as not asked. Every screen will say the allergies are not confirmed until someone asks."
+                    ? "Shows as “not confirmed” until someone asks."
                     : allergies.includes(NONE)
-                      ? "Saved as asked and none, with your name and the time."
+                      ? "Saved as asked, none."
                       : allergies.length
-                        ? "Add every allergy the patient names. Type one in if it is not on the list."
-                        : "Pick the allergies, or “No known allergies”, or “Not asked yet”. Leaving it blank would read as no allergies."}
+                        ? "Add every allergy the patient names."
+                        : "Pick one. Do not leave this blank."}
                 </p>
               </div>
               <div className="sm:col-span-2">
@@ -146,7 +146,7 @@ export function FrontDesk() {
           <Card title="Capacity" icon="bed">
             <div className="grid grid-cols-2 gap-3">
               {[["Emergency", ed], ["Wards", ward]].map(([label, list]) => (
-                <div key={label as string} className="rounded-lg bg-canvas p-3">
+                <div key={label as string} className="rounded-lg bg-well p-3">
                   <p className="text-caption text-muted">{label as string}</p>
                   <p className="mt-1 text-heading font-semibold tnum">{free(list as typeof beds)}<span className="text-body font-normal text-muted"> / {(list as typeof beds).length} free</span></p>
                   <div className="mt-2 h-1 overflow-hidden rounded-full bg-line">
@@ -170,7 +170,7 @@ function ArrivalsCard({ limit }: { limit?: number }) {
     <Card title="Today’s arrivals" icon="schedule" bodyClass="px-2 pb-2" action={limit && list.length > limit ? <Button size="sm" variant="ghost" onClick={() => go("arrivals")}>All {list.length}</Button> : undefined}>
       <ul>
         {list.slice(0, limit).map((e) => (
-          <li key={e.id} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-canvas">
+          <li key={e.id} className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-well">
             <span className="w-11 text-caption text-muted tnum">{clock(e.arrived_at)}</span>
             <div className="min-w-0 flex-1"><PatientLine p={patient(e.patient_id)} sub={e.chief_complaint} size="sm" /></div>
             <TriagePill level={e.triage_level} />
@@ -187,7 +187,7 @@ export function Arrivals() {
   const list = encounters.filter((e) => e.department === "ed" && (f === "all" || e.status === f)).sort((a, b) => +new Date(b.arrived_at) - +new Date(a.arrived_at));
   return (
     <>
-      <PageHeader eyebrow="Reception" title="Arrivals" info="Arrivals" subtitle="Everyone who came through the front door today."
+      <PageHeader eyebrow="Reception" title="Arrivals" info="Arrivals" help="Everyone who arrived today."
         actions={<Segmented value={f} onChange={setF} options={[{ id: "all", label: "All" }, { id: "waiting", label: "Waiting" }, { id: "in_treatment", label: "In ED" }]} />} />
       <Card bodyClass="">
         {list.length === 0 ? <Empty icon="door_open" title="No arrivals" /> : (

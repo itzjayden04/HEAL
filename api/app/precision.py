@@ -16,7 +16,7 @@ from sqlalchemy import select
 
 from app import cohort, dosing, pgx
 from app.autonomy import tool
-from app.models import Encounter, Patient, Tier
+from app.models import Encounter, FormularyDrug, Patient, Tier
 
 ADVISORY = "Decision support only. The prescriber decides; the pharmacist verifies."
 
@@ -41,6 +41,58 @@ def age_years(dob: date | None, today: date | None = None) -> int | None:
 
 def _age(p: Patient) -> int | None:
     return age_years(p.date_of_birth)
+
+
+# Loudest first. One option's verdict is the loudest thing any of the three checks found for it.
+VERDICT_RANK = ("block", "warn", "info", "ok")
+# What the allergy and kidney rules mean for an option that is only being compared, not yet prescribed.
+# A gap ("not checked") is left to the risk list, which names it once for the patient instead of on every row.
+ALLERGY_VERDICT = {"blocked": "block", "caution": "warn"}
+KIDNEY_VERDICT = {"blocked": "block", "lowered": "warn"}
+VERDICT_LABEL = {("block", "genes"): "Avoid: gene", ("block", "allergy"): "Avoid: allergy",
+                 ("block", "kidneys"): "Avoid: kidneys", ("warn", "genes"): "Gene caution",
+                 ("warn", "allergy"): "Allergy caution", ("warn", "kidneys"): "Lower the dose",
+                 ("info", "genes"): "Genes not checked yet", ("ok", None): "Nothing to flag"}
+# Only the gene check cleared it: an allergy or kidney check had nothing to read, so the wider words are not earned.
+GENES_ONLY = "No gene problem"
+
+
+def _formulary_for(option: str, drugs: list[FormularyDrug]) -> list[FormularyDrug]:
+    """The formulary rows an option stands for, so the allergy and kidney rules can be read off the formulary.
+
+    An option can be a combination ("paracetamol + nsaid") or a class rather than one product, so every part is
+    resolved on its own and all its rows count. A part with no row still gets checked by name, because the
+    allergy table reads names too: an option this app cannot price must not come back as nothing to flag.
+    """
+    out: list[FormularyDrug] = []
+    for part in (x.strip().lower() for x in option.split("+")):
+        hits = [d for d in drugs if (d.name or "").lower().startswith(part)
+                or (d.drug_class or "").lower() == part or (d.allergy_group or "").lower() == part]
+        out += hits or [FormularyDrug(name=part, drug_class=part, allergy_group=None)]
+    return out
+
+
+def _option_verdict(option: str, gene_verdict: str, drugs: list[FormularyDrug], p: Patient) -> tuple[str, str | None, list[str], bool]:
+    """(verdict, which check decided it, the reasons, was anything left unchecked) for one option.
+
+    The gene check alone used to decide this, so a medicine the patient is allergic to could lead the card.
+    """
+    worst, by = gene_verdict, ("genes" if gene_verdict != "ok" else None)
+    why: dict[str, tuple[int, str]] = {}  # the loudest reason per check: five NSAIDs need one sentence, not five
+    gap = False
+    for d in _formulary_for(option, drugs):
+        gap = gap or d not in drugs  # no formulary row, so nobody read a kidney rule for it
+        for state, note, mapping, key in ((*dosing.allergy_check(d, p), ALLERGY_VERDICT, "allergy"),
+                                          (*dosing.kidney_check(d, p), KIDNEY_VERDICT, "kidneys")):
+            gap = gap or state == "not_checked"
+            v = mapping.get(state)
+            if v is None:
+                continue
+            if key not in why or VERDICT_RANK.index(v) < why[key][0]:
+                why[key] = (VERDICT_RANK.index(v), note)
+            if VERDICT_RANK.index(v) < VERDICT_RANK.index(worst):
+                worst, by = v, key
+    return worst, by, [why[k][1] for k in ("allergy", "kidneys") if k in why], gap
 
 
 def _risk(p: Patient, enc: Encounter | None, age: int | None) -> list[dict]:
@@ -94,10 +146,16 @@ def build(get, select_all, patient_id: int, drug_name: str | None = None, questi
                                          complaint=complaint, drug=drug_name, question=question)
     cond = cohort.CONDITIONS.get(next((c.key for c in cohort.CONDITIONS.values() if c.label == evidence.get("condition")), ""))
 
+    drugs = [d for d in select_all(select(FormularyDrug)) if isinstance(d, FormularyDrug)]
     options = []
     for o in evidence.get("options") or []:
         f = pgx.check(o["drug"], results)
-        options.append({**o, "gene_verdict": f[0].severity if f else "ok", "gene_message": f[0].message if f else None})
+        gene_verdict = f[0].severity if f else "ok"
+        verdict, by, why, gap = _option_verdict(o["drug"], gene_verdict, drugs, p)
+        options.append({**o, "gene_verdict": gene_verdict, "gene_message": f[0].message if f else None,
+                        "verdict": verdict, "verdict_by": by,
+                        "verdict_label": GENES_ONLY if verdict == "ok" and gap else VERDICT_LABEL[(verdict, by)],
+                        "warnings": why})
     named = None
     if drug_name:
         f = pgx.check(drug_name, results)
@@ -126,10 +184,13 @@ def build(get, select_all, patient_id: int, drug_name: str | None = None, questi
             lines.append(f"{drug_name}: " + ({"block": "blocked by the gene check.", "warn": "gene warning.",
                                               "info": "genes not checked yet.", "ok": "no gene problem found."}[named["verdict"]]))
     # A medicine whose gene was never tested is not a medicine "without a gene problem": say which it is.
-    clear = [o["drug"] for o in options if o["gene_verdict"] == "ok"]
-    untested = [o["drug"] for o in options if o["gene_verdict"] == "info"]
+    clear = [o["drug"] for o in options if o["verdict"] == "ok"]
+    untested = [o["drug"] for o in options if o["verdict"] == "info"]
+    flagged = [f"{o['drug']} ({o['verdict_label'].lower()})" for o in options if o["verdict"] in ("block", "warn")]
     if options:
-        lines.append(f"Options without a gene problem: {', '.join(clear) or 'none'}.")
+        lines.append(f"Options with nothing to flag: {', '.join(clear) or 'none'}.")
+    if flagged:
+        lines.append(f"Flagged for this patient: {', '.join(flagged)}.")
     if untested:
         lines.append(f"Genes not checked yet for: {', '.join(untested)}.")
     if evidence.get("available"):
