@@ -1,5 +1,5 @@
 "use client";
-// Administrators manage every staff account: who is on, what they did this week, and their sign-in details.
+// Administrators plan the shifts (rota.tsx) and manage every staff account: who is on, what they did this week, sign-in details.
 // Staff cannot change their own password; the administrator sets it here and can read the current one.
 // Passwords stay hidden until the administrator asks to see one, and every look is written to the audit log.
 import { useEffect, useRef, useState } from "react";
@@ -11,7 +11,8 @@ import { toast } from "@/lib/toast";
 import { useApi } from "@/lib/useApi";
 import type { ManifestSummary, StaffStat, StaffStats, StaffUser } from "@/lib/types";
 import { Sheet } from "../overlay";
-import { Avatar, Button, Card, cx, Dot, Empty, ErrorNote, Field, Figures, Icon, Info, inputCls, PageHeader, Pill, SearchInput, Segmented, Skeleton } from "../ui";
+import { ShiftPlanner } from "./rota";
+import { Avatar, Button, Card, cx, Dot, Empty, ErrorNote, Field, Icon, Info, inputCls, PageHeader, Pill, SearchInput, Segmented, Skeleton } from "../ui";
 
 type Sort = "role" | "active" | "online";
 
@@ -21,6 +22,7 @@ export function Staff() {
   const { data, error, reload } = useApi<StaffUser[]>(isAdmin ? "/api/users" : null);
   const { data: stats, reload: reloadStats } = useApi<StaffStats>(isAdmin ? "/api/staff/stats" : null);
   const { data: roles } = useApi<ManifestSummary[]>("/api/manifests");
+  const [tab, setTab] = useState<"shifts" | "accounts">("shifts");
   const [q, setQ] = useState("");
   const [sort, setSort] = useState<Sort>("role");
   const [edit, setEdit] = useState<StaffUser | "new" | null>(null);
@@ -37,16 +39,14 @@ export function Staff() {
   return (
     <>
       <PageHeader eyebrow="Administration" title="Staff" info="Staff"
-        help="Every account and its activity this week. Only you can set passwords."
-        actions={<><SearchInput value={q} onChange={setQ} placeholder="Search staff" className="w-56" /><Button variant="primary" icon="person_add" onClick={() => setEdit("new")}>Add staff</Button></>} />
-      <Figures items={[
-        { label: "Signed in now", value: t ? t.online : "–", info: "Online", hint: t ? `of ${t.active} active accounts` : undefined },
-        { label: "Actions in 24 hours", value: t?.actions_24h ?? "–", hint: "Sign-offs, jobs, notes, sign-ins" },
-        { label: "Never signed in", value: t?.never_signed_in ?? "–", tone: t?.never_signed_in ? "warn" : undefined, hint: t?.disabled ? `${t.disabled} disabled` : "No disabled accounts" },
-        { label: "Password views, 7 days", value: t?.password_views_7d ?? "–", info: "Audit log" },
-      ]} />
-      <div className="mb-4 flex items-center gap-3">
+        help="Shifts and accounts. Only you can plan shifts and set passwords."
+        actions={<><Segmented value={tab} onChange={setTab} options={[{ id: "shifts", label: "Shifts" }, { id: "accounts", label: "Accounts", count: data?.length }]} /><Button variant="primary" icon="person_add" onClick={() => setEdit("new")}>Add staff</Button></>} />
+      {tab === "shifts" && <ShiftPlanner stats={stats} onAccounts={() => setTab("accounts")} />}
+      {tab === "accounts" && <>
+      <div className="mb-4 flex flex-wrap items-center gap-3">
         <Segmented value={sort} onChange={setSort} options={[{ id: "role", label: "By role" }, { id: "active", label: "Most active" }, { id: "online", label: "Online" }]} />
+        <SearchInput value={q} onChange={setQ} placeholder="Search staff" className="w-56" />
+        <span className="ml-auto text-caption text-muted tnum">{t ? `${t.never_signed_in} never signed in · ${t.disabled} disabled` : ""}</span>
       </div>
       {error && <ErrorNote error={error} />}
       {!data && <div className="space-y-2">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-16 rounded-card" />)}</div>}
@@ -65,6 +65,7 @@ export function Staff() {
           </section>
         ))}
       </div>
+      </>}
       <StaffSheet key={edit === "new" ? "new" : edit?.id ?? "none"} target={edit} stat={edit && edit !== "new" ? stat.get(edit.id) : undefined}
         roles={roles ?? []} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); reload(); reloadStats(); }} />
     </>

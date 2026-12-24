@@ -48,7 +48,8 @@ function toastFor(method: string, path: string, body: unknown, data: unknown): s
         : typeof r === "object" && r && "task_id" in r ? "Sent to the team's task list" : "Your agent has done it";
     }],
   ];
-  if (method === "GET") return null;
+  // A chat shows the message itself, so it needs no toast to say it was sent.
+  if (method === "GET" || path.includes("chat=1")) return null;
   for (const [re, msg] of rules) if (re.test(p)) return (typeof msg === "function" ? msg() : msg) || null;
   return null;
 }

@@ -8,15 +8,15 @@ import { useShift } from "@/lib/shift";
 import { approverText, DEPARTMENT_LABEL, ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { useApi, useLatest } from "@/lib/useApi";
-import type { AgentTool, Note, StaffStats, Tool, ToolParam } from "@/lib/types";
+import type { AgentTool, Note, Tool, ToolParam } from "@/lib/types";
 import { toast } from "@/lib/toast";
 import { Mascot } from "../buddy";
 import { NoteSheet } from "../notes";
 import { encounterOptions, patientOptions, Picker, type PickOption } from "../picker";
 import { Sheet } from "../overlay";
 import { DraftList, JobList, teamJobs } from "../shell/Panel";
-import { Button, Card, cx, Empty, ErrorNote, Field, Figures, Icon, IconTile, inputCls, PageHeader, Ring, Segmented, Skeleton } from "../ui";
-import { GeneAlertStrip, GeneImpact } from "../genes";
+import { Button, Card, cx, Empty, ErrorNote, Field, Figures, Icon, IconTile, inputCls, PageHeader, Ring, Segmented } from "../ui";
+import { GeneAlertStrip } from "../genes";
 
 /**
  * Two things a tool can be, and no more. HEAL used to carry eight phrasings for this across the agent screens
@@ -348,7 +348,7 @@ export function TeamHome() {
 
 // ---------------------------------------------------------------- administrator's home
 /** The only way an administrator enters another role's workspace: from here, on purpose. Each entry is audited. */
-function RoleDoor() {
+export function RoleDoor() {
   const { user, switchWorkType } = useHeal();
   const [q, setQ] = useState("");
   const roles = user.work_types.filter((w) => w.role !== "admin");
@@ -384,54 +384,4 @@ function RoleDoor() {
   );
 }
 
-export function AdminHome() {
-  const { agents, approvals, go, encounters } = useHeal();
-  const { data: stats } = useApi<StaffStats>("/api/staff/stats");
-  const t = stats?.totals;
-  const pending = approvals.filter((a) => a.status === "pending");
-  const running = agents.filter((a) => a.enabled).length;
-  const waitingRoom = encounters.filter((e) => e.department === "ed" && e.status === "waiting").length;
-  const online = (stats?.users ?? []).filter((u) => u.online);
-  return (
-    <>
-      <Greeting primary={<Button variant="primary" icon="manage_accounts" className="h-11 px-6 text-title" onClick={() => go("staff")}>Manage staff</Button>} />
-      <Figures items={[
-        // "–" said nothing while the figure was on its way and nothing when it was genuinely none. The number
-        // waits for the answer, and the line underneath says which it was.
-        { label: "Staff signed in", value: t ? t.online : "…", info: "Online",
-          hint: !t ? "Counting" : t.online ? `of ${t.active} accounts` : "Nobody in the last 12 hours" },
-        { label: "Agents running", value: `${running}/${agents.length}`, tone: running < agents.length ? "warn" : undefined },
-        { label: "Sign-offs waiting", value: pending.length, info: "Sign-off", tone: pending.length ? "warn" : undefined, hint: "Across the hospital" },
-        { label: "Waiting room", value: waitingRoom, hint: "You can cover the front desk" },
-      ]} />
-      <GeneImpact />
-      {/* No tile row for Staff, Cover reception and Agent governance: two of the three were sidebar items an
-          inch to the left, and the third is reached from the figures above. */}
-      <RoleDoor />
-      <div className="grid gap-5 @4xl/page:grid-golden">
-        <Card title="On shift now" icon="groups" help="Signed in within the last 12 hours." bodyClass="p-0"
-          action={<Button size="sm" variant="ghost" onClick={() => go("staff")}>All staff</Button>}>
-          {!stats && <div className="p-4"><Skeleton className="h-16" /></div>}
-          {stats && !online.length && (
-            <Empty icon="bedtime" title="No one signed in in the last 12 hours">
-              See the staff page.
-            </Empty>
-          )}
-          <ul className="divide-y divide-line">
-            {online.slice(0, 8).map((u) => (
-              <li key={u.id} className="flex items-center gap-3 px-4 py-2.5">
-                <span className="h-2 w-2 rounded-full bg-sys-green" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{u.display_name}</span>
-                  <span className="block truncate text-caption text-muted">{ROLE_LABEL[u.online_as ?? u.role]}</span>
-                </span>
-                <span className="text-caption text-muted tnum">{u.actions_24h} actions today</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-        <ShiftCard />
-      </div>
-    </>
-  );
-}
+export { AdminHome } from "./admin-home";

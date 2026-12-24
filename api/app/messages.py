@@ -194,9 +194,69 @@ def thread(db: Session, m: Message, username: str) -> dict:
     where, patients = _where_and_who(db, [m])
     row = _row(m, state, len(replies), replies[-1] if replies else None, username, where[m.id], patients.get(m.patient_id))
     row["messages"] = [{"id": x.id, "sender": x.sender_name, "sender_username": x.sender_username, "sender_role": x.sender_role,
-                        "body": x.body, "created_at": x.created_at, "mine": x.sender_username == username}
+                        "body": x.body, "card": x.card, "created_at": x.created_at, "mine": x.sender_username == username}
                        for x in [m, *replies]]
     return row
+
+
+# ---------------------------------------------------------------- chats
+# The same messages, read as conversations: everything between two people, or in one team, in one column. A chat is not
+# stored anywhere. Its key says who is in it: "p:<username>", "d:<department>", "g:<group id>" or "all".
+def _chat_key(m: Message, me: str) -> str:
+    if m.channel == "personnel":
+        return f"p:{m.sender_username if m.target == me and m.sender_username else m.target}"
+    return "all" if m.channel == "general" else f"{m.channel[0]}:{m.target}"
+
+
+def _chat_messages(db: Session, username: str, role: str) -> dict[str, list[Message]]:
+    tops = list(db.scalars(select(Message).where(Message.parent_id.is_(None), _visible(db, username, role))
+                           .order_by(Message.last_activity_at.desc()).limit(500)))
+    keys = {m.id: _chat_key(m, username) for m in tops}
+    replies = db.scalars(select(Message).where(Message.parent_id.in_(keys))) if keys else []
+    chats: dict[str, list[Message]] = {}
+    for m in [*tops, *replies]:
+        chats.setdefault(keys[m.parent_id or m.id], []).append(m)
+    for ms in chats.values():
+        ms.sort(key=lambda m: m.id)
+    return chats
+
+
+def _reads(db: Session, username: str, ids: list[int]) -> dict[int, datetime | None]:
+    return dict(db.execute(select(MessageState.message_id, MessageState.read_at).where(
+        MessageState.username == username, MessageState.message_id.in_(ids))).all()) if ids else {}
+
+
+def chats(db: Session, username: str, role: str) -> list[dict]:
+    """One line per conversation, newest first: who it is with, the last thing said, and how many are unread."""
+    all_ = _chat_messages(db, username, role)
+    reads = _reads(db, username, [m.id for ms in all_.values() for m in ms if m.parent_id is None])
+    out = []
+    for key, ms in all_.items():
+        last = ms[-1]
+        unread = [m for m in ms if m.sender_username != username
+                  and ((seen := reads.get(m.parent_id or m.id)) is None or seen < m.created_at)]
+        out.append({"key": key, "last": last.body or last.subject, "last_by": last.sender_name,
+                    "mine": last.sender_username == username, "at": last.created_at, "unread": len(unread),
+                    "critical": any(m.priority == "critical" for m in unread)})
+    return sorted(out, key=lambda c: c["at"], reverse=True)
+
+
+def chat(db: Session, username: str, role: str, key: str) -> list[dict]:
+    """One conversation, oldest first. Opening it marks its threads read."""
+    ms = _chat_messages(db, username, role).get(key, [])
+    _, patients = _where_and_who(db, ms)
+    seen: set[int] = set()
+    out = []
+    for m in ms:
+        p = patients.get(m.patient_id)
+        out.append({"id": m.id, "sender": m.sender_name, "sender_username": m.sender_username, "sender_role": m.sender_role,
+                    "subject": m.subject if m.parent_id is None else None, "body": m.body, "priority": m.priority,
+                    "card": m.card, "created_at": m.created_at, "mine": m.sender_username == username,
+                    "patient": {"id": p.id, "name": p.full_name, "mrn": p.mrn} if p and m.parent_id is None else None})
+        seen.add(m.parent_id or m.id)
+    for i in seen:
+        set_state(db, i, username, read=True)
+    return out
 
 
 def set_state(db: Session, message_id: int, username: str, **changes) -> MessageState:
@@ -213,7 +273,8 @@ def set_state(db: Session, message_id: int, username: str, **changes) -> Message
 
 
 def post(db: Session, *, channel: str, target: str | None, subject: str, body: str, priority: str = "normal",
-         sender: User | None, sender_role: str | None, patient_id: int | None = None, parent: Message | None = None) -> Message:
+         sender: User | None, sender_role: str | None, patient_id: int | None = None, parent: Message | None = None,
+         card: dict | None = None) -> Message:
     """Send a message. Checks the channel and target, never the person's right to broadcast (the router does that)."""
     if parent is not None:
         channel, target, priority, subject = parent.channel, parent.target, parent.priority, parent.subject
@@ -242,7 +303,7 @@ def post(db: Session, *, channel: str, target: str | None, subject: str, body: s
                 sender_username=sender.username if sender else None,
                 sender_name=sender.display_name if sender else "HEAL", sender_role=sender_role,
                 subject=subject.strip()[:200] or "(no subject)", body=body.strip(), priority=priority,
-                patient_id=patient_id if parent is None else parent.patient_id, last_activity_at=now)
+                patient_id=patient_id if parent is None else parent.patient_id, card=card, last_activity_at=now)
     db.add(m)
     if parent is not None:
         parent.last_activity_at = now

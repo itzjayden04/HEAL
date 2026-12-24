@@ -39,6 +39,7 @@ def init_db() -> None:
             "ALTER TABLE liaison_threads ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id)",
             "ALTER TABLE patients ADD COLUMN IF NOT EXISTS pgx JSONB DEFAULT '[]'::jsonb",
             "ALTER TABLE patients ADD COLUMN IF NOT EXISTS profile JSONB DEFAULT '{}'::jsonb",
+            "ALTER TABLE messages ADD COLUMN IF NOT EXISTS card JSONB",
             "ALTER TABLE encounters ADD COLUMN IF NOT EXISTS stay JSONB DEFAULT '{}'::jsonb",
         ):
             c.execute(text(stmt))

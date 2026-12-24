@@ -1,7 +1,7 @@
 import base64
 import binascii
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
@@ -257,6 +257,41 @@ def record_vitals(encounter_id: int, body: VitalsIn, db: Session = Depends(get_d
                  entity="encounter", entity_id=enc.id, tier=Tier.T1.value, details=enc.vitals)
     db.commit()
     return enc
+
+
+@router.get("/encounters/{encounter_id}/vitals")
+def vitals_history(encounter_id: int, db: Session = Depends(get_db)):
+    """Every set of vitals staff recorded for this visit, oldest first, for the trend lines. The visit keeps only its
+    latest set, so the earlier ones come from the audit log. Nothing is filled in between readings."""
+    enc = db.get(Encounter, encounter_id)
+    if enc is None:
+        raise HTTPException(404, "Encounter not found")
+    if not stay.can_see_patients(actor()[1]):
+        raise HTTPException(403, "Vitals are for staff who look after patients")
+    logs = db.scalars(select(AuditLog).where(AuditLog.action == "vitals.recorded", AuditLog.entity == "encounter",
+                                             AuditLog.entity_id == enc.id).order_by(AuditLog.ts.desc()).limit(48)).all()
+    return [{"at": x.ts, "by": x.actor, "vitals": x.details or {}} for x in reversed(logs)]
+
+
+@router.get("/hospital/pulse")
+def hospital_pulse(db: Session = Depends(get_db)):
+    """Counts for the hospital charts: arrivals and discharges in each of the last 24 hours, and what the agents did in
+    the last 7 days. Counts only, no names."""
+    now = datetime.now(timezone.utc)
+    start = now - timedelta(hours=24)
+
+    def by_hour(column) -> list[int]:
+        hours = [0] * 24
+        for t in db.scalars(select(column).where(column > start, column <= now)):
+            hours[min(23, int((t - start).total_seconds() // 3600))] += 1
+        return hours
+
+    agents = [0] * 7
+    for t in db.scalars(select(AuditLog.ts).where(AuditLog.actor_type == "agent", AuditLog.ts > now - timedelta(days=7))):
+        agents[6 - min(6, int((now - t).total_seconds() // 86400))] += 1
+    decided = dict(db.execute(select(Approval.status, func.count()).group_by(Approval.status)).all())
+    return {"from": start, "to": now, "arrivals": by_hour(Encounter.arrived_at), "discharges": by_hour(Encounter.discharged_at),
+            "agent_days": agents, "suggestions": decided}
 
 
 class TriageIn(BaseModel):

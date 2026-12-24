@@ -5,7 +5,7 @@ import { age, edWait, minutesSince } from "@/lib/format";
 import { useHeal } from "@/lib/store";
 import type { Encounter, Vitals } from "@/lib/types";
 import { ApprovalCard, PatientBanner, PatientLine, VitalsGrid } from "../clinical";
-import { GeneChips, genesFor, KidneyValue, openOnClinical, useGeneAlerts } from "../genes";
+import { KidneyValue } from "../genes";
 import {
   Button, Card, cx, Empty, ErrorNote, Field, Icon, inputCls, KeyValue, PageHeader, Pill, SearchInput, Segmented,
   Skeleton, Stat, StatGrid, StatusPill, TRIAGE_NAME, TriagePill, tableCls } from "../ui";
@@ -311,86 +311,4 @@ export function EdBoard({ mine = false }: { mine?: boolean }) {
   );
 }
 
-// ---------------------------------------------------------------- ED physician overview
-export function PhysicianOverview() {
-  const { encounters, pending, patient, go, bed } = useHeal();
-  const ed = encounters.filter((e) => e.department === "ed").sort((a, b) => (a.triage_level ?? 9) - (b.triage_level ?? 9));
-  const genes = useGeneAlerts();
-  // The gene detail is already on every card that needs it: the sign-off cards carry the warning for the drug
-  // they suggest, and each patient row below carries its own chips. A third copy as a three-row panel pushed
-  // the first sign-off off the screen, so this is one line that opens the names when they are wanted.
-  const here = new Set(encounters.map((e) => e.patient_id));
-  const geneRows = (genes?.alerts ?? []).filter((a) => here.has(a.patient_id));
-  const [geneOpen, setGeneOpen] = useState(false);
-
-  return (
-    <>
-      <PageHeader eyebrow="Emergency department" title="Needs your sign-off" info="Sign-off"
-        help="Your agents drafted these. Nothing clinical happens until you sign."
-        actions={pending.length > 0
-          ? <Button size="sm" variant="ghost" onClick={() => go("approvals")}>Open queue <Icon name="arrow_forward" size={15} /></Button>
-          : undefined} />
-      {geneRows.length > 0 && (
-        <section className="mb-5">
-          <button onClick={() => setGeneOpen(!geneOpen)} aria-expanded={geneOpen}
-            className="flex w-full items-center gap-2 rounded-card border border-t2-line bg-t2-bg/50 px-3 py-2 text-left hover:bg-t2-bg">
-            <Icon name="genetics" size={17} className="shrink-0 text-t2" />
-            <span className="min-w-0 flex-1 text-ink-2">
-              {geneRows.length} {geneRows.length === 1 ? "patient has" : "patients have"} gene results that change prescribing
-            </span>
-            <Icon name={geneOpen ? "expand_less" : "expand_more"} size={18} className="shrink-0 text-faint" />
-          </button>
-          {geneOpen && (
-            <ul className="mt-1 divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card">
-              {geneRows.map((r) => (
-                <li key={r.patient_id}>
-                  <button onClick={() => { openOnClinical(r.patient_id); go("patient", r.patient_id); }}
-                    title="Opens this patient's Clinical tab, where Prescribe safely is"
-                    className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-well">
-                    <span className="min-w-0 flex-1 truncate font-medium">{r.name}</span>
-                    <GeneChips items={r.items} />
-                    <Icon name="chevron_right" size={18} className="shrink-0 text-faint" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-      <div className="mb-6 grid gap-5 @4xl/page:grid-golden">
-        <section className="min-w-0">
-          {pending.length === 0 ? (
-            <Card><Empty title="Nothing waiting for you">New suggestions appear here.</Empty></Card>
-          ) : (
-            <div className="space-y-3">{pending.map((a) => <ApprovalCard key={a.id} a={a} compact />)}</div>
-          )}
-        </section>
-        <Card title="Your patients" icon="stethoscope" bodyClass="px-2 pb-2" action={<Button size="sm" variant="ghost" onClick={() => go("ed-board")}>Board</Button>}>
-          <ul>
-            {ed.map((e) => (
-              <li key={e.id}>
-                <button onClick={() => go("patient", e.patient_id)} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg px-2 py-2.5 text-left hover:bg-well">
-                  <Acuity level={e.triage_level} />
-                  {/* The name and the complaint are what the row is for, so they hold the width. The gene chip and
-                      the room are context: when the row runs out of space they drop to a line of their own instead
-                      of squeezing the name down to a few characters, which is what used to happen on a phone —
-                      "Severe stabbing pain in the right cheek" rendered in 36px, and every row looked alike. */}
-                  <span className="min-w-0 flex-1 basis-[11rem]">
-                    <span className="block truncate font-medium">{patient(e.patient_id)?.full_name}</span>
-                    <span className="block truncate text-caption text-muted">{e.chief_complaint}</span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-2 max-[520px]:pl-8">
-                    <GeneChips items={genesFor(genes, e.patient_id)} />
-                    <span className="text-caption text-muted">{bed(e.bed_id)?.label ?? "Waiting room"}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      </div>
-      {/* No tile row here. It repeated the sign-off count the heading, the sidebar badge and the header
-          already carry, and told the reader to scroll back up to the cards they had just scrolled past. */}
-    </>
-  );
-}
+export { PhysicianOverview } from "./doctor-home";

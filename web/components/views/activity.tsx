@@ -22,6 +22,8 @@ const VERB: Record<string, [string, string]> = {
   "user.signed_in": ["login", "Signed in"], "user.work_type": ["swap_horiz", "Switched workspace"],
   "user.created": ["person_add", "Created a staff account"], "user.password_set": ["key", "Set a password"],
   "user.password_viewed": ["visibility", "Viewed a password"], "agent.enabled": ["play_circle", "Resumed an agent"],
+  "shift.added": ["event_available", "Added a shift"], "shift.removed": ["event_busy", "Removed a shift"], "shift.need_set": ["groups", "Changed staff needed"],
+  "shift.week_copied": ["content_copy", "Copied a week of shifts"], "appointment.made": ["calendar_add_on", "Made an appointment"], "appointment.changed": ["edit_calendar", "Changed an appointment"],
   "agent.disabled": ["pause_circle", "Paused an agent"], "agent.personalised": ["waving_hand", "Personalised an agent"],
 };
 

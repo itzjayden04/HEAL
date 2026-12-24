@@ -166,7 +166,7 @@ export function MobileNav() {
   return (
     <>
       <nav aria-label="Workspace" data-glide className="tint frame-fill isolate fixed inset-x-0 bottom-0 z-30 flex pb-[env(safe-area-inset-bottom)] md:hidden">
-        {items.map((n) => tab(n.id, n.label, n.icon, view === n.id || (view === "patient" && n.id === "patients"),
+        {items.map((n) => tab(n.id, n.id === "appointments" ? "Clinic" : n.label, n.icon, view === n.id || (view === "patient" && n.id === "patients"),
           DOTTED.has(n.id) && !!counts[n.id], () => go(n.id), n.id === SIGN_OFF ? counts[n.id] : undefined))}
         {tab("more", "More", "menu", inMore || more, rest.some((n) => DOTTED.has(n.id) && counts[n.id]), () => setMore(true))}
       </nav>

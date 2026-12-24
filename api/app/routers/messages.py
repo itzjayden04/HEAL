@@ -1,5 +1,7 @@
 """Staff messages: inbox, channels, groups. See app/messages.py."""
 
+from datetime import datetime, timedelta, timezone
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import select
@@ -9,7 +11,7 @@ from app import messages as M
 from app.audit import record
 from app.auth import _current, actor
 from app.db import get_db
-from app.models import Message, MessageGroup, User
+from app.models import AuthSession, Message, MessageGroup, User
 
 router = APIRouter(tags=["messages"])
 
@@ -20,6 +22,11 @@ def _me() -> tuple[User, str]:
     return user, role
 
 
+class CardIn(BaseModel):
+    kind: str = Field(pattern="^(order|task|bed)$")
+    id: int
+
+
 class MessageIn(BaseModel):
     channel: str = Field(pattern="^(general|department|personnel|group)$")
     target: str | None = Field(default=None, max_length=64)
@@ -27,6 +34,7 @@ class MessageIn(BaseModel):
     body: str = Field(default="", max_length=5000)
     priority: str = Field(default="normal", pattern="^(critical|urgent|normal|low)$")
     patient_id: int | None = None
+    card: CardIn | None = None
 
 
 class ReplyIn(BaseModel):
@@ -72,7 +80,10 @@ def directory(db: Session = Depends(get_db)):
     from app.hospital import ROLE_BY_NAME
 
     user, role = _me()
-    people = [{"username": u.username, "name": u.display_name, "role": u.role,
+    now = datetime.now(timezone.utc)
+    here = set(db.scalars(select(AuthSession.user_id).where(AuthSession.expires_at > now,
+                                                            AuthSession.created_at > now - timedelta(hours=12))))
+    people = [{"online": u.id in here, "username": u.username, "name": u.display_name, "role": u.role,
                "role_label": ROLE_BY_NAME[u.role].label if u.role in ROLE_BY_NAME else u.role,
                "department": M.dept_of(u.role)}
               for u in db.scalars(select(User).where(User.active.is_(True)).order_by(User.display_name)) if u.id != user.id]
@@ -82,6 +93,20 @@ def directory(db: Session = Depends(get_db)):
             "can_broadcast": role in M.BROADCASTERS, "my_department": M.dept_of(role)}
 
 
+@router.get("/messages/chats")
+def list_chats(db: Session = Depends(get_db)):
+    user, role = _me()
+    return M.chats(db, user.username, role)
+
+
+@router.get("/messages/chats/{key}")
+def open_chat(key: str, db: Session = Depends(get_db)):
+    user, role = _me()
+    out = M.chat(db, user.username, role, key)
+    db.commit()
+    return out
+
+
 @router.post("/messages", status_code=201)
 def send(body: MessageIn, db: Session = Depends(get_db)):
     user, role = _me()
@@ -89,7 +114,8 @@ def send(body: MessageIn, db: Session = Depends(get_db)):
         raise HTTPException(403, "Only the administrator and team leads can post to everyone. Try your department or a group.")
     try:
         m = M.post(db, channel=body.channel, target=body.target, subject=body.subject, body=body.body,
-                   priority=body.priority, sender=user, sender_role=role, patient_id=body.patient_id)
+                   priority=body.priority, sender=user, sender_role=role, patient_id=body.patient_id,
+                   card=body.card.model_dump() if body.card else None)
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
     record(db, actor=user.display_name, actor_type="human", role=role, action="message.sent", entity="message", entity_id=m.id,

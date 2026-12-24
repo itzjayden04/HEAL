@@ -440,6 +440,25 @@
 /* A little of the frame's colour falls onto the top of the page. */
 @utility page-wash { background: linear-gradient(180deg, color-mix(in srgb, var(--sky-soft) 60%, var(--c-canvas)), var(--c-canvas) 320px); }
 
+/* ==================================================================== charts
+ * Colours for marks, never for text (checked for colour-blind readers on each theme's card, 24 Dec 2026: every pair is
+ * told apart, and every mark also has its name beside it). None of them is red, amber or green: those stay for safety. */
+:root { --v-a: #00809c; --v-b: #9b59d0; --v-c: #4f9be8; --v-soft: #b9dde7; --v-track: #e1eaf2; --v-hatch: #c3d2df; --v-body: #bcd9e8; --v-body-2: #d8eaf4; --v-body-line: #7fb2c9;
+  --v-free: #e8f2ea; --v-slab: #cddfec; --v-floor: #f7fbfe; --v-wall: #ffffff; --v-wall-2: #dbe8f2; --v-wall-3: #c9dbe9; --v-sheet: #ffffff; --v-skin: #f0cfae; }
+:root[data-theme="dark"] { --v-a: #22a5c0; --v-b: #9348c8; --v-c: #5a9aec; --v-soft: #1e4c5c; --v-track: #24344a; --v-hatch: #3a4e66; --v-body: #2b5368; --v-body-2: #1f3d50; --v-body-line: #4a88a3;
+  --v-free: #3d5a4a; --v-slab: #1d3044; --v-floor: #243a50; --v-wall: #4a657f; --v-wall-2: #35506a; --v-wall-3: #2c455d; --v-sheet: #8fa8be; --v-skin: #f0cfae; }
+@utility hatch { background-image: repeating-linear-gradient(135deg, var(--v-hatch) 0 1.5px, transparent 1.5px 6px); }
+/* Bars and lines grow from the axis the first time they are drawn. The number beside them is there from the start. */
+.grow-x { transform-origin: left; animation: grow-x 0.6s var(--ease-out) backwards; }
+@keyframes grow-x { from { transform: scaleX(0); } }
+.draw-line { stroke-dasharray: 1; animation: draw-line 0.9s var(--ease-out) backwards; }
+@keyframes draw-line { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.dot-in { animation: page-enter 0.35s var(--ease-out) backwards; }
+/* The squared paper behind the body map. */
+@utility stage-grid { background-image: linear-gradient(var(--glass-line) 0.5px, transparent 0.5px), linear-gradient(90deg, var(--glass-line) 0.5px, transparent 0.5px); background-size: 28px 28px; }
+.body-hit { animation: body-hit 2.4s ease-in-out infinite; }
+@keyframes body-hit { 0%, 100% { opacity: 1; } 50% { opacity: 0.62; } }
+
 /* ==================================================================== motion
  * One vocabulary, used everywhere. Buttons get a family by purpose, and every button of that purpose moves alike:
  *   fx-primary  commit / confirm (Sign in, Save, Approve): lifts, glows in its colour, light sweeps across, ripples.

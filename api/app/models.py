@@ -17,6 +17,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     func,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -278,6 +279,50 @@ class User(TimestampMixin, Base):
     agent_avatar: Mapped[str | None] = mapped_column(String(32))
 
 
+class Shift(TimestampMixin, Base):
+    """One person on one day or night shift (app/rota.py). A person works at most one shift a day."""
+
+    __tablename__ = "shifts"
+    __table_args__ = (UniqueConstraint("user_id", "day"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    kind: Mapped[str] = mapped_column(String(8))  # day / night
+    created_by: Mapped[str] = mapped_column(String(120))
+
+
+class ShiftNeed(TimestampMixin, Base):
+    """How many people a team needs on a shift. Without a row, app/rota.py NEEDS applies."""
+
+    __tablename__ = "shift_needs"
+    __table_args__ = (UniqueConstraint("team", "kind"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    team: Mapped[str] = mapped_column(String(64))
+    kind: Mapped[str] = mapped_column(String(8))
+    need: Mapped[int] = mapped_column(Integer)
+
+
+class Appointment(TimestampMixin, Base):
+    """A clinic appointment (app/appointments.py). People book, accept and close it; no agent writes here."""
+
+    __tablename__ = "appointments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("patients.id"), index=True)
+    doctor_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    reason: Mapped[str] = mapped_column(String(200))
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+    minutes: Mapped[int] = mapped_column(Integer, default=30)
+    room: Mapped[str | None] = mapped_column(String(32))
+    status: Mapped[str] = mapped_column(String(16), default="requested")
+    # requested / booked / arrived / done / missed / declined / cancelled
+    note: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[str] = mapped_column(String(120))
+    encounter_id: Mapped[int | None] = mapped_column(ForeignKey("encounters.id"))  # the clinic visit it opened
+
+
 class AuthSession(Base):
     __tablename__ = "auth_sessions"
 
@@ -325,6 +370,9 @@ class Message(TimestampMixin, Base):
     body: Mapped[str] = mapped_column(Text, default="")
     priority: Mapped[str] = mapped_column(String(10), default="normal")  # critical / urgent / normal / low
     patient_id: Mapped[int | None] = mapped_column(ForeignKey("patients.id"))
+    # Something in HEAL this message points at: {"kind": "order" | "task" | "bed", "id": 12}. Only the pointer is kept, so
+    # the card in the chat always shows today's status, and only to people who may open that thing.
+    card: Mapped[dict | None] = mapped_column(JSONB)
     # The newest reply in the thread (or the message itself). A reply makes the thread unread again.
     last_activity_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
 

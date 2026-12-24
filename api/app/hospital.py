@@ -315,6 +315,7 @@ SHARED_NAV = [("approvals", "Approvals", "check-circle"), ("tasks", "Task list",
 
 
 PATIENTS_NAV = ("patients", "Patient profile", "id-card")  # one place for everything about a patient
+APPOINTMENTS_NAV = ("appointments", "Appointments", "calendar")  # doctors and the front desk
 AGENT_NAV = ("agent", "My agent", "smart_toy")
 # Work types that never handle patients: no Patient profile in their navigation (and no patient details).
 NO_PATIENTS = {"housekeeping", "cssd", "biomedical", "stores", "quality"}
@@ -330,9 +331,11 @@ def role_nav(r: "Role") -> list[dict]:
     own = [n for n in (r.nav or []) if n["id"] not in _COMMON]
     if r.role == "admin":
         mine = {n["id"]: (n["id"], n["label"], n["icon"]) for n in own}
-        order = [mine["front-desk"], by_id["approvals"], by_id["tasks"], by_id["beds"], by_id["patients"], mine["staff"],
+        order = [mine["front-desk"], APPOINTMENTS_NAV, by_id["approvals"], by_id["tasks"], by_id["beds"], by_id["patients"], mine["staff"],
                  by_id["agent"], by_id["requests"], by_id["knowledge"], mine["governance"], by_id["activity"], mine["audit"]]
         return nav(*order)
+    if r.group == "Doctors" or r.role == "reception":
+        own += nav(APPOINTMENTS_NAV)
     shared = ["approvals", "tasks", "beds", "patients", "agent", "requests", "knowledge", "activity"]
     if r.role in NO_PATIENTS:
         shared.remove("patients")
