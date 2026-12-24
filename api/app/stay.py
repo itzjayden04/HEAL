@@ -166,9 +166,48 @@ def can_edit_profile(role: str) -> bool:
     return role in PROFILE_EDITORS or (r is not None and r.group == "Nursing")
 
 
+def _group(role: str) -> str | None:
+    from app.hospital import ROLE_BY_NAME
+
+    r = ROLE_BY_NAME.get(role)
+    return r.group if r else None
+
+
+def can_file_genotype(role: str) -> bool:
+    """Doctors (the upload sits in Prescription: compare my plan), pharmacy, and the laboratories that make the report."""
+    return _group(role) == "Doctors" or role in {"pharmacist", "lab_tech", "pathologist"}
+
+
+def can_record_vitals(role: str) -> bool:
+    """Doctors and nurses at the bedside, and the ambulance desk for readings phoned in, as with triage."""
+    return _group(role) in ("Doctors", "Nursing") or role == "ems_dispatcher"
+
+
+def can_give_handover(role: str) -> bool:
+    return _group(role) == "Nursing"
+
+
+def can_sign_note(role: str, who: str, note) -> bool:
+    """The person who asked for the draft, or someone in the work type whose own agent wrote it."""
+    from app.hospital import ROLE_BY_NAME
+
+    r = ROLE_BY_NAME.get(role)
+    # A work type's team is its own agent plus its extra agents (app/hospital.py manifest_rows), so a draft by a
+    # borrowed agent belongs to the work type that borrowed it, not to the work type the agent came from.
+    team = {r.agent[0], *r.extra_agents} if r is not None and role != "admin" else set()
+    return note.requested_by == who or note.drafted_by_agent in team
+
+
 # ---------------------------------------------------------------- knock-on work
 def _now() -> datetime:
     return datetime.now(timezone.utc)
+
+
+def give_team(db: Session, enc: Encounter | None) -> tuple[str, str]:
+    """(work type, department) of the nurses who have the patient now: the ED until they are in a ward bed."""
+    bed = db.get(Bed, enc.bed_id) if enc and enc.bed_id else None
+    in_ed = enc is not None and enc.department == "ed" and (bed is None or bed.ward in ED_WARDS)
+    return ("ed_nurse", "ed") if in_ed else ("ward_nurse", "ward")
 
 
 def _role_dept(role: str) -> str:
@@ -243,7 +282,10 @@ def move_bed(db: Session, enc: Encounter, bed_id: int, *, who: str, username: st
     was_dirty = new.status == "cleaning"
     new.status, new.patient_id = "occupied", enc.patient_id
     enc.bed_id = new.id
-    admit(enc, new)
+    if admit(enc, new):  # doses still to give follow the patient to the ward nurses
+        for t in db.scalars(select(Task).where(Task.encounter_id == enc.id, Task.status != "done", Task.assigned_role == "ed_nurse")):
+            if task_tool(t) == MED_TASK:
+                t.assigned_role, t.department = "ward_nurse", "ward"
     stay = dict(enc.stay or {})
     if stay.get("reserved_bed_id") == new.id:
         stay.pop("reserved_bed_id")

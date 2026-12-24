@@ -37,6 +37,52 @@ def test_merge_replaces_same_gene_only():
     assert merged == {"CYP2C19": "poor metabolizer", "HLA-B*15:02": "negative"}
 
 
+def test_merge_reads_one_gene_however_it_is_spelled():
+    old = [{"gene": "HLA-B*15:02", "result": "positive"}]
+    merged = pgx.merge(old, [{"gene": " hla-b *15:02 ", "result": "negative"}])
+    assert len(merged) == 1  # one allele, not two records for the same allele
+
+
+def test_genes_for_lists_the_genes_with_a_rule():
+    assert pgx.genes_for("Carbamazepine") == ["HLA-A*31:01", "HLA-B*15:02"]
+    assert pgx.genes_for("Codeine") == ["CYP2D6"]
+    assert pgx.genes_for("Paracetamol PO") == []
+
+
+def test_a_gene_that_was_never_tested_is_reported_next_to_the_finding():
+    f = pgx.check("Carbamazepine", [{"gene": "HLA-A*31:01", "result": "positive"}])
+    assert [x.severity for x in f] == ["warn", "info"]
+    assert "HLA-B*15:02" in f[1].message and "not checked yet" in f[1].message.lower()
+
+
+def test_brand_and_combination_names_reach_the_same_rule():
+    ultrarapid = [{"gene": "CYP2D6", "result": "ultrarapid metabolizer"}]
+    hla = [{"gene": "HLA-B*15:02", "result": "positive"}]
+    assert pgx.check("Tegretol", hla)[0].severity == "block"
+    assert pgx.check("Co-codamol 30/500", ultrarapid)[0].severity == "block"
+    assert pgx.check("Plavix", [{"gene": "CYP2C19", "result": "poor metabolizer"}])[0].severity == "warn"
+    assert pgx.genes_for("Tegretol CR") == ["HLA-A*31:01", "HLA-B*15:02"]
+
+
+def test_a_gene_result_is_read_however_it_was_typed():
+    for gene in ("hla-b*15:02", " HLA-B*15:02", "HLA-B *15:02"):
+        assert pgx.check("Carbamazepine", [{"gene": gene, "result": "POSITIVE"}])[0].severity == "block"
+    assert pgx.check("Codeine", [{"gene": "cyp2d6", "result": "Ultrarapid Metaboliser"}])[0].severity == "block"
+    assert pgx.actionable([{"gene": "hla-b*15:02", "result": "positive"}])[0]["severity"] == "block"
+
+
+def test_a_hyphenated_phenotype_is_read_the_same_way():
+    """'Ultra-rapid metabolizer' is how most labs write it. An import or a typed result must not read as clear."""
+    for written in ("Ultra-rapid metabolizer", "ultra rapid metaboliser", "Ultra-Rapid Metaboliser", "ultrarapid metabolizer"):
+        r = [{"gene": "CYP2D6", "result": written}]
+        assert pgx.check("Codeine", r)[0].severity == "block", written
+        assert pgx.check("Tramadol", r)[0].severity == "block", written
+        assert pgx.actionable(r)[0]["severity"] == "block", written
+    assert pgx.check("Clopidogrel", [{"gene": "CYP2C19", "result": "Poor-Metaboliser"}])[0].severity == "warn"
+    # a hyphen between two different words still reads as two words
+    assert pgx._result_key("Decreased-function") == "decreased function"
+
+
 def test_rules():
     hla = [{"gene": "HLA-B*15:02", "result": "positive"}]
     f = pgx.check("Carbamazepine", hla)
@@ -60,6 +106,18 @@ def patient(pgx_results):
     return Patient(full_name="Sample", sex="F", weight_kg=60, egfr=100, allergies=[], pgx=pgx_results)
 
 
+def test_a_cross_reaction_caution_survives_a_dose_heal_cannot_work_out():
+    """No weight, so no dose. The allergy check does not need one, so its caution must still reach the prescriber."""
+    cef = FormularyDrug(name="Ceftriaxone", drug_class="Cephalosporin", route="IV", frequency="every 24 h", unit="mg",
+                        dose_per_kg=50, fixed_dose=None, max_single_dose=2000, max_daily_dose=2000,
+                        renal_egfr_threshold=None, renal_factor=None, round_to=50, allergy_group=None)
+    p = Patient(full_name="Sample", sex="F", weight_kg=None, egfr=100, allergies=["Penicillin"], pgx=[])
+    out = check_line(cef, p, {"drug": "Ceftriaxone", "dose": 1000, "route": "IV", "frequency": "every 24 h"})
+    assert out["verdict"] == "warn" and out["heal"] is None
+    assert any("no recorded weight" in f for f in out["flags"])
+    assert any("Penicillin allergy is recorded" in f for f in out["flags"])
+
+
 def test_prescription_check_blocks_and_warns():
     cbz = drug("Carbamazepine", "Anticonvulsant", 100, 400, 1200)
     line = {"drug": "Carbamazepine", "dose": 100, "route": "PO", "frequency": "every 12 h"}
@@ -72,8 +130,9 @@ def test_prescription_check_blocks_and_warns():
                      {"drug": "Clopidogrel", "dose": 300, "route": "PO", "frequency": "once (loading)"})
     assert out["verdict"] == "warn" and "ticagrelor" in out["flags"][0]
 
-    out = check_line(cbz, patient([]), line)  # no gene result: dose check as before, plus an info line
-    assert out["verdict"] == "ok" and out["genes"][0]["severity"] == "info"
+    out = check_line(cbz, patient([]), line)  # no gene result: the dose is fine, but the gap is on the line
+    assert out["verdict"] == "warn" and out["genes"][0]["severity"] == "info"
+    assert any("not checked yet" in f.lower() and "HLA-B*15:02" in f for f in out["flags"])
 
     out = check_line(None, patient([{"gene": "CYP2D6", "result": "ultrarapid metabolizer"}]),
                      {"drug": "Codeine 30mg", "dose": 30})  # not in the formulary still gets the gene check

@@ -34,7 +34,7 @@ export function RequestImaging({ encounterId }: { encounterId: number }) {
           <Button disabled={!study.trim() || busy} onClick={run}>Ask</Button>
         </div>
         {err && <ErrorNote error={err} />}
-        {done && <p className="flex items-center gap-1.5 text-[12px] text-ok"><Icon name="check" size={15} /> {done} is waiting for sign-off.</p>}
+        {done && <p className="flex items-center gap-1.5 text-caption text-ok"><Icon name="check" size={15} /> {done} is waiting for sign-off.</p>}
       </div>
     </Card>
   );

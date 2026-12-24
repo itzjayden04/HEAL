@@ -85,6 +85,25 @@ RULES: tuple[Rule, ...] = (
          "CPIC guideline for DPYD and fluoropyrimidines"),
 )
 
+# Brand and combination names, mapped to the generic name the rules above use, so a gene rule is not missed
+# because the prescriber typed the name on the box. Only names we are sure of; a PHARMACIST MUST REVIEW THIS
+# TABLE and add the brands their hospital stocks. Matched inside the typed name, lower case.
+SYNONYMS = {
+    "tegretol": "carbamazepine",
+    "trileptal": "oxcarbazepine",
+    "dilantin": "phenytoin",
+    "epanutin": "phenytoin",
+    "zyloric": "allopurinol",
+    "plavix": "clopidogrel",
+    "zocor": "simvastatin",
+    "xeloda": "capecitabine",
+    "co-codamol": "codeine",
+    "cocodamol": "codeine",
+    "panadeine": "codeine",
+    "ultracet": "tramadol",
+    "5-fu": "fluorouracil",
+}
+
 # Medicines with a rule whose gene has no result on record: say so, so the gap is visible.
 TEST_FIRST = {
     "carbamazepine": "The FDA label advises testing HLA-B*15:02 before starting carbamazepine in people of Asian ancestry. "
@@ -144,12 +163,27 @@ def parse_report(text: str) -> list[dict]:
     return list(found.values())
 
 
+def gene_key(value) -> str:
+    """One spelling for a gene: ' hla-b*15:02 ' and 'HLA-B *15:02' both read as HLA-B*15:02."""
+    return re.sub(r"\s+", "", str(value or "")).upper()
+
+
+def _result_key(value) -> str:
+    """One spelling for a result: 'Poor Metaboliser' and 'Ultra-rapid metabolizer' read the way the rules are written.
+
+    A hyphen between words is read as a space, so 'decreased-function' still reads as two words. 'ultra rapid' is
+    the one phenotype the rules spell as a single word, as parse_report already writes it.
+    """
+    s = " ".join(str(value or "").replace("-", " ").split()).lower().replace("metaboliser", "metabolizer")
+    return re.sub(r"\bultra rapid\b", "ultrarapid", s)
+
+
 def merge(existing: list[dict] | None, new: list[dict]) -> list[dict]:
     """New results replace older ones for the same gene or allele; everything else is kept."""
-    keep = {r.get("gene"): r for r in (existing or []) if r.get("gene")}
+    keep = {gene_key(r.get("gene")): r for r in (existing or []) if r.get("gene")}
     for r in new:
-        keep[r["gene"]] = r
-    return sorted(keep.values(), key=lambda r: r["gene"])
+        keep[gene_key(r["gene"])] = r
+    return sorted(keep.values(), key=lambda r: gene_key(r["gene"]))
 
 
 def label(r: dict) -> str:
@@ -175,29 +209,44 @@ class Finding:
                 "source": SOURCE_NOTE}
 
 
-def rules_for(drug_name: str) -> list[Rule]:
+def _expand(drug_name: str) -> str:
+    """The typed name plus the generic name of any brand or combination in it, all lower case."""
     name = (drug_name or "").lower()
+    return " ".join([name] + [generic for brand, generic in SYNONYMS.items() if brand in name])
+
+
+def rules_for(drug_name: str) -> list[Rule]:
+    name = _expand(drug_name)
     return [r for r in RULES if any(d in name for d in r.drugs)]
 
 
+def genes_for(drug_name: str) -> list[str]:
+    """Genes with a rule for this medicine, e.g. ['HLA-A*31:01', 'HLA-B*15:02']. Empty when there is no rule."""
+    return sorted({rule.gene for rule in rules_for(drug_name)})
+
+
 def check(drug_name: str, results: list[dict] | None) -> list[Finding]:
-    """Findings for one medicine against the patient's gene results, most serious first."""
-    by_gene = {r.get("gene"): r for r in (results or []) if r.get("gene")}
+    """Findings for one medicine against the patient's gene results, most serious first.
+
+    A gene with a rule for this medicine and no result on record is always reported, even when another gene
+    already has a finding: an untested gene is a gap, not a pass.
+    """
+    by_gene = {gene_key(r.get("gene")): r for r in (results or []) if r.get("gene")}
     out: list[Finding] = []
     for rule in rules_for(drug_name):
-        r = by_gene.get(rule.gene)
-        if r and str(r.get("result", "")).lower() in rule.results:
+        r = by_gene.get(gene_key(rule.gene))
+        if r and _result_key(r.get("result")) in rule.results:
             alt = f" Consider: {', '.join(rule.alternatives)}." if rule.alternatives else ""
             out.append(Finding(rule.id, rule.gene, label(r), rule.severity,
                                f"Genes: {label(r)}. {rule.advice}{alt} ({rule.guideline})",
                                list(rule.alternatives), rule.guideline))
-    if not out:
-        name = (drug_name or "").lower()
-        missing = sorted({rule.gene for rule in rules_for(drug_name) if rule.gene not in by_gene})
-        if missing:
-            extra = next((t for d, t in TEST_FIRST.items() if d in name), "")
-            out.append(Finding("PGX-NO-RESULT", ", ".join(missing), "not on record", "info",
-                               f"Genes: no {', '.join(missing)} result on record for this patient. {extra}".strip()))
+    missing = sorted({rule.gene for rule in rules_for(drug_name) if gene_key(rule.gene) not in by_gene})
+    if missing:
+        name = _expand(drug_name)
+        extra = next((t for d, t in TEST_FIRST.items() if d in name), "")
+        out.append(Finding("PGX-NO-RESULT", ", ".join(missing), "not checked yet", "info",
+                           f"Genes not checked yet: no {', '.join(missing)} result on record for this patient. "
+                           f"{extra}".strip()))
     return sorted(out, key=lambda f: SEVERITY_ORDER[f.severity])
 
 
@@ -211,7 +260,7 @@ def actionable(results: list[dict] | None) -> list[dict]:
     out: list[dict] = []
     for r in results or []:
         hits = [rule for rule in RULES
-                if rule.gene == r.get("gene") and str(r.get("result", "")).lower() in rule.results]
+                if gene_key(rule.gene) == gene_key(r.get("gene")) and _result_key(r.get("result")) in rule.results]
         if not hits:
             continue
         worst = min(hits, key=lambda x: SEVERITY_ORDER[x.severity]).severity

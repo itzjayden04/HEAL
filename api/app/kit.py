@@ -265,9 +265,17 @@ def bloodbank_worklist(ctx) -> list[dict]:
     return _orders(ctx, "blood_request", "issued")
 
 
+# How each check state reads in a flag line. Same states as app/dosing.py, so this tool and the dose the
+# prescriber signs can never disagree.
+CHECK_WORDS = {"blocked": "Blocked", "caution": "Caution", "lowered": "Dose lowered",
+               "not_checked": "Not checked yet", "skipped": "Not checked"}
+
+
 @tool("pharmacy.safety_check", Tier.T0)
 def safety_check(ctx, patient_id: int, drug_name: str) -> dict:
-    """Check one drug against the patient's recorded allergies and kidney function. Read only."""
+    """Check one drug against the patient's allergies, gene results and kidney function. Read only."""
+    from app import pgx
+    from app.dosing import allergy_status, checks_for
     from app.models import FormularyDrug
 
     p = ctx.get(Patient, patient_id)
@@ -278,19 +286,19 @@ def safety_check(ctx, patient_id: int, drug_name: str) -> dict:
         raise ValueError(f"'{drug_name}' is not in the formulary.")
     out = []
     for d in drugs:
-        flags = []
-        if d.allergy_group and d.allergy_group in (p.allergies or []):
-            flags.append(f"ALLERGY: patient is allergic to {d.allergy_group}")
-        if d.renal_egfr_threshold and p.egfr is not None and p.egfr < d.renal_egfr_threshold:
-            flags.append("AVOID: kidney function too low" if d.renal_factor == 0
-                         else f"REDUCE: eGFR {p.egfr} is below {d.renal_egfr_threshold}, dose x{d.renal_factor}")
-        out.append({"drug": d.name, "flags": flags or ["no allergy or kidney problem found"]})
-    return {"patient": p.full_name, "allergies": p.allergies or [], "egfr": p.egfr, "results": out}
+        checks = checks_for(d, p)
+        flags = [f"{CHECK_WORDS[c['state']]}: {c['note']}" for c in checks if c["state"] in CHECK_WORDS]
+        out.append({"drug": d.name, "checks": checks,
+                    "flags": flags or ["no allergy, gene or kidney problem found"]})
+    return {"patient": p.full_name, "allergies": p.allergies or [], "allergy_status": allergy_status(p),
+            "genes": [pgx.label(r) for r in (p.pgx or [])], "egfr": p.egfr, "results": out}
 
 
 @tool("ward.med_round", Tier.T0)
 def med_round(ctx, ward: str | None = None) -> list[dict]:
     """Signed medicine orders for patients in ward beds, grouped by bed."""
+    from app.dosing import allergy_status
+
     out = []
     for e in ctx.select(select(Encounter).where(Encounter.status != "discharged", Encounter.bed_id.is_not(None))):
         bed = ctx.get(Bed, e.bed_id)
@@ -300,6 +308,8 @@ def med_round(ctx, ward: str | None = None) -> list[dict]:
                                                  Approval.status == "approved"))
         p = ctx.get(Patient, e.patient_id)
         out.append({"bed": bed.label, "ward": bed.ward, "patient": p.full_name, "allergies": p.allergies or [],
+                    # an empty list on its own reads as "no allergies": say whether anyone ever asked
+                    "allergy_status": allergy_status(p),
                     "medicines": [_order_line(m) for m in meds] or ["none charted"]})
     return sorted(out, key=lambda r: (r["ward"], r["bed"]))
 

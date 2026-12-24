@@ -1,17 +1,42 @@
 "use client";
 import { useEffect, useMemo, useState } from "react";
 import { post } from "@/lib/api";
-import { age, duration, greeting, minutesSince } from "@/lib/format";
+import { age, edWait, minutesSince } from "@/lib/format";
 import { useHeal } from "@/lib/store";
 import type { Encounter, Vitals } from "@/lib/types";
 import { ApprovalCard, PatientBanner, PatientLine, VitalsGrid } from "../clinical";
-import { GeneAlertStrip, GeneChips, genesFor, useGeneAlerts } from "../genes";
+import { GeneChips, genesFor, KidneyValue, openOnClinical, useGeneAlerts } from "../genes";
 import {
   Button, Card, cx, Empty, ErrorNote, Field, Icon, inputCls, KeyValue, PageHeader, Pill, SearchInput, Segmented,
-  Skeleton, Stat, StatGrid, StatusPill, TierBadge, TRIAGE_NAME, TriagePill, tableCls } from "../ui";
+  Skeleton, Stat, StatGrid, StatusPill, TRIAGE_NAME, TriagePill, tableCls } from "../ui";
 
 const byWait = (a: Encounter, b: Encounter) => +new Date(a.arrived_at) - +new Date(b.arrived_at);
-const waitTone = (m: number) => (m > 240 ? "text-critical" : m > 120 ? "text-t2" : "text-muted");
+
+/**
+ * How long someone has waited. Only a wait past the four-hour target is coloured: a column where every cell
+ * is red carries no information. A value too large to be a real wait is annotated, never printed flatly —
+ * "30 d" in red on every row said only that the arrival times are wrong.
+ */
+function Wait({ mins, className }: { mins: number; className?: string }) {
+  const w = edWait(mins);
+  return (
+    <span className={cx("inline-block whitespace-nowrap", w.over ? "font-semibold text-critical" : "text-muted", className)}>
+      <span className="tnum">{w.text}</span>
+      {/* The note sits under the figure, so annotating a bad record does not widen the column it sits in. */}
+      {w.note && <span className="block text-caption font-normal text-faint">{w.note}</span>}
+    </span>
+  );
+}
+
+/** Acuity with the level's name on it: the number alone has no legend anywhere, and "–" is not a level. */
+function Acuity({ level }: { level: number | null }) {
+  if (level) return <TriagePill level={level} withLabel />;
+  return (
+    <span className="inline-flex h-5 items-center whitespace-nowrap rounded-full border border-dashed border-line-strong px-2 text-caption text-muted">
+      Not triaged
+    </span>
+  );
+}
 
 // ---------------------------------------------------------------- ED nurse: triage
 export function Triage() {
@@ -22,7 +47,15 @@ export function Triage() {
     ...ed.filter((e) => !e.triage_level).sort((a, b) => Number(asking(b)) - Number(asking(a)) || byWait(a, b)),
     ...ed.filter((e) => e.triage_level).sort((a, b) => a.triage_level! - b.triage_level! || byWait(a, b)),
   ], [ed, approvals]); // eslint-disable-line react-hooks/exhaustive-deps
-  const selected = queue.find((e) => String(e.id) === param) ?? queue[0];
+  // The patient on screen is held, never recomputed from "first in the list" on a refresh: a colleague triaging
+  // someone else must not move this nurse onto another patient between looking and tapping.
+  const [held, setHeld] = useState<number | null>(null);
+  const chosen = param && /^\d+$/.test(param) ? Number(param) : held;
+  useEffect(() => {
+    if (chosen == null && queue.length) setHeld(queue[0].id);
+  }, [chosen, queue]);
+  const selected = queue.find((e) => e.id === chosen) ?? null;
+  const movedOn = chosen != null && !selected;
   const [q, setQ] = useState("");
   const shown = queue.filter((e) => {
     const p = patient(e.patient_id);
@@ -49,19 +82,19 @@ export function Triage() {
               return (
                 <li key={e.id}>
                   <button
-                    onClick={() => go("triage", e.id)}
+                    onClick={() => { setHeld(e.id); go("triage", e.id); }}
                     className={cx("w-full rounded-lg border px-3 py-2.5 text-left transition-colors",
                       active ? "border-primary-line bg-primary-soft/60" : "border-transparent hover:bg-canvas")}
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="truncate font-medium">{p?.full_name} <span className="font-normal text-muted">{p && age(p.date_of_birth)}{p?.sex}</span></span>
-                      <span className={cx("text-[12px] font-medium tnum", waitTone(m))}>{duration(m)}</span>
+                      <Wait mins={m} className="text-caption font-medium" />
                     </div>
-                    <p className="mt-0.5 line-clamp-1 text-[12.5px] text-muted">{e.chief_complaint}</p>
+                    <p className="mt-0.5 line-clamp-1 text-body text-muted">{e.chief_complaint}</p>
                     <div className="mt-2 flex items-center gap-2">
-                      <TriagePill level={e.triage_level} withLabel={!e.triage_level} />
+                      <Acuity level={e.triage_level} />
                       {asking(e) && <Pill tone="warn" icon="front_hand">Suggestion ready</Pill>}
-                      {e.bed_id && <span className="ml-auto text-[11px] text-faint">{bed(e.bed_id)?.label}</span>}
+                      {e.bed_id && <span className="ml-auto text-caption text-faint">{bed(e.bed_id)?.label}</span>}
                     </div>
                   </button>
                 </li>
@@ -70,7 +103,14 @@ export function Triage() {
             {shown.length === 0 && <li className="px-3 py-6 text-center text-muted">No match.</li>}
           </ul>
         </Card>
-        {selected ? <TriageDetail key={selected.id} e={selected} /> : <Card><Empty title="Nobody waiting">New arrivals from the front desk appear here.</Empty></Card>}
+        {selected ? <TriageDetail key={selected.id} e={selected} />
+          : movedOn ? (
+            <Card>
+              <Empty icon="person_off" title="This patient has moved on">
+                They are no longer in the triage queue. Pick the next patient from the list.
+              </Empty>
+            </Card>
+          ) : <Card><Empty title="Nobody waiting">New arrivals from the front desk appear here.</Empty></Card>}
       </div>
     </>
   );
@@ -90,9 +130,11 @@ function TriageDetail({ e }: { e: Encounter }) {
   const [editing, setEditing] = useState(Object.keys(e.vitals).length === 0);
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
+  // The 15 s refresh must never wipe what the nurse is typing: sync from the record only while the form is closed.
   useEffect(() => {
+    if (editing) return;
     setForm(Object.fromEntries(FIELDS.map((f) => [f.key, e.vitals[f.key]?.toString() ?? ""])));
-  }, [e.vitals]);
+  }, [e.vitals, editing]);
 
   const suggestion = approvals.filter((a) => a.encounter_id === e.id && a.action === "triage_level")
     .sort((a, b) => +new Date(b.created_at) - +new Date(a.created_at))[0];
@@ -114,12 +156,15 @@ function TriageDetail({ e }: { e: Encounter }) {
   return (
     <div className="min-w-0 space-y-5">
       <Card>
-        <PatientBanner p={p} extra={<span className="ml-auto"><TriagePill level={e.triage_level} withLabel /></span>} />
-        <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-line pt-4 sm:grid-cols-4">
+        <PatientBanner p={p} extra={<span className="ml-auto"><Acuity level={e.triage_level} /></span>} />
+        <dl className="mt-4 grid grid-cols-2 gap-4 border-t border-line pt-4 sm:grid-cols-5">
           <KeyValue label="Complaint">{e.chief_complaint}</KeyValue>
-          <KeyValue label="Waiting"><span className="tnum">{duration(minutesSince(e.arrived_at))}</span></KeyValue>
+          <KeyValue label="Waiting"><Wait mins={minutesSince(e.arrived_at)} /></KeyValue>
           <KeyValue label="Location">{bed(e.bed_id)?.label ?? "Waiting room"}</KeyValue>
-          <KeyValue label="Weight · eGFR" info="eGFR"><span className="tnum">{p.weight_kg ?? "–"} kg · {p.egfr ?? "–"}</span></KeyValue>
+          <KeyValue label="Weight"><span className="tnum">{p.weight_kg != null ? `${p.weight_kg} kg` : "not recorded"}</span></KeyValue>
+          {/* A low eGFR decides doses. It carries its own weighting from the shared component, so it is never
+              read as just another number beside the body weight. */}
+          <KeyValue label="Kidneys" info="eGFR"><KidneyValue p={p} label={null} /></KeyValue>
         </dl>
       </Card>
 
@@ -151,7 +196,7 @@ function TriageDetail({ e }: { e: Encounter }) {
         </Card>
 
         <div className="space-y-3">
-          <Card info="Triage level" title="Triage Agent" icon="smart_toy" subtitle="Fixed early-warning score. You confirm the level." action={<TierBadge tier="T2" short />}>
+          <Card info="Triage level" title="Triage Agent" icon="smart_toy" subtitle="Fixed early-warning score. You confirm the level.">
             <p className="text-muted">
               {!hasVitals ? "Record vitals first, then ask for a suggestion."
                 : suggestion?.status === "pending" ? "A suggestion is waiting for you below."
@@ -163,7 +208,8 @@ function TriageDetail({ e }: { e: Encounter }) {
             </Button>
           </Card>
           {err && <ErrorNote error={err} />}
-          {suggestion && <ApprovalCard a={suggestion} />}
+          {/* keyed on the suggestion: a new score must never be signed with the level the last one held */}
+          {suggestion && <ApprovalCard key={suggestion.id} a={suggestion} />}
           {(role === "ed_nurse" || role === "ed_physician") && (
             <Card title="Set the level yourself" icon="emergency" subtitle="Your judgement. A pending suggestion is closed with your level.">
               <div className="grid grid-cols-5 gap-1.5">
@@ -171,7 +217,7 @@ function TriageDetail({ e }: { e: Encounter }) {
                   <button key={l} type="button" disabled={busy !== null} onClick={() => run("set", () => post(`/api/encounters/${e.id}/triage`, { level: l }))}
                     aria-pressed={e.triage_level === l} title={TRIAGE_NAME[l]}
                     className={cx("fx-toggle rounded-[10px] border px-1 py-1.5 text-center", e.triage_level === l ? "border-primary bg-primary-soft" : "border-line hover:border-line-strong")}>
-                    <span className="block text-[15px] font-bold tnum">{l}</span><span className="block truncate text-[10px] text-muted">{TRIAGE_NAME[l]}</span>
+                    <span className="block text-title font-bold tnum">{l}</span><span className="block truncate text-caption text-muted">{TRIAGE_NAME[l]}</span>
                   </button>
                 ))}
               </div>
@@ -195,7 +241,8 @@ export function EdBoard({ mine = false }: { mine?: boolean }) {
     return !q || `${p?.full_name} ${p?.mrn} ${e.chief_complaint} ${bed(e.bed_id)?.label}`.toLowerCase().includes(q.toLowerCase());
   });
   const waits = ed.map((e) => minutesSince(e.arrived_at)).sort((a, b) => a - b);
-  const median = waits.length ? waits[Math.floor(waits.length / 2)] : 0;
+  const median = edWait(waits.length ? waits[Math.floor(waits.length / 2)] : 0);
+  const longest = edWait(waits.at(-1) ?? 0);
 
   return (
     <>
@@ -204,7 +251,9 @@ export function EdBoard({ mine = false }: { mine?: boolean }) {
         <Stat weight="hero" info="Triage" label="Untriaged" value={ed.filter((e) => !e.triage_level).length} icon="monitor_heart" tone={ed.some((e) => !e.triage_level) ? "critical" : "ok"} ring={ed.length ? ed.filter((e) => e.triage_level).length / ed.length : 1} hint="Ring shows how many are triaged" />
         <Stat label="Waiting for a bed" value={ed.filter((e) => e.status === "waiting").length} icon="chair" tone={ed.some((e) => e.status === "waiting") ? "warn" : undefined} />
         <Stat label="In department" value={ed.length} icon="groups" tone="info" ring={ed.length ? ed.filter((e) => e.bed_id).length / ed.length : 0} hint={`${ed.filter((e) => e.bed_id).length} in cubicles`} />
-        <Stat weight="minor" label="Median wait" value={duration(median)} icon="schedule" hint={waits.length ? `Longest ${duration(waits.at(-1)!)}` : undefined} />
+        {/* When the arrival times themselves are out, the tile says so rather than reporting a median of them. */}
+        <Stat weight="minor" label="Median wait" value={median.text} icon="schedule"
+          hint={!waits.length ? undefined : median.note ? "Arrival times need checking" : `Longest ${longest.text}${longest.note ? " — check this record" : ""}`} />
       </StatGrid>
       <Card bodyClass="">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3">
@@ -225,7 +274,9 @@ export function EdBoard({ mine = false }: { mine?: boolean }) {
               <thead>
                 <tr>
                   <th>Bed</th><th>Patient</th><th>Acuity</th>
-                  <th>Complaint</th><th>HR · SpO₂</th><th>Waiting</th><th>Status</th>
+                  <th>Complaint</th><th>HR · SpO₂</th>
+                  {/* The target is named in the heading, so a red cell below needs no explaining. */}
+                  <th>Waiting <span className="font-normal normal-case text-faint">target 4 h</span></th><th>Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -234,12 +285,19 @@ export function EdBoard({ mine = false }: { mine?: boolean }) {
                   const v = e.vitals;
                   return (
                     <tr key={e.id} onClick={() => go("patient", e.patient_id)} className="cursor-pointer transition-colors hover:bg-canvas">
-                      <td><span className="whitespace-nowrap rounded-md bg-well px-1.5 py-0.5 font-mono text-[12px] text-ink-2">{bed(e.bed_id)?.label ?? "WR"}</span></td>
+                      <td><span className="whitespace-nowrap rounded-md bg-well px-1.5 py-0.5 font-mono text-caption text-ink-2">{bed(e.bed_id)?.label ?? "Waiting room"}</span></td>
                       <td><PatientLine p={patient(e.patient_id)} /></td>
-                      <td><TriagePill level={e.triage_level} /></td>
+                      <td><Acuity level={e.triage_level} /></td>
                       <td className="max-w-64 truncate text-ink-2" title={e.chief_complaint ?? ""}>{e.chief_complaint}</td>
-                      <td className="whitespace-nowrap text-ink-2 tnum">{v.hr ? <>{v.hr} <span className="text-faint">·</span> <span className={cx((v.spo2 ?? 100) < 94 && "font-semibold text-critical")}>{v.spo2}%</span></> : <span className="text-faint">–</span>}</td>
-                      <td className={cx("font-medium tnum", waitTone(m))}>{duration(m)}</td>
+                      {/* each value stands on its own: a low SpO2 must show even when no heart rate was taken */}
+                      <td className="whitespace-nowrap text-ink-2 tnum">
+                        {v.hr != null ? v.hr : <span className="text-faint">not taken</span>}
+                        <span className="text-faint"> · </span>
+                        {v.spo2 != null
+                          ? <span className={cx(v.spo2 < 94 && "font-semibold text-critical")}>{v.spo2}%</span>
+                          : <span className="text-faint">not taken</span>}
+                      </td>
+                      <td><Wait mins={m} className="font-medium" /></td>
                       <td><StatusPill status={e.status} /></td>
                     </tr>
                   );
@@ -255,22 +313,52 @@ export function EdBoard({ mine = false }: { mine?: boolean }) {
 
 // ---------------------------------------------------------------- ED physician overview
 export function PhysicianOverview() {
-  const { encounters, pending, persona, patient, go, approvals, bed } = useHeal();
+  const { encounters, pending, patient, go, bed } = useHeal();
   const ed = encounters.filter((e) => e.department === "ed").sort((a, b) => (a.triage_level ?? 9) - (b.triage_level ?? 9));
-  const decidedToday = approvals.filter((a) => a.status !== "pending" && a.decided_by === persona.name).length;
-  const name = persona.name.replace(/^Dr\.\s*/, "").split(" ").at(-1);
   const genes = useGeneAlerts();
+  // The gene detail is already on every card that needs it: the sign-off cards carry the warning for the drug
+  // they suggest, and each patient row below carries its own chips. A third copy as a three-row panel pushed
+  // the first sign-off off the screen, so this is one line that opens the names when they are wanted.
+  const here = new Set(encounters.map((e) => e.patient_id));
+  const geneRows = (genes?.alerts ?? []).filter((a) => here.has(a.patient_id));
+  const [geneOpen, setGeneOpen] = useState(false);
 
   return (
     <>
-      <PageHeader eyebrow="Emergency department" title={`${greeting()}, Dr. ${name}`} subtitle="Your agents have drafted the work below. Nothing clinical happens until you sign it." />
-      <GeneAlertStrip patientIds={encounters.map((e) => e.patient_id)} title="Gene alerts for patients in hospital" />
+      <PageHeader eyebrow="Emergency department" title="Needs your sign-off" info="Sign-off"
+        subtitle="Your agents drafted these. Nothing clinical happens until you sign."
+        actions={pending.length > 0
+          ? <Button size="sm" variant="ghost" onClick={() => go("approvals")}>Open queue <Icon name="arrow_forward" size={15} /></Button>
+          : undefined} />
+      {geneRows.length > 0 && (
+        <section className="mb-5">
+          <button onClick={() => setGeneOpen(!geneOpen)} aria-expanded={geneOpen}
+            className="flex w-full items-center gap-2 rounded-card border border-t2-line bg-t2-bg/50 px-3 py-2 text-left hover:bg-t2-bg">
+            <Icon name="genetics" size={17} className="shrink-0 text-t2" />
+            <span className="min-w-0 flex-1 text-ink-2">
+              {geneRows.length} {geneRows.length === 1 ? "patient has" : "patients have"} gene results that change prescribing
+            </span>
+            <Icon name={geneOpen ? "expand_less" : "expand_more"} size={18} className="shrink-0 text-faint" />
+          </button>
+          {geneOpen && (
+            <ul className="mt-1 divide-y divide-line overflow-hidden rounded-card bg-surface shadow-card">
+              {geneRows.map((r) => (
+                <li key={r.patient_id}>
+                  <button onClick={() => { openOnClinical(r.patient_id); go("patient", r.patient_id); }}
+                    title="Opens this patient's Clinical tab, where Prescribe safely is"
+                    className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-canvas">
+                    <span className="min-w-0 flex-1 truncate font-medium">{r.name}</span>
+                    <GeneChips items={r.items} />
+                    <Icon name="chevron_right" size={18} className="shrink-0 text-faint" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <div className="mb-6 grid gap-5 @4xl/page:grid-golden">
         <section className="min-w-0">
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="text-title font-semibold">Needs your sign-off</h2>
-            {pending.length > 0 && <Button size="sm" variant="ghost" onClick={() => go("approvals")}>Open queue <Icon name="arrow_forward" size={15} /></Button>}
-          </div>
           {pending.length === 0 ? (
             <Card><Empty title="Nothing waiting for you">New agent suggestions will appear here.</Empty></Card>
           ) : (
@@ -281,26 +369,28 @@ export function PhysicianOverview() {
           <ul>
             {ed.map((e) => (
               <li key={e.id}>
-                <button onClick={() => go("patient", e.patient_id)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-left hover:bg-canvas">
-                  <TriagePill level={e.triage_level} />
-                  <span className="min-w-0 flex-1">
+                <button onClick={() => go("patient", e.patient_id)} className="flex w-full flex-wrap items-center gap-x-3 gap-y-1.5 rounded-lg px-2 py-2.5 text-left hover:bg-canvas">
+                  <Acuity level={e.triage_level} />
+                  {/* The name and the complaint are what the row is for, so they hold the width. The gene chip and
+                      the room are context: when the row runs out of space they drop to a line of their own instead
+                      of squeezing the name down to a few characters, which is what used to happen on a phone —
+                      "Severe stabbing pain in the right cheek" rendered in 36px, and every row looked alike. */}
+                  <span className="min-w-0 flex-1 basis-[11rem]">
                     <span className="block truncate font-medium">{patient(e.patient_id)?.full_name}</span>
-                    <span className="block truncate text-[12px] text-muted">{e.chief_complaint}</span>
+                    <span className="block truncate text-caption text-muted">{e.chief_complaint}</span>
                   </span>
-                  <GeneChips items={genesFor(genes, e.patient_id)} />
-                  <span className="text-[11px] text-faint">{bed(e.bed_id)?.label ?? "WR"}</span>
+                  <span className="flex shrink-0 items-center gap-2 max-[520px]:pl-8">
+                    <GeneChips items={genesFor(genes, e.patient_id)} />
+                    <span className="text-caption text-muted">{bed(e.bed_id)?.label ?? "Waiting room"}</span>
+                  </span>
                 </button>
               </li>
             ))}
           </ul>
         </Card>
       </div>
-      <StatGrid className="mb-2 @4xl/page:grid-cols-4!">
-        <Stat weight="minor" info="Sign-off" label="Waiting for your sign-off" value={pending.length} icon="front_hand" hint={pending.length ? "Review them above" : "Nothing waiting"} />
-        <Stat weight="minor" label="Patients under care" value={ed.length} icon="groups" />
-        <Stat weight="minor" info="Triage level" label="High acuity (L1–2)" value={ed.filter((e) => (e.triage_level ?? 9) <= 2).length} icon="emergency" />
-        <Stat weight="minor" label="Signed by you" value={decidedToday} icon="task_alt" hint="This session" />
-      </StatGrid>
+      {/* No tile row here. It repeated the sign-off count the heading, the sidebar badge and the header
+          already carry, and told the reader to scroll back up to the cards they had just scrolled past. */}
     </>
   );
 }

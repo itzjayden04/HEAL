@@ -83,6 +83,55 @@ def test_precision_card_combines_genes_risk_and_evidence():
     assert "precision.review" in REGISTRY and REGISTRY["precision.review"].tier == "T0"
 
 
+def test_a_medicine_whose_gene_was_never_tested_is_not_called_problem_free():
+    p = Patient(id=8, mrn="HEAL-PGX2", full_name="Sample Two", sex="F", date_of_birth=date(1992, 3, 18),
+                weight_kg=58, egfr=95, allergies=[], pgx=[])
+    enc = Encounter(id=4, patient_id=8, status="waiting", department="ed", chief_complaint="Trigeminal neuralgia",
+                    vitals={}, arrived_at=datetime.now(timezone.utc))
+    get, sel = _fake_db(p, enc)
+    c = precision.build(get, sel, 8, "Carbamazepine")
+    clear = next(line for line in c["lines"] if line.startswith("Options without a gene problem"))
+    assert "carbamazepine" not in clear
+    assert "Genes not checked yet for: carbamazepine." in c["lines"]
+    assert "Carbamazepine: genes not checked yet." in c["lines"]
+    assert any(r["name"] == "Allergies" and r["value"] == "Not confirmed" for r in c["risk"])
+
+
+def test_the_facts_given_to_the_drafting_model_never_say_allergies_are_none_known():
+    """Nobody asked is not the same as nothing to report: the model must never write 'none known' into a note."""
+    base = dict(id=11, mrn="HEAL-1011", full_name="Sample Five", sex="F", date_of_birth=date(1970, 5, 2), weight_kg=60, egfr=70)
+    never_asked = tools._patient_line(Patient(**base, allergies=[]))
+    assert "none known" not in never_asked.lower()
+    assert "not confirmed" in never_asked.lower()
+    asked = tools._patient_line(Patient(**base, allergies=[], profile={"allergies_confirmed": True}))
+    assert "confirmed" in asked.lower() and "not confirmed" not in asked.lower()
+    assert "Penicillin" in tools._patient_line(Patient(**base, allergies=["Penicillin"]))
+
+
+def test_an_unknown_egfr_is_shown_as_not_recorded_not_left_out():
+    """The card says it checked genes, kidneys and allergies, so a missing eGFR has to say so on the card."""
+    p = Patient(id=10, mrn="HEAL-PGX3", full_name="Sample Four", sex="M", date_of_birth=date(1970, 5, 2),
+                weight_kg=70, egfr=None, allergies=[], pgx=[])
+    enc = Encounter(id=5, patient_id=10, status="waiting", department="ed", chief_complaint="Trigeminal neuralgia",
+                    vitals={}, arrived_at=datetime.now(timezone.utc))
+    get, sel = _fake_db(p, enc)
+    row = next(r for r in precision.build(get, sel, 10)["risk"] if r["name"] == "Kidney function")
+    assert row["value"] == "Not recorded" and row["tone"] == "warn"
+    assert "not checked" in row["note"]
+
+
+def test_age_is_counted_by_the_birthday():
+    from datetime import timedelta
+
+    assert precision.age_years(date(1946, 1, 2), date(2026, 1, 1)) == 79  # the birthday has not come round yet
+    assert precision.age_years(date(1946, 1, 2), date(2026, 1, 2)) == 80
+    assert precision.age_years(None) is None
+    dob = date.today() - timedelta(days=365 * 80)  # 80 x 365 days is short of 80 birthdays by the leap days
+    p = Patient(id=9, mrn="HEAL-1009", full_name="Sample Three", sex="F", date_of_birth=dob, weight_kg=60,
+                egfr=70, allergies=[])
+    assert ", 79F," in tools._patient_line(p)
+
+
 def test_liaison_routes_precision_questions():
     def first(text):
         g = keyword_classify(text, FORMULARY).guesses[0]

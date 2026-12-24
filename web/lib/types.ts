@@ -57,9 +57,15 @@ export interface Agent {
   max_tier: Tier; tools: string[]; enabled: boolean;
 }
 
+/** Whether anyone has actually asked about allergies. An empty list on its own means nobody asked. */
+export type AllergyStatus = "recorded" | "none_confirmed" | "not_confirmed";
+
 export interface Patient {
   id: number; mrn: string; full_name: string; date_of_birth: string; sex: string;
   weight_kg: number | null; egfr: number | null; allergies: string[];
+  /** api/app/schemas.py PatientOut. Absent on an older server: treat that as "not_confirmed", never as "none".
+   *  Null means the server withheld clinical detail from this work type: say that, never "no allergies". */
+  allergy_status?: AllergyStatus | null;
   pgx?: GeneResult[] | null;
   phone?: string | null;
   /** Front-desk details staff keep up to date (api/app/stay.py PROFILE_SPEC). */
@@ -102,7 +108,9 @@ export interface Task {
     /** What the receiving team arranged (POST /api/tasks/{id}/fulfil), and why HEAL raised a task by itself. */
     fulfil?: Record<string, string | string[]>; fulfilled_by?: string; fulfilled_at?: string;
     because?: string; requested_by_user?: string | null; answers?: Record<string, unknown>;
-    approval_id?: number; verified?: boolean; supply_from?: string;
+    /** A dose to give: the order it came from, whether pharmacy verified it, and where the supply comes from.
+     *  `not_needed` closes the dose when the order was cancelled. It was never given. */
+    approval_id?: number; verified?: boolean; supply_from?: string; not_needed?: boolean;
   };
   created_at?: string;
   /** When the status last changed: for a job in progress, when it was started. */
@@ -113,6 +121,14 @@ export interface Approval {
   id: number; patient_id: number | null; encounter_id: number | null; requested_by_agent: string;
   tool: string; action: string; payload: Record<string, any>; rationale: string | null;
   required_role: string; status: string; decided_by: string | null; decided_at: string | null; created_at: string;
+  /** Re-run at read time for a medication order that is still live (api/app/schemas.py ApprovalOut).
+   *  null or absent means HEAL has not re-checked this order: show "Not checked", never "clear". */
+  safety?: OrderSafety | null;
+}
+
+/** The live re-check of a medicine already drafted or signed. `stale` = the record now gives a different dose. */
+export interface OrderSafety {
+  blocked: boolean; stale: boolean; reasons: string[]; checks: SafetyCheck[]; checked_at: string;
 }
 
 export interface Vitals { hr?: number; sbp?: number; dbp?: number; rr?: number; spo2?: number; temp?: number; pain?: number; gcs?: number }
@@ -130,7 +146,15 @@ export interface Drug {
   id: number; name: string; drug_class: string; route: string; frequency: string; unit: string;
   dose_per_kg: number | null; fixed_dose: number | null; max_single_dose: number; max_daily_dose: number | null;
   renal_egfr_threshold: number | null; renal_factor: number | null; allergy_group: string | null;
+  /** Genes with a rule for this medicine, e.g. ["HLA-A*31:01"] (api/app/schemas.py DrugOut). */
+  gene_rules?: string[];
+  /** GET /api/formulary?patient_id=... only: this medicine checked against that patient. Null when the server did
+   *  not check (no patient asked for, or a work type that may not see clinical data): that is "no hint", never
+   *  "clear". `state` and `note` are already the loudest of the three checks, so read them, never work them out. */
+  for_patient?: DrugForPatient | null;
 }
+
+export interface DrugForPatient { patient_id: number; checks: SafetyCheck[]; state: CheckState; note: string }
 
 export interface StaffUser {
   id: number; username: string; display_name: string; title: string | null; role: string; active: boolean; last_login_at: string | null;
@@ -266,8 +290,22 @@ export interface GeneAlerts {
   alerts: { patient_id: number; name: string; mrn: string; items: GeneFinding[]; block: boolean }[];
   impact: { genotyped: number; actionable: number; pharmacy_alerts: number; unsafe_drafts_flagged: number; unsafe_drafts_stopped: number };
 }
+/** The three checks every medicine goes through, as data rather than prose (api/app/dosing.py DoseResult).
+ *  Always all three, in this order. An absent list means the server has not told us: show "Not checked yet". */
+export type CheckKey = "genes" | "kidneys" | "allergy";
+export type CheckState =
+  | "clear"        // checked, nothing to act on
+  | "caution"      // checked, use with care
+  | "blocked"      // do not give
+  | "lowered"      // kidney dose cut
+  | "not_checked"  // the data needed is missing
+  | "no_rule"      // nothing to check for this medicine
+  | "skipped";     // an earlier check already blocked it
+export interface SafetyCheck { key: CheckKey; state: CheckState; note: string }
+
 /** GET /api/formulary/{drug}/dose: the deterministic dose preview, gene, kidney and allergy checks included. */
 export interface DosePreview {
   drug: string; dose: number | null; unit: string; route: string; frequency: string;
   contraindicated: boolean; warnings: string[]; steps: string[];
+  checks?: SafetyCheck[];
 }

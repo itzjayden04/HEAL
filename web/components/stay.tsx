@@ -31,11 +31,11 @@ export function BedPicker({ value, onChange, patientId, label = "Bed" }: {
   const canPick = (b: Bed) => bedStatus(b.status).pick || (patientId != null && b.patient_id === patientId);
   const shown = beds.filter((b) => (ward === "all" || b.ward === ward) && (type === "all" || b.bed_type === type) && (!onlyFree || canPick(b) || b.id === value));
   const chosen = beds.find((b) => b.id === value);
-  const sel = "h-8 rounded-full border border-line bg-canvas px-2.5 text-[12px] text-ink-2 outline-none focus:border-primary";
+  const sel = "h-8 rounded-full border border-line bg-canvas px-2.5 text-caption text-ink-2";
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="mr-1 text-[12.5px] font-medium text-ink-2">{label}</span>
+        <span className="mr-1 text-body font-medium text-ink-2">{label}</span>
         <select value={ward} onChange={(e) => setWard(e.target.value)} aria-label="Ward" className={sel}>
           <option value="all">Every ward</option>
           {wards.map((w) => <option key={w}>{w}</option>)}
@@ -48,12 +48,12 @@ export function BedPicker({ value, onChange, patientId, label = "Bed" }: {
           className={cx(sel, "inline-flex items-center gap-1", onlyFree && "border-primary/40 bg-primary-soft text-primary")}>
           <Icon name={onlyFree ? "check_box" : "check_box_outline_blank"} size={15} />Only beds I can use
         </button>
-        {chosen && <button type="button" onClick={() => onChange(null)} className="ml-auto text-[12px] font-semibold text-muted hover:text-ink">Clear</button>}
+        {chosen && <button type="button" onClick={() => onChange(null)} className="ml-auto text-caption font-semibold text-muted hover:text-ink">Clear</button>}
       </div>
       <div className="max-h-64 space-y-2 overflow-y-auto rounded-[12px] border border-line bg-canvas p-2 scrollbar-thin">
         {wards.filter((w) => shown.some((b) => b.ward === w)).map((w) => (
           <div key={w}>
-            <p className="mb-1 px-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">{w}</p>
+            <p className="mb-1 px-1 text-caption font-semibold uppercase tracking-[0.06em] text-faint">{w}</p>
             <div className="flex flex-wrap gap-1.5">
               {shown.filter((b) => b.ward === w).map((b) => {
                 const st = bedStatus(b.status);
@@ -63,7 +63,7 @@ export function BedPicker({ value, onChange, patientId, label = "Bed" }: {
                 return (
                   <button key={b.id} type="button" disabled={!ok} onClick={() => onChange(value === b.id ? null : b.id)} aria-pressed={value === b.id}
                     title={ok ? `${b.label}: ${st.label.toLowerCase()}, ${b.bed_type}` : `${b.label} can't be used: ${st.label.toLowerCase()}${who ? ` (${who})` : ""}`}
-                    className={cx("fx-toggle flex min-h-9 items-center gap-1.5 rounded-[9px] border px-2 text-left text-[11.5px] font-semibold disabled:cursor-not-allowed",
+                    className={cx("fx-toggle flex min-h-9 items-center gap-1.5 rounded-[9px] border px-2 text-left text-caption font-semibold disabled:cursor-not-allowed",
                       st.cls, !ok && "opacity-60", value === b.id && "ring-2 ring-primary ring-offset-1 ring-offset-canvas")}>
                     {value === b.id && <Icon name="check" size={14} />}
                     <span className="font-mono">{b.label}</span>
@@ -74,9 +74,9 @@ export function BedPicker({ value, onChange, patientId, label = "Bed" }: {
             </div>
           </div>
         ))}
-        {!shown.length && <p className="px-1 py-3 text-center text-[12.5px] text-muted">No beds match. Try every ward, or include beds in use.</p>}
+        {!shown.length && <p className="px-1 py-3 text-center text-body text-muted">No beds match. Try every ward, or include beds in use.</p>}
       </div>
-      {chosen && <p className="flex items-center gap-1.5 text-[12.5px] text-ink-2"><Icon name="bed" size={16} className="text-primary" />{chosen.ward} {chosen.label} · {chosen.bed_type} · {bedStatus(chosen.status).label.toLowerCase()}</p>}
+      {chosen && <p className="flex items-center gap-1.5 text-body text-ink-2"><Icon name="bed" size={16} className="text-primary" />{chosen.ward} {chosen.label} · {chosen.bed_type} · {bedStatus(chosen.status).label.toLowerCase()}</p>}
     </div>
   );
 }
@@ -89,7 +89,7 @@ export function ChoiceForm({ fields, answers, onChange, disabled = false }: {
     <div className={cx("space-y-4", disabled && "pointer-events-none opacity-60")}>
       {fields.filter((f) => visible(f, answers)).map((f) => (
         <div key={f.name}>
-          <p className="mb-1.5 flex items-baseline justify-between text-[12.5px] font-medium text-ink-2">
+          <p className="mb-1.5 flex items-baseline justify-between text-body font-medium text-ink-2">
             {f.label}{!f.required && <span className="font-normal text-faint">optional</span>}
           </p>
           <Control f={f} bare focus={false} value={answers[f.name] as Val} onChange={(v) => onChange({ ...answers, [f.name]: v })} onPicked={() => {}} />

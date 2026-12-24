@@ -9,6 +9,7 @@ import { approverText } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { AgentTool, AssistantFeature, Drug, Note, StepField } from "@/lib/types";
+import { allergyStatusOf } from "../genes";
 import { NoteSheet } from "../notes";
 import { Sheet } from "../overlay";
 import { encounterOptions, Picker } from "../picker";
@@ -91,8 +92,12 @@ function useRecordFill() {
       else if (f.prefill === "today") v = today();
       else if (!enc || !p) continue;
       else if (f.prefill === "allergies") {
-        const hits = [...new Set(p.allergies.map((a) => ALLERGY_MATCH.find(([re]) => re.test(a))?.[1]).filter(Boolean) as string[])];
-        v = hits.length ? hits.filter((x) => f.options.includes(x)) : f.options.includes("No known allergies") ? ["No known allergies"] : undefined;
+        // Every recorded allergy goes in, under the list's own name where there is one and word for word where
+        // there is not. "No known allergies" is filled only when somebody actually asked and confirmed it: an
+        // empty list on its own is the "nobody asked" state, and a clinician must not sign that as a positive
+        // statement. Left blank, so the person filling the form answers it themselves.
+        if (p.allergies.length === 0) v = allergyStatusOf(p) === "none_confirmed" && f.options.includes("No known allergies") ? ["No known allergies"] : undefined;
+        else v = [...new Set(p.allergies.map((a) => ALLERGY_MATCH.find(([re]) => re.test(a))?.[1] ?? a))];
       } else if (f.prefill === "complaint") v = enc.chief_complaint ?? undefined;
       else if (f.prefill === "vitals") {
         const vt = enc.vitals ?? {};
@@ -109,9 +114,9 @@ function useRecordFill() {
 }
 
 // ---------------------------------------------------------------- small pieces
-const chipCls = (on: boolean) => cx("fx-toggle min-h-10 rounded-[12px] border px-3.5 py-2 text-left text-[13.5px] font-medium transition-colors",
+const chipCls = (on: boolean) => cx("fx-toggle min-h-10 rounded-[12px] border px-3.5 py-2 text-left text-body font-medium transition-colors",
   on ? "border-primary bg-primary/12 text-ink" : "border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink");
-const Key = ({ n }: { n: number }) => n <= 9 ? <kbd className="hidden h-[18px] min-w-[18px] place-items-center rounded-[5px] bg-well px-1 text-[10.5px] font-semibold text-faint sm:grid">{n}</kbd> : null;
+const Key = ({ n }: { n: number }) => n <= 9 ? <kbd className="hidden h-[18px] min-w-[18px] place-items-center rounded-[5px] bg-well px-1 text-caption font-semibold text-faint sm:grid">{n}</kbd> : null;
 
 /** Type an answer that isn't on the list. Enter adds it. */
 export function AddOther({ onAdd, label = "Other", placeholder = "Type it", suggestions }: { onAdd: (v: string) => void; label?: string; placeholder?: string; suggestions?: string[] }) {
@@ -119,7 +124,7 @@ export function AddOther({ onAdd, label = "Other", placeholder = "Type it", sugg
   const [v, setV] = useState("");
   const id = useMemo(() => `dl-${Math.random().toString(36).slice(2, 8)}`, []);
   const add = () => { if (v.trim()) { onAdd(v.trim()); setV(""); } };
-  if (!open) return <button type="button" onClick={() => setOpen(true)} className="fx-soft inline-flex min-h-9 items-center gap-1 rounded-full border border-dashed border-line-strong px-3 py-1.5 text-[13px] font-medium text-muted hover:border-primary hover:text-primary"><Icon name="edit" size={15} />{label}…</button>;
+  if (!open) return <button type="button" onClick={() => setOpen(true)} className="fx-soft inline-flex min-h-9 items-center gap-1 rounded-full border border-dashed border-line-strong px-3 py-1.5 text-body font-medium text-muted hover:border-primary hover:text-primary"><Icon name="edit" size={15} />{label}…</button>;
   return (
     <span className="inline-flex items-center gap-1.5">
       <input autoFocus value={v} list={suggestions?.length ? id : undefined} onChange={(e) => setV(e.target.value)} placeholder={placeholder}
@@ -142,13 +147,13 @@ function NumberBox({ value, onChange, unit, lo, hi, step = 1, label, warn, autoF
   };
   return (
     <div>
-      {label && <p className="mb-1 text-[12px] font-medium text-muted">{label}</p>}
+      {label && <p className="mb-1 text-caption font-medium text-muted">{label}</p>}
       <div className="flex items-center gap-1.5">
         <button type="button" aria-label={`Less${label ? ` ${label}` : ""}`} onClick={() => bump(-step)} className="fx-icon grid h-10 w-9 shrink-0 place-items-center rounded-[10px] bg-well text-ink-2 hover:text-ink"><Icon name="remove" size={18} /></button>
         <label className={cx("flex h-10 min-w-0 flex-1 items-center rounded-[10px] border bg-surface px-2.5 focus-within:border-primary", warn ? "border-t2-line bg-t2-bg/50" : "border-line")}>
           <input autoFocus={autoFocus} inputMode="decimal" aria-label={label} value={value} onChange={(e) => onChange(e.target.value.replace(/[^\d.\-]/g, ""))}
-            className="w-full min-w-0 bg-transparent text-[16px] font-semibold tnum outline-none" />
-          {unit && <span className="shrink-0 pl-1 text-[12px] text-muted">{unit}</span>}
+            className="w-full min-w-0 bg-transparent text-title font-semibold tnum outline-none" />
+          {unit && <span className="shrink-0 pl-1 text-caption text-muted">{unit}</span>}
         </label>
         <button type="button" aria-label={`More${label ? ` ${label}` : ""}`} onClick={() => bump(step)} className="fx-icon grid h-10 w-9 shrink-0 place-items-center rounded-[10px] bg-well text-ink-2 hover:text-ink"><Icon name="add" size={18} /></button>
       </div>
@@ -202,13 +207,13 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
     const shown = q ? f.options.filter((o) => o.toLowerCase().includes(q.toLowerCase())) : f.options;
     return (
       <div className="space-y-2.5">
-        {!bare && <div className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
+        {!bare && <div className="flex flex-wrap items-center gap-2 text-caption text-muted">
           <span className="font-medium tnum">{list.length ? `${list.length} picked` : "Pick all that apply"}</span>
           {list.length > 0 && <button type="button" onClick={() => onChange([])} className="font-semibold text-primary hover:underline">Clear</button>}
           {many && (
             <label className="ml-auto flex h-8 w-48 items-center gap-1.5 rounded-full bg-well px-2.5">
               <Icon name="search" size={15} className="text-faint" />
-              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter" className="min-w-0 flex-1 bg-transparent text-[12.5px] text-ink outline-none" />
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter" className="min-w-0 flex-1 bg-transparent text-body text-ink outline-none" />
             </label>
           )}
         </div>}
@@ -237,7 +242,7 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
       <div className="space-y-2">
         <div className="flex items-center gap-2">
           <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-well"><div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${(list.length / f.options.length) * 100}%` }} /></div>
-          <span className="text-[12px] font-medium text-muted tnum">{list.length} of {f.options.length}</span>
+          <span className="text-caption font-medium text-muted tnum">{list.length} of {f.options.length}</span>
         </div>
         <div className="overflow-hidden rounded-[14px] border border-line bg-surface">
           {f.options.map((o, i) => {
@@ -247,7 +252,7 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
                 <button type="button" role="checkbox" aria-checked={on} onClick={() => {
                   onChange(on ? list.filter((x) => x !== o) : [...list, o]);
                   if (!on && w[o] && onWhy) { const { [o]: _, ...rest } = w; onWhy(rest); }
-                }} className="flex min-w-0 flex-1 items-center gap-3 px-3.5 py-2.5 text-left text-[13.5px] transition-colors hover:bg-canvas">
+                }} className="flex min-w-0 flex-1 items-center gap-3 px-3.5 py-2.5 text-left text-body transition-colors hover:bg-canvas">
                   <span className={cx("grid h-5 w-5 shrink-0 place-items-center rounded-[6px] border-2 transition-colors", on ? "border-primary bg-primary text-on-primary" : "border-line-strong")}>
                     {on && <Icon name="check" size={14} />}
                   </span>
@@ -256,7 +261,7 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
                 </button>
                 {!on && onWhy && (
                   <select aria-label={`Why ${o} isn't done`} value={w[o] ?? ""} onChange={(e) => { const { [o]: _, ...rest } = w; onWhy(e.target.value ? { ...rest, [o]: e.target.value } : rest); }}
-                    className={cx("h-8 max-w-[140px] rounded-[8px] border bg-surface px-1.5 text-[12px]", w[o] ? "border-line text-ink-2" : "border-transparent text-faint hover:border-line")}>
+                    className={cx("h-8 max-w-[140px] rounded-[8px] border bg-surface px-1.5 text-caption", w[o] ? "border-line text-ink-2" : "border-transparent text-faint hover:border-line")}>
                     <option value="">Why not?</option>
                     {NOT_DONE.map((r) => <option key={r} value={r}>{r}</option>)}
                   </select>
@@ -264,11 +269,11 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
               </div>
             );
           })}
-          <button type="button" onClick={() => onChange(all ? [] : [...f.options])} className="w-full border-t border-line/70 px-3.5 py-2 text-left text-[12.5px] font-semibold text-primary hover:bg-canvas">
+          <button type="button" onClick={() => onChange(all ? [] : [...f.options])} className="w-full border-t border-line/70 px-3.5 py-2 text-left text-body font-semibold text-primary hover:bg-canvas">
             {all ? "Clear all" : "Tick all"}
           </button>
         </div>
-        {!all && list.length > 0 && onWhy && <p className="text-[12px] text-muted">Anything left unticked is listed as not done. Pick a reason so the record says why.</p>}
+        {!all && list.length > 0 && onWhy && <p className="text-caption text-muted">Anything left unticked is listed as not done. Pick a reason so the record says why.</p>}
       </div>
     );
   }
@@ -280,11 +285,11 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
         <div className="flex flex-wrap gap-1.5">
           {Array.from({ length: hi - lo + 1 }, (_, i) => String(lo + i)).map((n) => (
             <button key={n} type="button" aria-pressed={value === n} onClick={() => { onChange(n); onPicked(); }}
-              className={cx("fx-toggle grid h-11 w-11 place-items-center rounded-[12px] border text-[15px] font-semibold tnum",
+              className={cx("fx-toggle grid h-11 w-11 place-items-center rounded-[12px] border text-title font-semibold tnum",
                 value === n ? tone(Number(n)) : "border-line bg-surface hover:border-line-strong")}>{n}</button>
           ))}
         </div>
-        <div className="mt-1.5 flex justify-between text-[11.5px] text-faint" style={{ maxWidth: `${(hi - lo + 1) * 50}px` }}><span>{lo} none</span><span>{hi} worst</span></div>
+        <div className="mt-1.5 flex justify-between text-caption text-faint" style={{ maxWidth: `${(hi - lo + 1) * 50}px` }}><span>{lo} none</span><span>{hi} worst</span></div>
       </div>
     );
   }
@@ -294,7 +299,7 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
     return (
       <div className="max-w-[260px]">
         <NumberBox autoFocus={focus} value={(value as string) ?? ""} onChange={onChange} unit={f.unit} lo={f.min} hi={f.max} warn={out} />
-        {f.min != null && f.max != null && <p className={cx("mt-1.5 text-[12px]", out ? "font-medium text-t2" : "text-faint")}>{out ? "Outside the expected range. Check it." : `Usually ${f.min}–${f.max}${f.unit ? ` ${f.unit}` : ""}`}</p>}
+        {f.min != null && f.max != null && <p className={cx("mt-1.5 text-caption", out ? "font-medium text-t2" : "text-faint")}>{out ? "Outside the expected range. Check it." : `Usually ${f.min}–${f.max}${f.unit ? ` ${f.unit}` : ""}`}</p>}
       </div>
     );
   }
@@ -320,7 +325,7 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
               warn={odd.includes(x)} />
           ))}
         </div>
-        <p className={cx("text-[12px]", odd.length ? "font-medium text-t2" : "text-faint")}>
+        <p className={cx("text-caption", odd.length ? "font-medium text-t2" : "text-faint")}>
           {odd.length ? `Outside the usual adult range: ${odd.map((x) => x.label).join(", ")}.` : "Amber means outside the usual adult range. It never blocks saving."}
         </p>
       </div>
@@ -334,8 +339,8 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
         {list.length > 0 && (
           <ol className="overflow-hidden rounded-[14px] border border-line bg-surface">
             {list.map((x, i) => (
-              <li key={`${x}-${i}`} className={cx("flex items-center gap-2 px-3 py-2 text-[13.5px]", i > 0 && "border-t border-line/70")}>
-                <span className="w-5 text-right text-[12px] font-semibold text-faint tnum">{i + 1}.</span>
+              <li key={`${x}-${i}`} className={cx("flex items-center gap-2 px-3 py-2 text-body", i > 0 && "border-t border-line/70")}>
+                <span className="w-5 text-right text-caption font-semibold text-faint tnum">{i + 1}.</span>
                 <input value={x} aria-label={`Item ${i + 1}`} onChange={(e) => onChange(list.map((y, j) => (j === i ? e.target.value : y)))} className="min-w-0 flex-1 bg-transparent outline-none" />
                 <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)} className="fx-icon grid h-7 w-7 place-items-center rounded-full text-faint hover:text-ink disabled:opacity-30"><Icon name="arrow_upward" size={15} /></button>
                 <button type="button" aria-label="Move down" disabled={i === list.length - 1} onClick={() => move(i, 1)} className="fx-icon grid h-7 w-7 place-items-center rounded-full text-faint hover:text-ink disabled:opacity-30"><Icon name="arrow_downward" size={15} /></button>
@@ -347,7 +352,7 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
         <RowInput onAdd={add} suggestions={suggestions} first={focus && !list.length} />
         {f.chips.filter((c) => !list.includes(c)).length > 0 && (
           <div className="flex flex-wrap gap-1.5">
-            {f.chips.filter((c) => !list.includes(c)).map((c) => <button key={c} type="button" onClick={() => add(c)} className="fx-soft rounded-full bg-well px-2.5 py-1 text-[12px] font-medium text-ink-2 hover:text-primary">+ {c}</button>)}
+            {f.chips.filter((c) => !list.includes(c)).map((c) => <button key={c} type="button" onClick={() => add(c)} className="fx-soft rounded-full bg-well px-2.5 py-1 text-caption font-medium text-ink-2 hover:text-primary">+ {c}</button>)}
           </div>
         )}
       </div>
@@ -356,7 +361,7 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
   if (f.type === "time" || f.type === "date") {
     return (
       <div className="flex items-center gap-2">
-        <input type={f.type} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} className={cx(inputCls, "h-11 w-48 text-[15px]")} />
+        <input type={f.type} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} className={cx(inputCls, "h-11 w-48 text-title")} />
         <Button size="sm" onClick={() => onChange(f.type === "time" ? nowTime() : today())}>{f.type === "time" ? "Now" : "Today"}</Button>
       </div>
     );
@@ -367,14 +372,14 @@ export function Control({ f, value, onChange, onPicked, why, onWhy, suggestions,
       <div className="space-y-2">
         {f.chips.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
-            {f.chips.map((c) => <button key={c} type="button" onClick={() => add(c)} className="fx-soft rounded-full bg-well px-2.5 py-1 text-[12px] font-medium text-ink-2 hover:text-primary">+ {c}</button>)}
+            {f.chips.map((c) => <button key={c} type="button" onClick={() => add(c)} className="fx-soft rounded-full bg-well px-2.5 py-1 text-caption font-medium text-ink-2 hover:text-primary">+ {c}</button>)}
           </div>
         )}
         <textarea autoFocus={focus} rows={4} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} className={cx(inputCls, "h-auto py-2.5")} />
       </div>
     );
   }
-  return <input autoFocus={focus} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} className={cx(inputCls, "h-11 text-[15px]")} />;
+  return <input autoFocus={focus} value={(value as string) ?? ""} onChange={(e) => onChange(e.target.value)} className={cx(inputCls, "h-11 text-title")} />;
 }
 
 function RowInput({ onAdd, suggestions, first }: { onAdd: (v: string) => void; suggestions?: string[]; first: boolean }) {
@@ -424,7 +429,12 @@ export function StepSheet({ feature, agent, tool, onClose, onDone }: {
 
   function pickPatient(v: string) {
     setEncounter(v);
-    setAnswers((a) => ({ ...a, ...fill(all, v) }));
+    // A new patient clears everything the last one filled in first. Otherwise a field the new patient has no
+    // value for keeps the old patient's: their weight, their vitals, their bed, their allergies.
+    setAnswers((a) => {
+      const kept = Object.fromEntries(Object.entries(a).filter(([k]) => !all.some((f) => f.prefill && (f.name === k || `${f.name}${WHY}` === k))));
+      return { ...kept, ...fill(all, v) };
+    });
     if (v) setAt(0);
   }
   const next = () => setAt((i) => Math.min(review, i + 1));
@@ -481,15 +491,15 @@ export function StepSheet({ feature, agent, tool, onClose, onDone }: {
       <div className="sticky -top-px z-10 -mx-5 mb-4 border-b border-line/70 bg-canvas px-5 pb-3">
         <div className="h-1 overflow-hidden rounded-full bg-well"><div className="h-full rounded-full bg-primary transition-[width] duration-500" style={{ width: `${result ? 100 : pct}%` }} /></div>
         <ol ref={rail} className="mt-2.5 flex gap-1 overflow-x-auto pb-0.5 scrollbar-thin">
-          <li><button data-on={at === -1 ? "1" : undefined} onClick={() => setAt(-1)} className={cx("whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-semibold", at === -1 ? "bg-primary text-on-primary" : encounter ? "bg-primary/12 text-primary" : "bg-well text-muted")}>
+          <li><button data-on={at === -1 ? "1" : undefined} onClick={() => setAt(-1)} className={cx("whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold", at === -1 ? "bg-primary text-on-primary" : encounter ? "bg-primary/12 text-primary" : "bg-well text-muted")}>
             {encounter ? options.find((o) => o.value === encounter)?.label ?? "Patient" : needPatient ? "Patient" : "Patient (optional)"}</button></li>
           {steps.map((s, i) => (
             <li key={s.name}><button data-on={at === i ? "1" : undefined} onClick={() => setAt(i)} title={s.label}
-              className={cx("max-w-[140px] truncate whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-semibold",
+              className={cx("max-w-[140px] truncate whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold",
                 at === i ? "bg-primary text-on-primary" : filled(s, answers[s.name] as Val) ? "bg-primary/12 text-primary" : "bg-well text-muted", s.when && "italic")}>
               {s.when ? "↳" : `${i + 1}.`} {s.label}</button></li>
           ))}
-          <li><button data-on={at === review ? "1" : undefined} onClick={() => setAt(review)} className={cx("whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-semibold", at === review ? "bg-ink text-canvas" : "bg-well text-muted")}>Review</button></li>
+          <li><button data-on={at === review ? "1" : undefined} onClick={() => setAt(review)} className={cx("whitespace-nowrap rounded-full px-2.5 py-1 text-caption font-semibold", at === review ? "bg-ink text-canvas" : "bg-well text-muted")}>Review</button></li>
         </ol>
       </div>
 
@@ -499,9 +509,9 @@ export function StepSheet({ feature, agent, tool, onClose, onDone }: {
           onApprovals={() => { onClose(); h.go("approvals"); }} />
       ) : at === -1 ? (
         <section className="animate-rise space-y-3">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-faint">Who is this for?</p>
+          <p className="text-caption font-semibold uppercase tracking-[0.06em] text-faint">Who is this for?</p>
           <Picker value={encounter} onChange={pickPatient} options={options} placeholder="Choose a patient in hospital…" allowClear />
-          <p className="text-[12.5px] text-muted">Picking the patient fills in what the record already knows, such as allergies, the reason for the visit and the latest vitals. You can change any of it.</p>
+          <p className="text-body text-muted">Picking the patient fills in what the record already knows, such as allergies, the reason for the visit and the latest vitals. You can change any of it.</p>
           <div className="flex justify-end gap-2 pt-2">
             {!needPatient && <Button onClick={() => setAt(0)}>{encounter ? "Next" : "No patient, continue"}</Button>}
             {needPatient && <Button variant="primary" icon="arrow_forward" disabled={!encounter} onClick={() => setAt(0)}>Next</Button>}
@@ -509,18 +519,18 @@ export function StepSheet({ feature, agent, tool, onClose, onDone }: {
         </section>
       ) : f ? (
         <section key={f.name} className="animate-rise">
-          <p className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.06em] text-faint">
+          <p className="flex items-center gap-1.5 text-caption font-semibold uppercase tracking-[0.06em] text-faint">
             {f.when ? <><Icon name="subdirectory_arrow_right" size={15} className="text-primary" /><span className="text-primary">Follow-up</span> · because {f.when.op === "=" ? `“${f.when.value}”` : `not “${f.when.value}”`}</> : <>Step {at + 1} of {review}</>}
             {!f.required && !f.when && " · optional"}
           </p>
-          <h3 className="mt-1 mb-4 text-[20px] font-bold tracking-[-0.02em]">{f.label}</h3>
+          <h3 className="mt-1 mb-4 text-heading font-bold tracking-[-0.02em]">{f.label}</h3>
           <Control f={f} value={answers[f.name] as Val} onChange={(v) => set(f.name, v)} onPicked={pickedNext}
             why={answers[f.name + "__why"] as Why | undefined} onWhy={(w) => set(f.name + "__why", Object.keys(w).length ? w : undefined)}
             suggestions={f.type === "rows" && drugs && /medicine|charted/i.test(f.label) ? drugs.map((d) => d.name) : undefined} />
           {["choice", "multi", "checklist"].includes(f.type) && f.options.length > 1 && (
-            <p className="mt-3 hidden text-[11.5px] text-faint sm:block">Keys: 1–{Math.min(9, f.options.length)} to {f.type === "choice" ? "pick" : "tick"}, Enter for the next step.</p>
+            <p className="mt-3 hidden text-caption text-faint sm:block">Keys: 1–{Math.min(9, f.options.length)} to {f.type === "choice" ? "pick" : "tick"}, Enter for the next step.</p>
           )}
-          {f.prefill && filled(f, answers[f.name] as Val) && encounter && <p className="mt-2 flex items-center gap-1 text-[12px] text-muted"><Icon name="auto_awesome" size={14} /> Filled from the record. Change it if it’s out of date.</p>}
+          {f.prefill && filled(f, answers[f.name] as Val) && encounter && <p className="mt-2 flex items-center gap-1 text-caption text-muted"><Icon name="auto_awesome" size={14} /> Filled from the record. Change it if it’s out of date.</p>}
           <div className="mt-6 flex items-center gap-2">
             <Button icon="arrow_back" onClick={() => setAt(at - 1)}>Back</Button>
             <span className="flex-1" />
@@ -531,8 +541,8 @@ export function StepSheet({ feature, agent, tool, onClose, onDone }: {
       ) : (
         <section className="animate-rise space-y-4">
           <div className="flex items-baseline justify-between">
-            <h3 className="text-[20px] font-bold tracking-[-0.02em]">Check and {kind === "request" ? "send" : "save"}</h3>
-            <span className="text-[12px] text-muted tnum">{done} of {review} answered</span>
+            <h3 className="text-heading font-bold tracking-[-0.02em]">Check and {kind === "request" ? "send" : "save"}</h3>
+            <span className="text-caption text-muted tnum">{done} of {review} answered</span>
           </div>
           <ul className="divide-y divide-line/70 overflow-hidden rounded-card bg-surface shadow-card">
             {steps.map((s, i) => {
@@ -545,10 +555,10 @@ export function StepSheet({ feature, agent, tool, onClose, onDone }: {
               return (
                 <li key={s.name}>
                   <button onClick={() => setAt(i)} className="flex w-full items-start gap-3 px-4 py-2.5 text-left hover:bg-canvas">
-                    <span className={cx("w-[38%] shrink-0 text-[12.5px] text-muted", s.when && "pl-3")}>{s.when && "↳ "}{s.label}</span>
-                    <span className={cx("min-w-0 flex-1 text-[13px]", gap ? "font-medium text-t2" : !v ? "text-faint" : "text-ink")}>
+                    <span className={cx("w-[38%] shrink-0 text-body text-muted", s.when && "pl-3")}>{s.when && "↳ "}{s.label}</span>
+                    <span className={cx("min-w-0 flex-1 text-body", gap ? "font-medium text-t2" : !v ? "text-faint" : "text-ink")}>
                       {gap ? "Still to fill in" : v || "Skipped"}
-                      {notDone && <span className="ml-1.5 rounded-full bg-t2-bg px-1.5 py-0.5 text-[10.5px] font-semibold text-t2">{unexplained ? `${unexplained} not done, no reason` : "not all done, reasons given"}</span>}
+                      {notDone && <span className="ml-1.5 rounded-full bg-t2-bg px-1.5 py-0.5 text-caption font-semibold text-t2">{unexplained ? `${unexplained} not done, no reason` : "not all done, reasons given"}</span>}
                     </span>
                     <Icon name="edit" size={15} className="mt-0.5 text-faint" />
                   </button>
@@ -558,13 +568,13 @@ export function StepSheet({ feature, agent, tool, onClose, onDone }: {
           </ul>
           {kind === "request" && (
             <div className="flex items-center justify-between gap-3 rounded-card bg-surface p-3 shadow-card">
-              <span className="text-[13px] font-medium">How soon</span>
+              <span className="text-body font-medium">How soon</span>
               <Segmented value={priority} onChange={setPriority} options={[{ id: "routine", label: "Routine" }, { id: "urgent", label: "Urgent" }, { id: "stat", label: "Now (stat)" }]} />
             </div>
           )}
           {needPatient && !encounter && <ErrorNote error="Pick the patient first (the first step)." />}
           {err && <ErrorNote error={err} />}
-          <p className="text-[12px] text-muted">
+          <p className="text-caption text-muted">
             {kind === "suggest" ? `Nothing happens until ${tool.approver_role ? approverText(tool.approver_role) : "the right person"} signs it.`
               : kind === "request" ? "It goes straight into the other team’s job list." : "Your answers become the document word for word. You read it and sign."}
           </p>

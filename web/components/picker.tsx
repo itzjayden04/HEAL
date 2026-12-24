@@ -74,7 +74,7 @@ export function Picker({ value, onChange, options, placeholder = "Choose…", se
             {chosen.icon}
             <span className="min-w-0 flex-1">
               <span className="block truncate font-medium">{chosen.label}</span>
-              {chosen.facts && <span className="block truncate text-[11.5px] text-muted">{chosen.facts.slice(0, 3).map(([k, v], n) => <span key={k}>{n > 0 && <span className="px-1.5 text-faint">|</span>}<span className="text-faint">{k} </span>{v}</span>)}</span>}
+              {chosen.facts && <span className="block truncate text-caption text-muted">{chosen.facts.slice(0, 3).map(([k, v], n) => <span key={k}>{n > 0 && <span className="px-1.5 text-faint">|</span>}<span className="text-faint">{k} </span>{v}</span>)}</span>}
             </span>
           </>
         ) : <span className="flex-1 px-0.5 text-faint">{placeholder}</span>}
@@ -86,7 +86,7 @@ export function Picker({ value, onChange, options, placeholder = "Choose…", se
       {open && pos && createPortal(
         <div ref={pop} role="dialog" style={{ position: "fixed", left: pos.left, width: pos.width, maxHeight: pos.maxH, ...(pos.up ? { bottom: window.innerHeight - pos.top } : { top: pos.top }) }}
           className="z-[70] flex flex-col glass overflow-hidden rounded-2xl animate-island">
-          <label className="flex h-11 shrink-0 items-center gap-2 border-b border-line/70 px-3 text-muted">
+          <label className="focus-ring-inset flex h-11 shrink-0 items-center gap-2 border-b border-line/70 px-3 text-muted">
             <Icon name="search" size={17} />
             <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={searchPlaceholder}
               onKeyDown={(e) => {
@@ -96,14 +96,14 @@ export function Picker({ value, onChange, options, placeholder = "Choose…", se
                 else if (e.key === "Escape") { e.stopPropagation(); setOpen(false); btn.current?.focus(); }
               }}
               className="min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-faint" />
-            <span className="text-[11px] text-faint tnum">{shown.length}</span>
+            <span className="text-caption text-faint tnum">{shown.length}</span>
           </label>
           <div ref={list} role="listbox" className="min-h-0 flex-1 overflow-y-auto p-1.5 scrollbar-thin">
             {!options.length && <p className="px-3 py-5 text-center text-muted">{empty}</p>}
             {options.length > 0 && !shown.length && <p className="px-3 py-5 text-center text-muted">Nothing matches “{q}”.</p>}
             {groups.map(([g, l]) => (
               <div key={g || "all"} className="pb-1">
-                {g && <p className="flex items-center justify-between px-2.5 pt-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">{g}<span className="tnum">{l.length}</span></p>}
+                {g && <p className="flex items-center justify-between px-2.5 pt-2 pb-1 text-caption font-semibold uppercase tracking-[0.06em] text-faint">{g}<span className="tnum">{l.length}</span></p>}
                 {l.map((o) => {
                   i += 1; const me = i;
                   return (
@@ -114,11 +114,11 @@ export function Picker({ value, onChange, options, placeholder = "Choose…", se
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
                           <span className="truncate font-medium">{o.label}</span>
-                          {o.sub && <span className="shrink-0 text-[12px] text-muted">{o.sub}</span>}
-                          {o.warn && <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-critical-bg px-1.5 text-[10.5px] font-semibold text-critical"><Icon name="warning" size={11} />{o.warn}</span>}
+                          {o.sub && <span className="shrink-0 text-caption text-muted">{o.sub}</span>}
+                          {o.warn && <span className="inline-flex min-w-0 items-start gap-0.5 rounded-[6px] bg-critical-bg px-1.5 text-caption font-semibold whitespace-normal text-critical"><Icon name="warning" size={11} className="mt-[3px] shrink-0" />{o.warn}</span>}
                         </span>
                         {o.facts && (
-                          <span className="mt-0.5 grid grid-cols-3 gap-x-3 text-[11.5px]">
+                          <span className="mt-0.5 grid grid-cols-3 gap-x-3 text-caption">
                             {o.facts.slice(0, 3).map(([k, v]) => (
                               <span key={k} className="min-w-0 truncate"><span className="text-faint">{k} </span><span className="text-ink-2">{v}</span></span>
                             ))}
@@ -144,7 +144,8 @@ const where = (h: Heal, patientId: number) => {
   const b = h.bed(e?.bed_id);
   return { e, place: b ? `${b.ward} · ${b.label}` : e ? DEPARTMENT_LABEL[e.department] ?? e.department : null };
 };
-const allergyWarn = (a: string[]) => (a.length ? a.slice(0, 2).join(", ") : undefined);
+/** Every allergy, never the first two: a hidden one is the one that hurts someone. */
+const allergyWarn = (a: string[]) => (a.length ? a.join(", ") : undefined);
 
 /** Every patient, those in hospital first, grouped by where they are. `extra` adds facts (e.g. weight, eGFR). */
 export function patientOptions(h: Heal, extra?: "dosing"): PickOption[] {

@@ -2,6 +2,7 @@
 // Maps the current view (from the URL hash) to a screen. Home depends on the role's manifest.
 import { useHeal } from "@/lib/store";
 import { Empty } from "../ui";
+import { ViewBoundary } from "../shell/boundary";
 import { Governance } from "./admin";
 import { AdminHome, TeamHome } from "./agent";
 import { RoleAssistant } from "./assistant";
@@ -44,5 +45,10 @@ export function Views() {
   const allowed = view === "audit" ? user.role === "admin" && role === "admin" : EVERYONE.has(view) || manifest.manifest.nav.some((n) => n.id === view);
   const View = view === "home" ? Home : allowed ? VIEWS[view] : undefined;
   if (!View) return <Empty icon="explore_off" title="Nothing here" action={<button className="text-primary" onClick={() => go("home")}>Back to overview</button>}>This page is not part of your workspace.</Empty>;
-  return <View key={`${role}-${view}`} />;
+  // Fenced: a screen that throws loses itself, not the workspace around it.
+  return (
+    <ViewBoundary resetKey={`${role}-${view}`} onBack={() => go("home")}>
+      <View key={`${role}-${view}`} />
+    </ViewBoundary>
+  );
 }

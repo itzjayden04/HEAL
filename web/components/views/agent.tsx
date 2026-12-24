@@ -3,150 +3,36 @@
 // every day, says how far each tool may act on its own, and who signs what it suggests.
 import { useEffect, useMemo, useState } from "react";
 import { post } from "@/lib/api";
-import { ago, greeting } from "@/lib/format";
+import { greeting } from "@/lib/format";
 import { useShift } from "@/lib/shift";
-import { approverText, DEPARTMENT_LABEL, ROLE_LABEL, roleColor } from "@/lib/roles";
+import { approverText, DEPARTMENT_LABEL, ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
-import { useApi } from "@/lib/useApi";
-import type { AgentTool, MyAgent, Note, StaffStats, Tool, ToolParam } from "@/lib/types";
+import { useApi, useLatest } from "@/lib/useApi";
+import type { AgentTool, Note, StaffStats, Tool, ToolParam } from "@/lib/types";
 import { toast } from "@/lib/toast";
 import { Mascot } from "../buddy";
 import { NoteSheet } from "../notes";
 import { encounterOptions, patientOptions, Picker, type PickOption } from "../picker";
 import { Sheet } from "../overlay";
 import { DraftList, JobList, teamJobs } from "../shell/Panel";
-import { Button, Card, cx, Empty, ErrorNote, Field, Icon, IconTile, inputCls, PageHeader, Pill, Ring, Segmented, Skeleton, Stat, StatGrid, TierBadge } from "../ui";
+import { Button, Card, cx, Empty, ErrorNote, Field, Figures, Icon, IconTile, inputCls, PageHeader, Ring, Segmented, Skeleton } from "../ui";
 import { GeneAlertStrip, GeneImpact } from "../genes";
 
+/**
+ * Two things a tool can be, and no more. HEAL used to carry eight phrasings for this across the agent screens
+ * ("Advice, file it if you want", "You sign, pharmacy verifies", "Sends now"…), which asked the reader to hold
+ * eight permission levels in mind to use one button. A tool either hands you something to sign, or it reads.
+ * The hint carries the difference that matters once you are in the sheet: who signs, and when.
+ */
 const KIND: Record<string, { label: string; icon: string; color: string; hint: string }> = {
-  T0: { label: "Looks things up", icon: "visibility", color: "var(--c-blue)", hint: "Reads only. Changes nothing." },
-  T1: { label: "Does it for you", icon: "bolt", color: "var(--c-green)", hint: "Paperwork. Done at once and logged; documents still need your signature." },
-  T2: { label: "Suggests, a person signs", icon: "front_hand", color: "var(--c-orange)", hint: "Clinical. Nothing happens until the named person approves." },
+  T0: { label: "Reads only", icon: "visibility", color: "var(--c-blue)", hint: "Looks things up. Changes nothing." },
+  T1: { label: "Drafts for you to sign", icon: "edit_document", color: "var(--c-green)", hint: "Writes the paperwork and logs it. Documents still need your signature." },
+  T2: { label: "Drafts for you to sign", icon: "front_hand", color: "var(--c-orange)", hint: "Clinical. Nothing happens until the named person signs it." },
 };
 
-function toolIcon(t: AgentTool) {
-  const n = t.name;
-  if (t.tier === "T2") return "front_hand";
-  if (t.tier === "T0") return n.includes("worklist") || n.includes("queue") ? "list_alt" : n.includes("census") ? "groups" : "search";
-  if (t.params.some((p) => p.name === "priority")) return "send";
-  return "edit_document";
-}
-
-export function MyAgentView() {
-  const { approvals, tasks, role, manifest, param, agentLook } = useHeal();
-  const { data, error, reload } = useApi<MyAgent>(`/api/me/agent?t=${approvals.length}-${tasks.length}`);
-  const [q, setQ] = useState("");
-  const [run, setRun] = useState<{ agent: string; tool: AgentTool } | null>(null);
-  const [opened, setOpened] = useState<string | null>(null);
-  // #agent/<tool> opens that tool straight away (quick actions and the / help sheet link here).
-  useEffect(() => {
-    if (!data || !param || opened === param) return;
-    const hit = data.team.flatMap((a) => a.tools.map((tool) => ({ agent: a.name, tool }))).find((x) => x.tool.name === param);
-    if (hit) { setRun(hit); setOpened(param); }
-  }, [data, param, opened]);
-  const color = roleColor(manifest?.color);
-
-  if (error) return <ErrorNote error={error} />;
-  if (!data) return <div className="space-y-3"><Skeleton className="h-24 rounded-card" /><Skeleton className="h-64 rounded-card" /></div>;
-  const mine = data.team.filter((a) => a.name !== "liaison");
-  const all = mine.flatMap((a) => a.tools.map((t) => ({ agent: a.name, tool: t })));
-  const shown = all.filter(({ tool }) => !q || `${tool.display_name} ${tool.description}`.toLowerCase().includes(q.toLowerCase()));
-  const uses = all.reduce((n, x) => n + x.tool.uses, 0);
-  const waiting = approvals.filter((a) => a.status === "pending" && a.required_role === role).length;
-
-  return (
-    <>
-      <div className="mb-6 flex flex-wrap items-center gap-4 animate-rise">
-        <Mascot size={76} ring />
-        <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">{data.work_type_label} · {DEPARTMENT_LABEL[manifest?.department ?? ""]}</p>
-          <h1 className="text-[28px] leading-[34px] font-bold tracking-[-0.03em]">{agentLook.name}</h1>
-          <p className="mt-1 text-muted">{data.summary} It works only for you, and every step it takes is logged in your name.</p>
-        </div>
-      </div>
-      <StatGrid>
-        <Stat weight="hero" info="Sign-off" label="Waiting for your signature" value={waiting} icon="front_hand" tone={waiting ? "warn" : "ok"} hint={waiting ? "Drafts your agent wrote for you" : "Nothing to sign"} />
-        <Stat label="Runs for you" value={uses} icon="history" />
-        <Stat weight="minor" label="Tools" value={all.length} icon="construction" />
-        <Stat info="T1" label="Can act alone" value={all.filter((x) => x.tool.tier === "T1").length} icon="bolt" tone="ok" />
-      </StatGrid>
-
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <h2 className="text-title font-semibold">What your agent can do</h2>
-        <span className="flex-1" />
-        <label className="flex h-9 w-64 items-center gap-2 rounded-full bg-well px-3">
-          <Icon name="search" size={17} className="text-faint" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a tool" className="min-w-0 flex-1 bg-transparent outline-none" />
-        </label>
-      </div>
-
-      <div className="grid gap-5 xl:grid-cols-3">
-        {(["T1", "T2", "T0"] as const).map((tier) => {
-          const list = shown.filter((x) => x.tool.tier === tier);
-          if (!list.length) return null;
-          const k = KIND[tier];
-          return (
-            <Card key={tier} bodyClass="p-0" title={<span className="flex items-center gap-2"><IconTile icon={k.icon} color={k.color} size={24} />{k.label}</span>}
-              subtitle={k.hint}>
-              <ul className="divide-y divide-line">
-                {list.map(({ agent, tool }) => (
-                  <li key={tool.name}>
-                    <button onClick={() => setRun({ agent, tool })} className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-ink/[0.03]">
-                      <span className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-[9px] bg-well text-ink-2"><Icon name={toolIcon(tool)} size={18} /></span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-medium">{tool.display_name}</span>
-                        <span className="block text-[12.5px] text-muted">{tool.description}</span>
-                        <span className="mt-1 flex flex-wrap gap-1.5 text-[11px] text-faint">
-                          {tool.approver_role && <span>Signed by {approverText(tool.approver_role)}</span>}
-                          {tool.uses > 0 && <span>Used {tool.uses}× · last {ago(tool.last_used!)}</span>}
-                        </span>
-                      </span>
-                      <Icon name="chevron_right" size={18} className="mt-1.5 text-faint" />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          );
-        })}
-      </div>
-
-      <div className="mt-6 grid gap-5 lg:grid-cols-2">
-        <Card title="Agents on your team" icon="groups" bodyClass="p-0">
-          <ul className="divide-y divide-line">
-            {data.team.map((a) => (
-              <li key={a.name} className="flex items-start gap-3 px-4 py-3">
-                <Mascot size={32} still className={cx("mt-0.5", !a.enabled && "opacity-40 grayscale")} />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium">{a.display_name} {!a.enabled && <Pill tone="critical">Switched off</Pill>}</span>
-                  <span className="block text-[12.5px] text-muted">{a.description}</span>
-                </span>
-                <TierBadge tier={a.max_tier} short />
-              </li>
-            ))}
-          </ul>
-        </Card>
-        <Card title="Recent work for you" icon="history" bodyClass="p-0">
-          {!data.recent.length && <Empty icon="history" title="Nothing yet">Run a tool and it shows here.</Empty>}
-          <ul className="divide-y divide-line">
-            {data.recent.map((r) => {
-              const t = all.find((x) => x.tool.name === r.tool)?.tool;
-              return (
-                <li key={r.id} className="flex items-center gap-3 px-4 py-2.5">
-                  <Icon name="check_circle" size={17} className="text-ok" fill />
-                  <span className="min-w-0 flex-1 truncate">{t?.display_name ?? r.tool}</span>
-                  <TierBadge tier={r.tier} short />
-                  <span className="text-[12px] text-faint">{ago(r.ts)}</span>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
-      </div>
-      <RunSheet key={run?.tool.name ?? "none"} target={run} onClose={() => setRun(null)} onDone={reload} />
-    </>
-  );
-}
+// MyAgentView used to live here: a second agent screen, reached from nowhere, grouping the same tools under a
+// third set of names and showing the Olive mascot once per agent. The role assistant (views/assistant.tsx) is
+// the one screen for this, so the dead one is gone rather than left to drift further from it.
 
 // ---------------------------------------------------------------- run a tool
 const LABEL: Record<string, string> = {
@@ -232,18 +118,21 @@ export function RunSheet({ target, onClose, onDone }: { target: { agent: string;
   const [note, setNote] = useState<Note | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const latest = useLatest();
   if (!target) return null;
   const { tool } = target;
   const k = KIND[tool.tier];
   const missing = tool.params.some((p) => p.required && !vals[p.name]);
 
   async function run() {
+    const mine = latest.start();
     setBusy(true); setErr(null); setResult(null);
     try {
       const args = Object.fromEntries(tool.params.map((p) => [p.name, coerce(p, vals[p.name] ?? "")]).filter(([, v]) => v !== undefined));
       const r = await post<{ result: unknown }>(`/api/agents/${target!.agent}/tools/${tool.name}`, { args });
+      if (!mine()) return; // the fields changed while this ran: the answer is about the old ones
       setResult(r.result); onDone(); reload();
-    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+    } catch (e) { if (mine()) setErr((e as Error).message); } finally { if (mine()) setBusy(false); }
   }
 
   const res = result as Record<string, unknown> | unknown[] | null;
@@ -254,7 +143,7 @@ export function RunSheet({ target, onClose, onDone }: { target: { agent: string;
       <div className="space-y-4">
         <div className="flex items-start gap-3 rounded-card bg-surface p-3 shadow-card">
           <IconTile icon={k.icon} color={k.color} size={30} />
-          <div className="min-w-0 text-[13px]">
+          <div className="min-w-0 text-body">
             <p className="font-semibold">{k.label}</p>
             <p className="text-muted">{k.hint}{tool.approver_role ? ` Signed by ${approverText(tool.approver_role)}.` : ""}</p>
           </div>
@@ -263,7 +152,11 @@ export function RunSheet({ target, onClose, onDone }: { target: { agent: string;
           <div className="space-y-3 rounded-card bg-surface p-4 shadow-card">
             {tool.params.map((p) => (
               <Field key={p.name} label={LABEL[p.name] ?? p.name.replace(/_/g, " ")} hint={p.required ? undefined : "Optional"}>
-                <ParamInput p={p} value={vals[p.name] ?? ""} onChange={(v) => setVals({ ...vals, [p.name]: v })} />
+                <ParamInput p={p} value={vals[p.name] ?? ""} onChange={(v) => {
+                  // Changing any field (the patient above all) makes the result on screen belong to someone
+                  // else. Clear it, and stop the answer of the run already out from landing here.
+                  setVals({ ...vals, [p.name]: v }); setResult(null); setNote(null); setErr(null); latest.cancel();
+                }} />
               </Field>
             ))}
           </div>
@@ -299,7 +192,7 @@ export function Result({ value, onOpenNote, onApprovals }: {
     return (
       <div className="space-y-3 rounded-card bg-surface p-4 shadow-card">
         <p className="flex items-center gap-1.5 font-semibold text-ok"><Icon name="check_circle" size={18} fill /> Drafted. It needs your signature.</p>
-        <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-well p-3 text-[12.5px] leading-5">{String(v.body)}</pre>
+        <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded-lg bg-well p-3 text-body leading-5">{String(v.body)}</pre>
         <Button variant="primary" icon="draw" className="w-full" onClick={() => onOpenNote(v.note_id as number, String(v.body), String(v.title))}>Read, edit and sign</Button>
       </div>
     );
@@ -309,7 +202,7 @@ export function Result({ value, onOpenNote, onApprovals }: {
       <div className="space-y-3 rounded-card border border-t2-line bg-t2-bg/60 p-4">
         <p className="flex items-center gap-1.5 font-semibold text-t2"><Icon name="front_hand" size={18} fill /> Suggestion drafted. Nothing happens until it is signed.</p>
         <p className="text-ink-2">Waiting for {String(v.waiting_for ?? "sign-off")}.</p>
-        <Button icon="task_alt" onClick={onApprovals}>Open approvals</Button>
+        <Button icon="task_alt" onClick={onApprovals}>Open sign-offs</Button>
       </div>
     );
   }
@@ -327,7 +220,7 @@ function KV({ obj }: { obj: Record<string, unknown> }) {
   const show = (x: unknown): string => Array.isArray(x) ? x.map(show).join(", ") : x && typeof x === "object"
     ? Object.entries(x).map(([k, v]) => `${k.replace(/_/g, " ")} ${show(v)}`).join(" · ") : String(x ?? "–");
   return (
-    <dl className="grid grid-cols-[minmax(90px,auto)_1fr] gap-x-3 gap-y-0.5 text-[13px]">
+    <dl className="grid grid-cols-[minmax(90px,auto)_1fr] gap-x-3 gap-y-0.5 text-body">
       {Object.entries(obj).filter(([k]) => !k.endsWith("_id") || k === "encounter_id").map(([k, val]) => (
         <div key={k} className="contents"><dt className="text-muted">{k.replace(/_/g, " ")}</dt><dd className="min-w-0 break-words">{show(val)}</dd></div>
       ))}
@@ -336,26 +229,32 @@ function KV({ obj }: { obj: Record<string, unknown> }) {
 }
 
 // ---------------------------------------------------------------- home: greeting, shift checklist, quick actions
-/** The centred greeting at the top of a home page, with the agent one click away. */
+/**
+ * The line at the top of a home page: where you are, then the action. It used to be about 300px of centred
+ * greeting, so a porter scrolled past it to reach their first job. Left-aligned and two lines now.
+ */
 export function Greeting({ primary }: { primary?: React.ReactNode }) {
   const { manifest, user, go, agentLook } = useHeal();
-  const first = user.display_name.replace(/^Dr\.?\s*/, "").split(" ")[0];
+  const label = manifest?.display_name ?? "";
+  const bare = user.display_name.replace(/^Dr\.?\s*/, "").trim();
+  const first = bare.split(" ")[0];
+  // "Good afternoon, Sample" is worse than no name at all, and so is a name that only repeats the work type.
+  const named = Boolean(first) && first.toLowerCase() !== "sample" && !label.toLowerCase().includes(bare.toLowerCase());
   return (
-    <section className="mx-auto mb-8 flex max-w-2xl flex-col items-center pt-2 text-center animate-rise">
-      <IconTile icon={manifest?.manifest.icon ?? "person"} color={roleColor(manifest?.color)} size={48} />
-      <p className="mt-4 text-[12px] font-semibold uppercase tracking-[0.06em] text-primary">
-        {[manifest?.manifest.department_label, manifest?.display_name].filter(Boolean).join(" · ")}
-      </p>
-      <h1 className="mt-1 text-display font-bold tracking-[-0.03em]">{greeting()}, {first}</h1>
-      {manifest?.manifest.summary && <p className="mt-1 text-muted">{manifest.manifest.summary}</p>}
-      <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-        {primary ?? (
-          <Button variant="primary" className="h-11 pr-6 pl-1.5 text-[15px]" onClick={() => go("agent")}>
-            <span className="grid h-8 w-8 place-items-center rounded-full bg-on-primary/90"><Mascot size={28} /></span>
-            Open {agentLook.name}
-          </Button>
-        )}
+    <section className="mb-6 flex flex-wrap items-end justify-between gap-4 animate-rise">
+      <div className="min-w-0">
+        <p className="text-caption font-semibold uppercase tracking-[0.06em] text-muted">
+          {[manifest?.manifest.department_label, label].filter(Boolean).join(" · ")}
+        </p>
+        <h1 className="mt-0.5 text-heading font-bold tracking-[-0.02em]">{greeting()}{named ? `, ${first}` : ""}</h1>
+        {manifest?.manifest.summary && <p className="mt-0.5 max-w-2xl text-muted">{manifest.manifest.summary}</p>}
       </div>
+      {primary ?? (
+        <Button variant="primary" className="pr-5 pl-1.5" onClick={() => go("agent")}>
+          <span className="grid h-7 w-7 place-items-center rounded-full bg-on-primary/90"><Mascot size={24} /></span>
+          Open {agentLook.name}
+        </Button>
+      )}
     </section>
   );
 }
@@ -365,15 +264,15 @@ export function ShiftCard() {
   const { items, done, toggle, progress } = useShift(user.username, role, manifest?.manifest.group);
   const n = done.filter((i) => i < items.length).length;
   return (
-    <Card title="Shift checklist" icon="fact_check" subtitle={`${n} of ${items.length} done today. It shows on your status island.`}
-      action={<Ring value={progress} color="var(--c-green)" size={34} stroke={4} label={<span className="text-[10px] font-bold tnum">{Math.round(progress * 100)}</span>} />}
+    <Card title="Handover checklist" icon="fact_check" subtitle={`${n} of ${items.length} done today. Yours, on this computer.`}
+      action={<Ring value={progress} color="var(--c-green)" size={34} stroke={4} label={<span className="text-caption font-bold tnum">{Math.round(progress * 100)}</span>} />}
       bodyClass="px-2 pb-2">
       <ul>
         {items.map((label, i) => {
           const on = done.includes(i);
           return (
             <li key={label}>
-              <button role="checkbox" aria-checked={on} onClick={() => { toggle(i); if (!on && n + 1 === items.length) toast("Shift checklist complete", "ok", { icon: "celebration", detail: "Nice work. It shows on your status island." }); }}
+              <button role="checkbox" aria-checked={on} onClick={() => { toggle(i); if (!on && n + 1 === items.length) toast("Handover checklist complete", "ok", { icon: "celebration" }); }}
                 className="flex w-full items-center gap-3 rounded-[10px] px-2 py-2 text-left transition-colors hover:bg-ink/[0.03] active:scale-[0.99]">
                 <span className={cx("fx-toggle grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 transition-colors", on ? "border-sys-green bg-sys-green text-white" : "border-line-strong")} aria-checked={on}>
                   {on && <Icon name="check" size={14} />}
@@ -406,7 +305,7 @@ export function QuickActions() {
           </span>
           <span className="min-w-0 flex-1">
             <span className="block truncate font-semibold">{t.display_name}</span>
-            <span className="block truncate text-[12px] text-muted">{t.tier === "T2" ? "Suggests, you sign" : t.tier === "T0" ? "Look up" : "Drafts for you"}</span>
+            <span className="block truncate text-caption text-muted">{t.tier === "T0" ? "Reads only" : "Drafts for you to sign"}</span>
           </span>
         </button>
       ))}
@@ -427,12 +326,12 @@ export function TeamHome() {
     <>
       <Greeting />
       {clinical && <GeneAlertStrip title="Gene alerts in the hospital" />}
-      <StatGrid>
-        <Stat weight="hero" label="Open team jobs" value={jobs.length} icon="inbox" tone="info" hint={urgent ? `${urgent} urgent` : "None urgent"} />
-        <Stat label="Urgent" value={urgent} icon="priority_high" tone={urgent ? "critical" : undefined} />
-        <Stat info="Sign-off" label="Waiting for your signature" value={waiting.length} icon="front_hand" tone={waiting.length ? "warn" : undefined} />
-        <Stat weight="minor" info="Agent" label="Your agent's tools" value={manifest?.manifest.tools.length ?? 0} icon="construction" />
-      </StatGrid>
+      <Figures items={[
+        { label: "Open team jobs", value: jobs.length },
+        { label: "Urgent", value: urgent, tone: urgent ? "critical" : undefined },
+        { label: "Waiting for your signature", value: waiting.length, info: "Sign-off", tone: waiting.length ? "warn" : undefined },
+        { label: "Your agent's tools", value: manifest?.manifest.tools.length ?? 0, info: "Agent" },
+      ]} />
       <QuickActions />
       <div className="grid gap-5 @4xl/page:grid-golden">
         <div className="space-y-5">
@@ -460,22 +359,26 @@ function RoleDoor() {
     <Card className="mb-6" title="Open a role's workspace" icon="switch_account"
       subtitle="See HEAL as that role sees it. You act as that role until you go back to admin, and it is logged."
       action={<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a role" aria-label="Find a role"
-        className="h-8 w-40 rounded-lg bg-well px-3 text-[13px] outline-none placeholder:text-faint focus:ring-2 focus:ring-primary/25" />}>
+        className="h-8 w-40 rounded-lg bg-well px-3 text-body placeholder:text-faint" />}>
       <div className="max-h-[300px] space-y-4 overflow-y-auto pr-1 scrollbar-thin">
         {groups.map((g) => (
           <section key={g}>
-            <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-faint">{g}</p>
+            <p className="mb-1.5 text-caption font-semibold uppercase tracking-[0.06em] text-faint">{g}</p>
             <div className="flex flex-wrap gap-1.5">
               {shown.filter((w) => (w.group ?? "Operations") === g).map((w) => (
                 <button key={w.role} onClick={() => switchWorkType(w.role)}
-                  className="fx-soft flex items-center gap-1.5 rounded-full border border-line bg-surface py-1 pr-3 pl-1.5 text-[13px] hover:border-primary/40 hover:bg-primary-soft">
+                  className="fx-soft flex items-center gap-1.5 rounded-full border border-line bg-surface py-1 pr-3 pl-1.5 text-body hover:border-primary/40 hover:bg-primary-soft">
                   <Icon name={w.icon} size={16} className="text-muted" />{w.display_name}
                 </button>
               ))}
             </div>
           </section>
         ))}
-        {!shown.length && <p className="text-[13px] text-muted">No role matches “{q}”.</p>}
+        {!shown.length && (
+          <p className="text-body text-muted">
+            {!roles.length ? "No other work types on this account." : q ? `No work type matches “${q}”.` : "No other work types on this account."}
+          </p>
+        )}
       </div>
     </Card>
   );
@@ -491,38 +394,38 @@ export function AdminHome() {
   const online = (stats?.users ?? []).filter((u) => u.online);
   return (
     <>
-      <Greeting primary={<Button variant="primary" icon="manage_accounts" className="h-11 px-6 text-[15px]" onClick={() => go("staff")}>Manage staff</Button>} />
-      <StatGrid>
-        <Stat weight="hero" label="Staff signed in" info="Online" value={t?.online ?? "–"} icon="groups" tone="ok" ring={t ? t.online / Math.max(1, t.active) : undefined} hint={t ? `of ${t.active} accounts` : undefined} />
-        <Stat label="Agents running" value={`${running}/${agents.length}`} icon="smart_toy" tone={running < agents.length ? "warn" : "info"} />
-        <Stat label="Sign-offs waiting" info="Approval" value={pending.length} icon="front_hand" tone={pending.length ? "warn" : undefined} hint="Across the hospital" />
-        <Stat weight="minor" label="Waiting room" value={waitingRoom} icon="chair" hint="You can cover the front desk" />
-      </StatGrid>
+      <Greeting primary={<Button variant="primary" icon="manage_accounts" className="h-11 px-6 text-title" onClick={() => go("staff")}>Manage staff</Button>} />
+      <Figures items={[
+        // "–" said nothing while the figure was on its way and nothing when it was genuinely none. The number
+        // waits for the answer, and the line underneath says which it was.
+        { label: "Staff signed in", value: t ? t.online : "…", info: "Online",
+          hint: !t ? "Counting" : t.online ? `of ${t.active} accounts` : "Nobody in the last 12 hours" },
+        { label: "Agents running", value: `${running}/${agents.length}`, tone: running < agents.length ? "warn" : undefined },
+        { label: "Sign-offs waiting", value: pending.length, info: "Sign-off", tone: pending.length ? "warn" : undefined, hint: "Across the hospital" },
+        { label: "Waiting room", value: waitingRoom, hint: "You can cover the front desk" },
+      ]} />
       <GeneImpact />
-      <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
-        {([["staff", "manage_accounts", "Staff", "Accounts, passwords and activity"], ["front-desk", "assignment_ind", "Cover reception", "Register a walk-in when the desk is short"],
-          ["governance", "shield_person", "Agent governance", "Pause agents, check what they may do"]] as const).map(([v, icon, label, hint]) => (
-          <button key={v} onClick={() => go(v)} className="fx-soft lift flex items-center gap-3 rounded-card bg-surface p-3 text-left shadow-card">
-            <IconTile icon={icon} size={36} />
-            <span className="min-w-0"><span className="block font-semibold">{label}</span><span className="block truncate text-[12px] text-muted">{hint}</span></span>
-          </button>
-        ))}
-      </div>
+      {/* No tile row for Staff, Cover reception and Agent governance: two of the three were sidebar items an
+          inch to the left, and the third is reached from the figures above. */}
       <RoleDoor />
       <div className="grid gap-5 @4xl/page:grid-golden">
         <Card title="On shift now" icon="groups" subtitle="Signed in within the last 12 hours" bodyClass="p-0"
           action={<Button size="sm" variant="ghost" onClick={() => go("staff")}>All staff</Button>}>
           {!stats && <div className="p-4"><Skeleton className="h-16" /></div>}
-          {stats && !online.length && <Empty icon="bedtime" title="Nobody else is signed in" />}
+          {stats && !online.length && (
+            <Empty icon="bedtime" title="No one signed in in the last 12 hours">
+              Overnight this is normal. Accounts and shifts are on the staff page.
+            </Empty>
+          )}
           <ul className="divide-y divide-line">
             {online.slice(0, 8).map((u) => (
               <li key={u.id} className="flex items-center gap-3 px-4 py-2.5">
                 <span className="h-2 w-2 rounded-full bg-sys-green" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-medium">{u.display_name}</span>
-                  <span className="block truncate text-[12px] text-muted">{ROLE_LABEL[u.online_as ?? u.role]}</span>
+                  <span className="block truncate text-caption text-muted">{ROLE_LABEL[u.online_as ?? u.role]}</span>
                 </span>
-                <span className="text-[12px] text-muted tnum">{u.actions_24h} actions today</span>
+                <span className="text-caption text-muted tnum">{u.actions_24h} actions today</span>
               </li>
             ))}
           </ul>

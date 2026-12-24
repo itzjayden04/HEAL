@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { post } from "@/lib/api";
 import { approverText, roleColor } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
-import { useApi } from "@/lib/useApi";
+import { useApi, useLatest } from "@/lib/useApi";
 import type { AgentTool, AssistantFeature, CalcResult, FormField, MyAgent, Note } from "@/lib/types";
 import { Mascot } from "../buddy";
 import { NoteSheet } from "../notes";
@@ -70,7 +70,9 @@ export function RoleAssistant() {
   }, [a, param, opened, data, isAdmin]);
 
   if (!a) return <Empty icon="smart_toy" title="No assistant for this work type yet" />;
-  if (error) return <ErrorNote error={error} />;
+  // Only when there is nothing to show. A background refresh that failed used to replace the page, which
+  // closed an open calculator and lost whatever had been typed into it.
+  if (error && !data && !isAdmin) return <ErrorNote error={error} />;
   if (!data && !isAdmin) return <div className="space-y-3"><Skeleton className="h-24 rounded-card" /><Skeleton className="h-64 rounded-card" /></div>;
 
   const shown = a.features.filter((f) => (section === "all" || f.section === section)
@@ -88,10 +90,10 @@ export function RoleAssistant() {
       <header className="mb-6 flex flex-wrap items-center gap-4 animate-rise">
         <Mascot size={64} ring />
         <div className="min-w-0 flex-1">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.06em]" style={{ color: roleColor(manifest?.color) }}>
+          <p className="text-caption font-semibold uppercase tracking-[0.06em]" style={{ color: roleColor(manifest?.color) }}>
             Olive · {manifest?.display_name} assistant
           </p>
-          <h1 className="text-[26px] leading-[32px] font-bold tracking-[-0.03em]">{a.mission}</h1>
+          <h1 className="text-display font-bold tracking-[-0.03em]">{a.mission}</h1>
           <p className="mt-1 text-muted">
             {isAdmin ? "Everything you govern, one tap away." : `${agentLook.name} works only for you. Every step is logged in your name.`}
             {waiting > 0 && <button onClick={() => go("approvals")} className="ml-2 font-medium text-t2 hover:underline">{waiting} waiting for your signature</button>}
@@ -103,7 +105,7 @@ export function RoleAssistant() {
         <Segmented<Section> value={section} onChange={setSection}
           options={[{ id: "all", label: "All", count: a.features.length }, ...SECTIONS.filter((s) => counts[s.id]).map((s) => ({ id: s.id, label: s.label, count: counts[s.id] }))]} />
         <span className="flex-1" />
-        <label className="flex h-9 w-56 items-center gap-2 rounded-full bg-well px-3">
+        <label className="focus-ring flex h-9 w-56 items-center gap-2 rounded-full bg-well px-3">
           <Icon name="search" size={17} className="text-faint" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find" className="min-w-0 flex-1 bg-transparent outline-none" />
         </label>
@@ -116,7 +118,7 @@ export function RoleAssistant() {
           if (!list.length) return null;
           return (
             <section key={s.id}>
-              <h2 className="mb-2 flex items-center gap-2 text-[13px] font-semibold text-ink-2">
+              <h2 className="mb-2 flex items-center gap-2 text-body font-semibold text-ink-2">
                 <IconTile icon={s.icon} color={s.color} size={22} />{s.label}
                 <span className="font-normal text-faint">{s.hint}</span>
               </h2>
@@ -136,9 +138,9 @@ export function RoleAssistant() {
                           {f.frontier && <Icon name="explore" size={14} className="shrink-0 text-faint" />}
                         </span>
                         <span className="mt-1 flex flex-wrap items-center gap-1.5">
-                          {c.label && <span className={cx("rounded-full px-2 py-0.5 text-[11px] font-medium", c.cls)}>{c.label}</span>}
-                          {f.steps && <span className="text-[11px] text-faint">{f.steps.length - 1} steps</span>}
-                          {f.form && <span className="text-[11px] text-faint">{f.form.length} questions</span>}
+                          {c.label && <span className={cx("rounded-full px-2 py-0.5 text-caption font-medium", c.cls)}>{c.label}</span>}
+                          {f.steps && <span className="text-caption text-faint">{f.steps.length - 1} steps</span>}
+                          {f.form && <span className="text-caption text-faint">{f.form.length} questions</span>}
                         </span>
                       </span>
                       <Info label={`About ${f.title}`} align="end" className="relative z-[1]">
@@ -217,7 +219,7 @@ function FormInput({ f, value, onChange, placeholder }: { f: FormField; value: u
     <div className="relative">
       <input value={String(value ?? "")} onChange={(e) => onChange(e.target.value)} inputMode={numeric ? "decimal" : undefined} placeholder={placeholder}
         className={cx(inputCls, f.unit && "pr-16", placeholder && "placeholder:text-primary/70")} />
-      {f.unit && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[12px] text-faint">{f.unit}</span>}
+      {f.unit && <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-caption text-faint">{f.unit}</span>}
     </div>
   );
 }
@@ -233,7 +235,10 @@ function CalcSheet({ feature, agent, tool, onClose, onDone }: {
   const [note, setNote] = useState<Note | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const latest = useLatest();
   const form = feature.form ?? [];
+  /** Any change makes the score on screen answer a question nobody asked. Clear it, and drop the run in flight. */
+  const invalidate = () => { setResult(null); setNote(null); setErr(null); latest.cancel(); };
   const missing = form.some((f) => f.required && f.type !== "bool" && (vals[f.name] === undefined || vals[f.name] === ""));
   const bools = form.filter((f) => f.type === "bool");
   const rest = form.filter((f) => f.type !== "bool");
@@ -248,11 +253,15 @@ function CalcSheet({ feature, agent, tool, onClose, onDone }: {
   const asked = rest.filter((f) => f.type !== "encounter");
   const answered = asked.filter((f) => (vals[f.name] !== undefined && vals[f.name] !== "") || chart(f) !== undefined).length;
 
-  /** Picking the patient fills what the record holds: weight, age, sex. Vitals stay blank and show the chart's value. */
+  /**
+   * Picking a patient starts the form again from that patient alone. Keeping the old answers meant A's
+   * weight, sex and ticked history were sent under B whenever B's record had no value of its own, and A's
+   * score stayed on screen above B's name.
+   */
   function pickPatient(v: unknown) {
     const e = h.encounters.find((x) => String(x.id) === String(v ?? ""));
     const p = e ? h.patient(e.patient_id) : undefined;
-    const next: Record<string, unknown> = { ...vals, encounter_id: v };
+    const next: Record<string, unknown> = { encounter_id: v };
     const got: string[] = [];
     if (p) {
       const born = p.date_of_birth ? new Date(p.date_of_birth) : null;
@@ -265,15 +274,17 @@ function CalcSheet({ feature, agent, tool, onClose, onDone }: {
       };
       for (const f of form) {
         const x = fill[f.name];
-        if (x === undefined || (vals[f.name] !== undefined && vals[f.name] !== "" && !auto.includes(f.name))) continue;
+        if (x === undefined) continue;
         if (f.type === "choice" && !f.options.some((o) => o.value === x)) continue;
         next[f.name] = x; got.push(f.name);
       }
     }
+    invalidate();
     setVals(next); setAuto(got);
   }
 
   async function run() {
+    const mine = latest.start();
     setBusy(true); setErr(null); setResult(null);
     try {
       const args: Record<string, unknown> = {};
@@ -285,8 +296,9 @@ function CalcSheet({ feature, agent, tool, onClose, onDone }: {
         else args[f.name] = v;
       }
       const r = await post<{ result: CalcResult }>(`/api/agents/${agent}/tools/${tool.name}`, { args });
+      if (!mine()) return; // the form changed while this ran: the score is about the old answers
       setResult(r.result); onDone(); reload();
-    } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+    } catch (e) { if (mine()) setErr((e as Error).message); } finally { if (mine()) setBusy(false); }
   }
 
   if (note) return <NoteSheet key={note.id} note={note} onClose={() => { setNote(null); onClose(); }} />;
@@ -298,7 +310,7 @@ function CalcSheet({ feature, agent, tool, onClose, onDone }: {
           {asked.length > 1 && (
             <div className="flex items-center gap-2">
               <div className="h-1 flex-1 overflow-hidden rounded-full bg-well"><div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${(answered / asked.length) * 100}%` }} /></div>
-              <span className="text-[11.5px] text-muted tnum">{answered} of {asked.length}</span>
+              <span className="text-caption text-muted tnum">{answered} of {asked.length}</span>
             </div>
           )}
           {rest.map((f) => {
@@ -310,14 +322,14 @@ function CalcSheet({ feature, agent, tool, onClose, onDone }: {
             return (
               <Field key={f.name} label={f.label} hint={hint}>
                 <FormInput f={f} value={vals[f.name]} placeholder={c && f.type !== "choice" ? c : undefined}
-                  onChange={(v) => { if (f.type === "encounter") pickPatient(v); else { setVals({ ...vals, [f.name]: v }); setAuto((a) => a.filter((x) => x !== f.name)); } }} />
+                  onChange={(v) => { if (f.type === "encounter") pickPatient(v); else { invalidate(); setVals({ ...vals, [f.name]: v }); setAuto((a) => a.filter((x) => x !== f.name)); } }} />
               </Field>
             );
           })}
           {bools.length > 0 && (
             <div className="grid gap-1.5 pt-1">
-              <p className="text-[12px] font-medium text-muted">Tick any that apply{bools.some((b) => vals[b.name]) ? ` · ${bools.filter((b) => vals[b.name]).length} ticked` : ""}</p>
-              {bools.map((f) => <FormInput key={f.name} f={f} value={vals[f.name]} onChange={(v) => setVals({ ...vals, [f.name]: v })} />)}
+              <p className="text-caption font-medium text-muted">Tick any that apply{bools.some((b) => vals[b.name]) ? ` · ${bools.filter((b) => vals[b.name]).length} ticked` : ""}</p>
+              {bools.map((f) => <FormInput key={f.name} f={f} value={vals[f.name]} onChange={(v) => { invalidate(); setVals({ ...vals, [f.name]: v }); }} />)}
             </div>
           )}
         </div>
@@ -329,8 +341,8 @@ function CalcSheet({ feature, agent, tool, onClose, onDone }: {
           <div className="space-y-3 animate-rise">
             <div className={cx("rounded-card border p-4", TONE_CLS[result.tone] ?? TONE_CLS.info)}>
               <div className="flex items-baseline gap-3">
-                {result.score !== null && result.score !== undefined && <span className="text-[34px] leading-none font-bold tnum">{result.score}</span>}
-                <span className="text-[17px] font-semibold">{result.band}</span>
+                {result.score !== null && result.score !== undefined && <span className="text-display-lg leading-none font-bold tnum">{result.score}</span>}
+                <span className="text-heading font-semibold">{result.band}</span>
               </div>
               <p className="mt-1 text-ink-2">{result.summary}</p>
             </div>
@@ -340,22 +352,22 @@ function CalcSheet({ feature, agent, tool, onClose, onDone }: {
               </ul>
             )}
             {result.breakdown.length > 0 && (
-              <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 rounded-card bg-surface p-4 text-[13px] shadow-card">
+              <dl className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 rounded-card bg-surface p-4 text-body shadow-card">
                 {result.breakdown.map(([k, v]) => <div key={k} className="contents"><dt className="text-muted">{k}</dt><dd className="text-right font-medium tnum">{String(v)}</dd></div>)}
               </dl>
             )}
             {result.actions.length > 0 && (
               <div className="rounded-card bg-surface p-4 shadow-card">
-                <p className="mb-1.5 text-[12px] font-semibold uppercase tracking-[0.05em] text-muted">Next steps</p>
+                <p className="mb-1.5 text-caption font-semibold uppercase tracking-[0.05em] text-muted">Next steps</p>
                 <ul className="space-y-1">{result.actions.map((x) => <li key={x} className="flex gap-2"><Icon name="arrow_right" size={18} className="text-faint" />{x}</li>)}</ul>
               </div>
             )}
-            <p className="text-[12px] text-faint">{result.basis}. {result.advisory}</p>
+            <p className="text-caption text-faint">{result.basis}. {result.advisory}</p>
             {result.approval_id && (
               <div className="flex items-center gap-3 rounded-card border border-t2-line bg-t2-bg/60 p-3">
                 <Icon name="front_hand" size={18} className="text-t2" fill />
                 <span className="flex-1 text-ink-2">Sent to {result.waiting_for} to sign. It counts only once signed.</span>
-                <Button size="sm" onClick={() => { onClose(); go("approvals"); }}>Approvals</Button>
+                <Button size="sm" onClick={() => { onClose(); go("approvals"); }}>Sign-offs</Button>
               </div>
             )}
             {result.note_id && (

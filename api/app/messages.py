@@ -79,24 +79,35 @@ def can_see(db: Session, m: Message, username: str, role: str) -> bool:
     return db.scalar(select(func.count()).select_from(Message).where(Message.id == m.id, _visible(db, username, role))) == 1
 
 
+def _where_and_who(db: Session, msgs: list[Message]) -> tuple[dict[int, str], dict[int, Patient]]:
+    """Each message's channel name and patient, looked up together: the inbox is polled, so not one query per message."""
+    def by(model, key, wanted):
+        return {getattr(x, key.key): x for x in db.scalars(select(model).where(key.in_(wanted)))} if wanted else {}
+
+    users = by(User, User.username, {m.target for m in msgs if m.channel == "personnel" and m.target})
+    groups = by(MessageGroup, MessageGroup.id, {int(m.target) for m in msgs if m.channel == "group" and (m.target or "").isdigit()})
+    where = {}
+    for m in msgs:
+        if m.channel == "group":
+            g = groups.get(int(m.target)) if (m.target or "").isdigit() else None
+            where[m.id] = g.name if g else "Group"
+        elif m.channel == "personnel":
+            u = users.get(m.target)
+            where[m.id] = u.display_name if u else (m.target or "")
+        else:
+            where[m.id] = "Everyone" if m.channel == "general" else dept_label(m.target or "")
+    return where, by(Patient, Patient.id, {m.patient_id for m in msgs if m.patient_id})
+
+
 def where_label(db: Session, m: Message) -> str:
-    if m.channel == "general":
-        return "Everyone"
-    if m.channel == "department":
-        return dept_label(m.target or "")
-    if m.channel == "group":
-        g = db.get(MessageGroup, int(m.target)) if (m.target or "").isdigit() else None
-        return g.name if g else "Group"
-    u = db.scalar(select(User).where(User.username == m.target))
-    return u.display_name if u else (m.target or "")
+    return _where_and_who(db, [m])[0][m.id]
 
 
-def _row(db: Session, m: Message, state: MessageState | None, replies: int, last: Message | None, me: str) -> dict:
+def _row(m: Message, state: MessageState | None, replies: int, last: Message | None, me: str, where: str, patient: Patient | None) -> dict:
     last_by = last.sender_username if last is not None else m.sender_username
     unread = last_by != me and (state is None or state.read_at is None or state.read_at < m.last_activity_at)
-    patient = db.get(Patient, m.patient_id) if m.patient_id else None
     return {
-        "id": m.id, "channel": m.channel, "target": m.target, "where": where_label(db, m), "subject": m.subject,
+        "id": m.id, "channel": m.channel, "target": m.target, "where": where, "subject": m.subject,
         "body": m.body, "snippet": (last.body if last is not None else m.body)[:160], "priority": m.priority,
         "sender": m.sender_name, "sender_username": m.sender_username, "sender_role": m.sender_role,
         "last_sender": last.sender_name if last is not None else m.sender_name,
@@ -129,7 +140,8 @@ def inbox(db: Session, username: str, role: str, *, box: str = "inbox", q: str =
     lasts: dict[int, Message] = {}
     for r in db.scalars(select(Message).where(Message.parent_id.in_(ids)).order_by(Message.id)):
         lasts[r.parent_id] = r
-    rows = [_row(db, m, states.get(m.id), counts.get(m.id, 0), lasts.get(m.id), username) for m in msgs]
+    where, patients = _where_and_who(db, msgs)
+    rows = [_row(m, states.get(m.id), counts.get(m.id, 0), lasts.get(m.id), username, where[m.id], patients.get(m.patient_id)) for m in msgs]
 
     if box == "starred":
         rows = [r for r in rows if r["starred"]]
@@ -179,7 +191,8 @@ def summary(db: Session, username: str, role: str) -> dict:
 def thread(db: Session, m: Message, username: str) -> dict:
     replies = list(db.scalars(select(Message).where(Message.parent_id == m.id).order_by(Message.id)))
     state = db.get(MessageState, (m.id, username))
-    row = _row(db, m, state, len(replies), replies[-1] if replies else None, username)
+    where, patients = _where_and_who(db, [m])
+    row = _row(m, state, len(replies), replies[-1] if replies else None, username, where[m.id], patients.get(m.patient_id))
     row["messages"] = [{"id": x.id, "sender": x.sender_name, "sender_username": x.sender_username, "sender_role": x.sender_role,
                         "body": x.body, "created_at": x.created_at, "mine": x.sender_username == username}
                        for x in [m, *replies]]

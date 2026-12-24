@@ -1,15 +1,19 @@
 "use client";
 // Clinical building blocks shared by several screens.
 import { Mascot } from "./buddy";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { post } from "@/lib/api";
-import { age, ago } from "@/lib/format";
+import { doseNotGiven, doseWasGiven } from "@/lib/dose";
+import { age, ago, clock, duration, minutesSince } from "@/lib/format";
 import { ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import type { Approval, Patient, Vitals } from "@/lib/types";
 import { BedPicker } from "./stay";
-import { GeneChips, genesFor, useGeneAlerts } from "./genes";
-import { AllergyChip, Avatar, Button, cx, ErrorNote, Icon, Pill, TierBadge, TRIAGE_NAME, TriagePill } from "./ui";
+import {
+  AllergyTag, AllergyValue, CheckGrid, geneFindingFor, GeneChips, genesFor, KidneyValue, OFF_LOOK, OffNote,
+  openOnClinical, orderChecks, useGeneAlertState, type VitalOff,
+} from "./genes";
+import { Avatar, Button, cx, ErrorNote, Icon, Pill, TRIAGE_NAME, TriagePill } from "./ui";
 
 export function PatientLine({ p, sub, size = "md" }: { p?: Patient; sub?: React.ReactNode; size?: "sm" | "md" }) {
   const { go } = useHeal();
@@ -22,38 +26,40 @@ export function PatientLine({ p, sub, size = "md" }: { p?: Patient; sub?: React.
           {p.full_name}
           <span className="ml-1.5 font-normal text-muted tnum">{age(p.date_of_birth)}{p.sex}</span>
         </span>
-        <span className="block truncate text-[12px] text-muted tnum">{sub ?? p.mrn}</span>
+        <span className="block truncate text-caption text-muted tnum">{sub ?? p.mrn}</span>
       </span>
     </button>
   );
 }
 
-const VITALS: { key: keyof Vitals; label: string; unit: string; abnormal: (v: number) => boolean }[] = [
-  { key: "hr", label: "Heart rate", unit: "bpm", abnormal: (v) => v > 100 || v < 50 },
-  { key: "sbp", label: "Blood pressure", unit: "mmHg", abnormal: (v) => v < 100 || v > 180 },
-  { key: "rr", label: "Resp rate", unit: "/min", abnormal: (v) => v > 20 || v < 10 },
-  { key: "spo2", label: "SpO₂", unit: "%", abnormal: (v) => v < 94 },
-  { key: "temp", label: "Temp", unit: "°C", abnormal: (v) => v >= 38 || v < 36 },
-  { key: "gcs", label: "GCS", unit: "/15", abnormal: (v) => v < 15 },
-  { key: "pain", label: "Pain", unit: "/10", abnormal: (v) => v >= 7 },
+// Each vital says which way it is wrong, not only that it is wrong: a GCS of 13 and a temperature of 35.2 are
+// abnormal because they are low, and an up arrow on them reads as the opposite finding.
+const VITALS: { key: keyof Vitals; label: string; unit: string; off: (v: number) => VitalOff }[] = [
+  { key: "hr", label: "Heart rate", unit: "bpm", off: (v) => (v > 100 ? "high" : v < 50 ? "low" : null) },
+  { key: "sbp", label: "Blood pressure", unit: "mmHg", off: (v) => (v > 180 ? "high" : v < 100 ? "low" : null) },
+  { key: "rr", label: "Resp rate", unit: "/min", off: (v) => (v > 20 ? "high" : v < 10 ? "low" : null) },
+  { key: "spo2", label: "SpO₂", unit: "%", off: (v) => (v < 94 ? "low" : null) },
+  { key: "temp", label: "Temp", unit: "°C", off: (v) => (v >= 38 ? "high" : v < 36 ? "low" : null) },
+  { key: "gcs", label: "GCS", unit: "/15", off: (v) => (v < 15 ? "low" : null) },
+  { key: "pain", label: "Pain", unit: "/10", off: (v) => (v >= 7 ? "high" : null) },
 ];
 
 export function VitalsGrid({ vitals, cols = 4 }: { vitals: Vitals; cols?: 3 | 4 }) {
   return (
     <div className={cx("grid gap-2", cols === 4 ? "grid-cols-[repeat(auto-fill,minmax(124px,1fr))]" : "grid-cols-2 sm:grid-cols-3")}>
-      {VITALS.map(({ key, label, unit, abnormal }) => {
+      {VITALS.map(({ key, label, unit, off }) => {
         const v = vitals[key];
-        const bad = v != null && abnormal(v);
+        const way = v == null ? null : off(v);
         const value = key === "sbp" && v != null ? `${v}/${vitals.dbp ?? "–"}` : v ?? "–";
         return (
-          <div key={key} className={cx("rounded-lg px-3 py-2.5", bad ? "bg-critical-bg" : "bg-canvas")}>
-            <div className="flex items-center justify-between whitespace-nowrap text-[11px] text-muted">
-              {label}
-              {bad && <Icon name="arrow_outward" size={13} className="text-critical" />}
+          <div key={key} className={cx("rounded-lg px-3 py-2.5", way ? "bg-critical-bg" : "bg-canvas")}>
+            <div className="flex items-center justify-between whitespace-nowrap text-caption text-muted">
+              <span>{label}<OffNote off={way} /></span>
+              {way && <Icon name={OFF_LOOK[way].icon} size={13} className="text-critical" />}
             </div>
             <div className="mt-0.5 flex items-baseline gap-1 whitespace-nowrap">
-              <span className={cx("text-[18px] font-bold tracking-[-0.02em] tnum", bad ? "text-critical" : "text-ink")}>{value}</span>
-              <span className="text-[11px] text-muted">{unit}</span>
+              <span className={cx("text-heading font-bold tracking-[-0.02em] tnum", way ? "text-critical" : "text-ink")}>{value}</span>
+              <span className="text-caption text-muted">{unit}</span>
             </div>
           </div>
         );
@@ -67,7 +73,7 @@ export function describeApproval(a: Approval): { title: string; icon: string; ki
   switch (a.action) {
     case "medication_order":
       return p.contraindicated
-        ? { title: `${p.drug} blocked`, icon: "block", kind: "Medication" }
+        ? { title: `${p.drug}: do not give`, icon: "block", kind: "Medication" }
         : { title: `${p.drug} ${p.dose} ${p.unit} ${p.route}, ${p.frequency}`, icon: "medication", kind: "Medication" };
     case "imaging_order":
       return { title: p.study, icon: "radiology", kind: "Imaging" };
@@ -78,23 +84,167 @@ export function describeApproval(a: Approval): { title: string; icon: string; ki
   }
 }
 
-export function ApprovalCard({ a, compact = false, onDone }: { a: Approval; compact?: boolean; onDone?: () => void }) {
-  const { role, persona, patient, reload, agents } = useHeal();
+/** Where a medicine order has got to, in the order it really happens. A dose waiting on pharmacy says so in words. */
+export function OrderTrack({ a }: { a: Approval }) {
+  const { tasks } = useHeal();
+  const pl = a.payload ?? {};
+  const give = tasks.find((t) => t.payload?.approval_id === a.id);
+  const stopped = a.status === "rejected" || a.status === "cancelled";
+  const signed = a.status === "approved";
+  const verified = Boolean(pl.verified_by);
+  // The same test the server uses (api/app/routers/clinical.py `_was_given`). A closed task is not a dose: an
+  // outcome of "Not given" closes one, and so does a cancelled order.
+  const given = doseWasGiven(give);
+  const notGiven = !!give && !given && doseNotGiven(give);
+  const by = give?.payload?.fulfilled_by ? ` by ${give.payload.fulfilled_by}` : "";
+  // Given on the urgent exception, before a pharmacist had checked the order.
+  const early = pl.given_unverified as { by?: string; at?: string; reason?: string } | undefined;
+  const steps: { label: string; done: boolean }[] = [
+    { label: "Drafted", done: true },
+    { label: "Signed", done: signed },
+    { label: "Verified by pharmacy", done: verified },
+    { label: notGiven ? "Not given" : "Given", done: given },
+  ];
+  // The step the order is sitting on. It waits with an amber hourglass; only a step that really happened gets a
+  // tick. A dose recorded as not given is finished, so nothing is left waiting on it.
+  const at = stopped || notGiven ? -1 : steps.findIndex((s) => !s.done);
+  const waitingOnPharmacy = signed && !verified && !stopped && !notGiven && !given;
+  const where = stopped ? `This order was ${a.status}. Nothing will be given.`
+    : !signed ? "Waiting for a doctor’s signature."
+    : notGiven ? (give?.payload?.not_needed
+        ? "The order was cancelled, so this dose was not needed. Nothing was given."
+        : `Recorded as not given${by}. Nothing went into the patient.`)
+    : waitingOnPharmacy ? "Waiting for pharmacy. Pharmacy has not checked this order yet, so the ward cannot give it."
+    : !given ? "Verified by pharmacy. The ward can give it."
+    : `Given${by}.`;
+  return (
+    <div className="rounded-[12px] bg-canvas px-3 py-2.5">
+      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption">
+        {steps.map((s, i) => (
+          <li key={s.label} className="flex items-center gap-2">
+            {i > 0 && <span aria-hidden className={cx("h-px w-4", s.done ? "bg-ok" : "bg-line-strong")} />}
+            <span className={cx("flex items-center gap-1 font-semibold",
+              stopped && i > 0 ? "text-muted line-through" : s.done ? "text-ok" : i === at ? "text-t2" : "text-muted")}>
+              <Icon name={s.done ? "check_circle" : i === at ? "hourglass_top" : "radio_button_unchecked"} size={14} fill={s.done} />{s.label}
+            </span>
+          </li>
+        ))}
+      </ol>
+      <p className={cx("mt-1.5 flex items-start gap-1 text-caption", waitingOnPharmacy ? "font-semibold text-t2" : "text-ink-2")}>
+        {waitingOnPharmacy && <Icon name="hourglass_top" size={14} className="mt-px shrink-0" />}{where}
+      </p>
+      {/* The urgent exception: the one case the record has to shout about, on every screen that shows the order. */}
+      {early && (
+        <p className="mt-1.5 flex items-start gap-1.5 rounded-[10px] border border-critical-line bg-critical-bg px-2.5 py-2 text-caption">
+          <Icon name="warning" size={14} className="mt-px shrink-0 text-critical" fill />
+          <span className="min-w-0">
+            <span className="block font-semibold text-critical">This dose was given before pharmacy checked the order.</span>
+            <span className="block text-ink-2">
+              {early.by ?? "A nurse"} gave it{early.at ? `, ${ago(early.at)}` : ""}{early.reason ? `. Reason: ${early.reason}` : ""}
+            </span>
+          </span>
+        </p>
+      )}
+    </div>
+  );
+}
+
+// One re-check is enough for every card that opens at the same moment.
+let lastRecheck = 0;
+
+/** How long a draft has been waiting. Past half an hour it is amber, past two hours red: at that point the order
+ *  is old enough that the patient's record may have moved on, and nobody should learn that from a grey caption. */
+const WAIT_AMBER = 30;
+const WAIT_RED = 120;
+
+/** "03:14 · 12 min", and the date as well once it is not today's. A relative age on its own hides the clock: at
+ *  3am an order drafted 17 days ago and one drafted 17 minutes ago read almost the same. */
+function stamp(iso: string) {
+  const d = new Date(iso);
+  const m = minutesSince(iso);
+  const sameDay = d.toDateString() === new Date().toDateString();
+  const day = sameDay ? "" : `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} `;
+  return `${day}${clock(iso)} · ${m < 1 ? "just now" : m < 60 ? `${m} min` : duration(m)}`;
+}
+
+/** The time that would go on the signature: the clock first, then the day, so it is read the way it is spoken. */
+function signTime(ms: number) {
+  const d = new Date(ms);
+  return `${clock(d.toISOString())} · ${d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}`;
+}
+
+export function ApprovalCard(props: { a: Approval; compact?: boolean; onDone?: () => void }) {
+  // Keyed on the suggestion, so a new suggestion never reuses the last one's chosen level, bed or reject reason.
+  return <ApprovalCardBody key={props.a.id} {...props} />;
+}
+
+function ApprovalCardBody({ a, compact = false, onDone }: { a: Approval; compact?: boolean; onDone?: () => void }) {
+  const { role, persona, patient, reload, agents, go } = useHeal();
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [open, setOpen] = useState(!compact);
   const d = describeApproval(a);
   const p = a.payload;
-  const blocked = Boolean(p.contraindicated);
   const mine = a.required_role === role;
+  const medicine = a.action === "medication_order";
   const agent = agents.find((x) => x.name === a.requested_by_agent)?.display_name ?? a.requested_by_agent;
-  const alerts = useGeneAlerts();
-  const genes = a.action === "medication_order" ? genesFor(alerts, a.patient_id) : [];
+  const { data: alerts, loading: genesLoading } = useGeneAlertState();
+  const genes = medicine ? genesFor(alerts, a.patient_id) : [];
+  const pat = patient(a.patient_id);
+
+  // Check the order again when the card opens: a gene result, an eGFR or an allergy may have changed since it was drafted.
+  const live = medicine && a.status === "pending" && mine;
+  const [rechecked, setRechecked] = useState(!live);
+  useEffect(() => {
+    if (!live) { setRechecked(true); return; }
+    // Another card asked a moment ago, so the answer in hand is seconds old and a second request would only
+    // delay the same reply.
+    if (Date.now() - lastRecheck < 3000) { setRechecked(true); return; }
+    lastRecheck = Date.now();
+    let on = true;
+    reload().finally(() => { if (on) setRechecked(true); });
+    return () => { on = false; };
+  }, [live, a.id, reload]);
+
+  // The verdict comes from the re-check and from the patient's gene results, and both land after the first paint.
+  // Until they are in, this card shows no verdict and nothing to sign: a headline that turns into "blocked", and a
+  // button set that changes under the hand, is how the wrong button gets pressed at 3am.
+  const checking = live && (!rechecked || genesLoading);
+
+  const geneHit = medicine ? geneFindingFor(genes, String(p.drug ?? "")) : undefined;
+  const checks = medicine ? orderChecks(a, geneHit, pat) : [];
+  const safety = a.safety ?? null;
+  const stale = Boolean(safety?.stale);
+  const blocked = medicine
+    ? Boolean(p.contraindicated) || Boolean(safety?.blocked) || checks.some((c) => c.state === "blocked")
+    : Boolean(p.contraindicated);
+  // Everything the rule says, in the rule's own words, before anything the model wrote.
+  const reasons: string[] = [
+    ...(Array.isArray(p.warnings) ? (p.warnings as string[]) : []),
+    ...(safety?.reasons ?? []).filter((r) => !(p.warnings ?? []).includes(r)),
+  ];
 
   // The suggestion is a starting point: the person can pick another triage level or bed, or say why they reject it.
   const [level, setLevel] = useState<number | null>(a.action === "triage_level" ? Number(p.level) : null);
   const [bedId, setBedId] = useState<number | null>(a.action === "bed_assignment" ? Number(p.bed_id) : null);
   const [why, setWhy] = useState<string | null>(null);
+  const [rejecting, setRejecting] = useState(false);
+  // Signing is a two-stage commit: the first press opens a strip naming what is being signed, for which patient,
+  // by whom and at what time; only the second press writes it. Nothing offers to undo it afterwards, because
+  // nothing can: the server has approve and reject and no un-approve (api/app/routers/clinical.py).
+  const [confirming, setConfirming] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  // The strip shows the time this would be signed, so it keeps up while the strip sits open. A clock that stopped
+  // when the strip opened would put a time on an attestation that is not the time of the signature.
+  useEffect(() => {
+    if (!confirming) return;
+    setNowMs(Date.now());
+    const t = setInterval(() => setNowMs(Date.now()), 15_000);
+    return () => clearInterval(t);
+  }, [confirming]);
+  // Pressing Reject moves the keyboard to the reasons it just opened, instead of leaving it behind on the button.
+  const firstReason = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (rejecting) firstReason.current?.focus(); }, [rejecting]);
   async function decide(decision: "approve" | "reject") {
     setBusy(true);
     setErr(null);
@@ -102,7 +252,10 @@ export function ApprovalCard({ a, compact = false, onDone }: { a: Approval; comp
       : a.action === "triage_level" && level !== Number(p.level) ? { level }
       : a.action === "bed_assignment" && bedId && bedId !== Number(p.bed_id) ? { bed_id: bedId } : null;
     try {
+      // `decided_by` is the name the record keeps, so it is the name the confirm strip shows: what was attested
+      // to and what is written down have to be the same words.
       await post(`/api/approvals/${a.id}/${decision}`, { decided_by: persona.name, role, changes, note: decision === "reject" ? why : null });
+      setConfirming(false);
       await reload();
       onDone?.();
     } catch (e) {
@@ -113,46 +266,87 @@ export function ApprovalCard({ a, compact = false, onDone }: { a: Approval; comp
   }
 
   const decided = a.status !== "pending";
+  const unsafe = medicine && (blocked || stale);
+  // The verdict is only a verdict once the checks are in. Until then the card says nothing about safety either way.
+  const verdict = checking ? null : blocked ? "blocked" : "ready";
+  const waited = minutesSince(a.created_at);
+  const late = decided ? null : waited >= WAIT_RED ? "red" : waited >= WAIT_AMBER ? "amber" : null;
   return (
     <article className={cx(
       "animate-rise rounded-xl border bg-surface",
-      decided ? "border-line" : blocked ? "border-critical-line" : "border-t2-line",
+      decided || checking ? "border-line" : blocked ? "border-critical-line" : "border-t2-line",
+      // How long it has been waiting, drawn on the left edge of the card where the eye enters it.
+      late && "border-l-[3px]",
+      late === "red" ? "border-l-critical" : late === "amber" ? "border-l-t2-edge" : "",
     )}>
-      <div className={cx("rounded-t-xl px-4 py-3", decided ? "" : blocked ? "bg-critical-bg/60" : "bg-t2-bg/70")}>
-        <div className="flex items-center justify-between gap-2 text-[12px] text-muted">
+      <div className={cx("rounded-t-xl px-4 py-3", checking ? "bg-well/60" : decided ? "" : blocked ? "bg-critical-bg/60" : "bg-t2-bg/70")}>
+        <div className="flex items-center justify-between gap-2 text-caption text-muted">
           <span className="flex min-w-0 items-center gap-1.5">
             <Mascot size={18} still />
             <span className="truncate">{agent} suggests</span>
           </span>
           <span className="flex items-center gap-2">
-            <span className="tnum">{ago(a.created_at)}</span>
-            {decided ? <Pill tone={a.status === "approved" ? "ok" : "critical"}>{a.status}</Pill> : <TierBadge tier="T2" short />}
+            <span title={new Date(a.created_at).toLocaleString("en-GB")}
+              className={cx("tnum", late === "red" ? "font-semibold text-critical" : late === "amber" ? "font-semibold text-t2" : "")}>
+              {stamp(a.created_at)}{late ? " waiting" : ""}
+            </span>
+            {decided ? <Pill tone={a.status === "approved" ? "ok" : "critical"}>{a.status}</Pill>
+              : !mine ? <span className="font-medium">Needs a signature</span> : null}
           </span>
         </div>
         <div className="mt-1.5 flex items-start gap-2">
-          <Icon name={d.icon} size={20} className={cx("mt-px", blocked ? "text-critical" : "text-ink-2")} />
+          <Icon name={checking ? "hourglass_top" : blocked ? "block" : d.icon} size={20}
+            className={cx("mt-px", verdict === "blocked" ? "text-critical" : "text-ink-2")} />
           <div className="min-w-0">
-            <h3 className={cx("text-title font-semibold", blocked && "text-critical")}>{d.title}</h3>
-            <div className="mt-1"><PatientLine p={patient(a.patient_id)} size="sm" /></div>
-            {genes.length > 0 && <GeneChips items={genes} detail className="mt-1.5" />}
+            <h3 className={cx("text-title font-semibold", verdict === "blocked" && "text-critical")}>
+              {verdict === "blocked" && medicine ? "Unsafe medicine blocked" : d.title}
+            </h3>
+            {checking && <p className="text-body font-medium text-ink-2">Checking this medicine against this patient’s genes, kidneys and allergies…</p>}
+            {verdict === "blocked" && medicine && <p className="text-body font-medium text-critical">Do not give {p.drug} to this patient.</p>}
+            <div className="mt-1"><PatientLine p={pat} size="sm" /></div>
+            {/* On a medicine card the check list below carries the prose, so the chip is evidence only. */}
+            {genes.length > 0 && <GeneChips items={genes} detail={!medicine} className="mt-1.5" />}
           </div>
         </div>
       </div>
 
       <div className="space-y-3 px-4 py-3">
-        {p.warnings?.length > 0 && (
-          <p className="flex items-start gap-2 rounded-lg bg-critical-bg px-3 py-2 text-critical">
-            <Icon name="warning" size={16} className="mt-px" fill />
-            {p.warnings.join(" ")}
+        {/* The signer sees all four facts here, without opening the patient. */}
+        {/* Three facts in one grammar. The allergy chip is not repeated here: the patient header above this card
+            already carries it, and three copies of the same chip on one screen read as three different facts. */}
+        {medicine && pat && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-caption">
+            <AllergyValue p={pat} />
+            <KidneyValue p={pat} />
+            <span><span className="text-muted">Weight </span>{pat.weight_kg == null ? "not recorded" : `${pat.weight_kg} kg`}</span>
+          </div>
+        )}
+        {!checking && reasons.length > 0 && (
+          <div className="flex items-start gap-2 rounded-lg bg-critical-bg px-3 py-2 text-critical">
+            <Icon name="warning" size={16} className="mt-px shrink-0" fill />
+            <span className="min-w-0">{reasons.map((w) => <span key={w} className="block">{w}</span>)}</span>
+          </div>
+        )}
+        {!checking && medicine && stale && (
+          <p className="flex items-start gap-2 rounded-lg border border-t2-line bg-t2-bg px-3 py-2 text-body font-semibold text-t2">
+            <Icon name="error" size={16} className="mt-px shrink-0" fill />
+            The record has changed since this was drafted, so the dose no longer matches. Reject it and draft it again.
           </p>
         )}
+        {/* When it is blocked the headline and the line under the buttons already say what to do: say it once.
+            While the checks are still running the row is held empty rather than filled with a verdict that is
+            about to change. */}
+        {medicine && (checking
+          ? <div aria-hidden className="h-[68px] animate-shimmer rounded-[12px] bg-well" />
+          : <CheckGrid checks={checks} hideAdvice={blocked} />)}
+        {medicine && <OrderTrack a={a} />}
         {a.action === "imaging_order" && p.reason && <p className="text-ink-2">{p.reason}</p>}
         {open && (p.steps || p.reasons) && (
           <div className="rounded-lg bg-canvas px-3 py-2.5">
             <p className="mb-1.5 flex items-center gap-1.5 text-label font-semibold uppercase text-faint">
-              <Icon name="function" size={14} /> Deterministic rule {a.action === "triage_level" && <span className="normal-case tracking-normal">· score {p.score}</span>}
+              <Icon name="function" size={14} /> How this was worked out {a.action === "triage_level" && <span className="normal-case tracking-normal">· score {p.score}</span>}
             </p>
-            <ol className="space-y-1 text-[12.5px] text-ink-2">
+            <ol className="space-y-1 text-body text-ink-2">
               {(p.steps ?? p.reasons).map((s: string, i: number) => (
                 <li key={s} className="flex gap-2"><span className="w-4 shrink-0 text-faint tnum">{i + 1}</span>{s}</li>
               ))}
@@ -160,11 +354,14 @@ export function ApprovalCard({ a, compact = false, onDone }: { a: Approval; comp
             </ol>
           </div>
         )}
-        {open && a.rationale && a.action !== "imaging_order" && (
-          <p className="border-l-2 border-line pl-3 text-[12.5px] italic text-muted">{a.rationale}</p>
+        {/* When a rule blocks the medicine, the rule's words are the whole story: the model's are not shown. */}
+        {/* The model's words are held back with everything else until the checks are in: shown now and taken away
+            when the verdict lands is the same flip the rest of the card avoids. */}
+        {open && a.rationale && a.action !== "imaging_order" && !unsafe && !checking && (
+          <p className="border-l-2 border-line pl-3 text-body italic text-muted">{a.rationale}</p>
         )}
         {compact && (p.steps || p.reasons) && (
-          <button onClick={() => setOpen(!open)} className="flex items-center gap-1 text-[12px] font-medium text-muted hover:text-ink">
+          <button onClick={() => setOpen(!open)} className="flex items-center gap-1 text-caption font-medium text-muted hover:text-ink">
             <Icon name={open ? "expand_less" : "expand_more"} size={16} /> {open ? "Hide" : "Show"} how this was worked out
           </button>
         )}
@@ -172,12 +369,12 @@ export function ApprovalCard({ a, compact = false, onDone }: { a: Approval; comp
 
         {!decided && mine && a.action === "triage_level" && (
           <div>
-            <p className="mb-1.5 text-[12px] font-medium text-ink-2">Level to confirm <span className="font-normal text-faint">(suggested {p.level})</span></p>
+            <p className="mb-1.5 text-caption font-medium text-ink-2">Level to confirm <span className="font-normal text-faint">(suggested {p.level})</span></p>
             <div className="grid grid-cols-5 gap-1.5">
               {[1, 2, 3, 4, 5].map((l) => (
                 <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(l)} title={TRIAGE_NAME[l]}
                   className={cx("fx-toggle rounded-[10px] border px-1 py-1.5 text-center", level === l ? "border-primary bg-primary-soft" : "border-line hover:border-line-strong")}>
-                  <span className="block text-[15px] font-bold tnum">{l}</span><span className="block truncate text-[10px] text-muted">{TRIAGE_NAME[l]}</span>
+                  <span className="block text-title font-bold tnum">{l}</span><span className="block truncate text-caption text-muted">{TRIAGE_NAME[l]}</span>
                 </button>
               ))}
             </div>
@@ -186,34 +383,100 @@ export function ApprovalCard({ a, compact = false, onDone }: { a: Approval; comp
         {!decided && mine && a.action === "bed_assignment" && (
           <BedPicker value={bedId} onChange={setBedId} patientId={a.patient_id} label="Bed to confirm" />
         )}
-        {!decided && mine && (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[11.5px] text-faint">If you reject, why:</span>
-            {["Not indicated", "Wrong patient", "Already done", "Will do it differently"].map((r) => (
-              <button key={r} type="button" aria-pressed={why === r} onClick={() => setWhy(why === r ? null : r)}
-                className={cx("rounded-full border px-2 py-0.5 text-[11.5px]", why === r ? "border-critical-line bg-critical-bg text-critical" : "border-line text-muted hover:text-ink")}>{r}</button>
+        {/* Sign and Reject only. The reasons open in place on Reject, so they are not in the way of every
+            approval. Chips are 24px tall, 44px to a finger (.tap), real buttons, and take the app's focus ring. */}
+        {!decided && mine && !checking && rejecting && (
+          <div role="group" aria-label="Why you are rejecting it" className="flex flex-wrap items-center gap-1.5">
+            <span className="text-caption text-ink-2">Why are you rejecting it?</span>
+            {["Not indicated", "Wrong patient", "Already done", "Will do it differently", ...(unsafe ? ["Blocked by a safety check"] : [])].map((r, i) => (
+              <button key={r} type="button" ref={i === 0 ? firstReason : undefined} aria-pressed={why === r} onClick={() => setWhy(why === r ? null : r)}
+                className={cx("tap inline-flex min-h-6 items-center rounded-[6px] border px-2 text-caption",
+                  why === r ? "border-critical-line bg-critical-bg text-critical" : "border-line text-muted hover:text-ink")}>{r}</button>
             ))}
           </div>
         )}
-        {!decided && (
+        {/* The second stage of the signature: what is being signed, for whom, by whom, and at what time. The name
+            here is the name the server records as the signer. */}
+        {!decided && mine && confirming && (
+          <div className="grid gap-2 rounded-[12px] border border-primary-line bg-primary-soft/50 px-3.5 py-3">
+            <p className="text-caption font-semibold uppercase tracking-[0.06em] text-faint">You are about to sign</p>
+            <dl className="grid gap-1 text-body">
+              <div className="flex gap-2">
+                <dt className="w-[86px] shrink-0 text-muted">Medicine</dt>
+                <dd className="min-w-0 font-semibold">{d.title}</dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="w-[86px] shrink-0 text-muted">Patient</dt>
+                <dd className="min-w-0 font-semibold">
+                  {pat ? <>{pat.full_name}<span className="ml-1.5 font-normal text-muted tnum">{age(pat.date_of_birth)}{pat.sex} · {pat.mrn}</span></> : "Unknown patient"}
+                </dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="w-[86px] shrink-0 text-muted">Signed by</dt>
+                <dd className="min-w-0 font-semibold">
+                  {persona.name}{persona.title && <span className="ml-1.5 font-normal text-muted">{persona.title}</span>}
+                </dd>
+              </div>
+              <div className="flex gap-2">
+                <dt className="w-[86px] shrink-0 text-muted">Time</dt>
+                <dd className="min-w-0 tnum">{signTime(nowMs)}</dd>
+              </div>
+            </dl>
+            <p className="text-caption text-ink-2">
+              Your name goes on this order. There is no undo: once it is signed, only pharmacy can send it back, and
+              only before the dose is given.
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="primary" icon="check" disabled={busy} onClick={() => decide("approve")}>{busy ? "Signing…" : "Sign"}</Button>
+              <Button variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>Cancel</Button>
+            </div>
+          </div>
+        )}
+        {!decided && !(mine && confirming) && (
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            {mine ? (
-              <>
-                <Button variant="primary" icon="check" disabled={busy || blocked} onClick={() => decide("approve")} title={blocked ? "A contraindicated suggestion cannot be approved" : undefined}>
-                  {a.action === "triage_level" && level !== Number(p.level) ? `Approve as level ${level}` : a.action === "bed_assignment" && bedId !== Number(p.bed_id) ? "Approve with this bed" : "Approve"}
-                </Button>
-                <Button variant="ghost" disabled={busy} onClick={() => decide("reject")}>Reject</Button>
-                {blocked && <span className="text-[12px] text-muted">Blocked by a safety check (gene, kidney or allergy). Reject and choose another drug.</span>}
-              </>
-            ) : (
-              <span className="flex items-center gap-1.5 text-[12px] text-muted">
+            {!mine ? (
+              <span className="flex items-center gap-1.5 text-caption text-muted">
                 <Icon name="hourglass_top" size={15} /> Waiting for {ROLE_LABEL[a.required_role] ?? a.required_role} sign-off
               </span>
+            ) : checking ? (
+              <span className="flex items-center gap-1.5 text-caption text-ink-2">
+                <Icon name="hourglass_top" size={15} /> Checking this medicine. Nothing can be signed until the checks are in.
+              </span>
+            ) : rejecting ? (
+              <>
+                <Button variant="danger" icon="block" className="border border-critical-line bg-critical-bg" disabled={busy} onClick={() => decide("reject")}>Reject order</Button>
+                <Button variant="ghost" disabled={busy} onClick={() => { setRejecting(false); setWhy(null); }}>Keep it for now</Button>
+              </>
+            ) : (
+              <>
+                {!unsafe && (
+                  <Button variant="primary" icon="check" disabled={busy}
+                    onClick={() => (medicine ? setConfirming(true) : decide("approve"))}>
+                    {medicine ? "Sign for this medicine"
+                      : a.action === "triage_level" && level !== Number(p.level) ? `Approve as level ${level}`
+                      : a.action === "bed_assignment" && bedId !== Number(p.bed_id) ? "Sign with this bed" : "Sign"}
+                  </Button>
+                )}
+                {/* Reject is red wherever it appears, and mint is only ever sign-or-proceed. Two pills the same
+                    mint, one reading Approve and the next Reject, is a wrong-button hazard on a night shift. */}
+                <Button variant="danger" icon="block" className={cx(unsafe && "border border-critical-line bg-critical-bg")}
+                  disabled={busy} onClick={() => setRejecting(true)}>Reject</Button>
+                {unsafe && a.patient_id != null && (
+                  <Button icon="medication" onClick={() => { openOnClinical(a.patient_id!); go("patient", a.patient_id!); }}>Choose another medicine</Button>
+                )}
+                {unsafe && (
+                  <span className="text-caption text-ink-2">
+                    {blocked
+                      ? "This medicine is blocked by a safety check. It cannot be signed. Reject it, then choose a safer one."
+                      : "The record has changed, so this order cannot be signed. Reject it and draft it again."}
+                  </span>
+                )}
+              </>
             )}
           </div>
         )}
         {decided && a.decided_by && (
-          <p className="text-[12px] text-muted">
+          <p className="text-caption text-muted">
             {a.status === "approved" ? "Approved" : "Rejected"} by {a.decided_by}{a.decided_at ? `, ${ago(a.decided_at)}` : ""}
           </p>
         )}
@@ -231,10 +494,10 @@ export function PatientBanner({ p, extra, allergies = true }: { p: Patient; extr
           <h2 className="text-heading font-semibold tracking-[-0.015em]">
             {p.full_name} <span className="font-normal text-muted tnum">{age(p.date_of_birth)}{p.sex}</span>
           </h2>
-          <p className="text-[12px] text-muted tnum">{p.mrn} · DOB {new Date(p.date_of_birth).toLocaleDateString("en-GB")}</p>
+          <p className="text-caption text-muted tnum">{p.mrn} · DOB {new Date(p.date_of_birth).toLocaleDateString("en-GB")}</p>
         </div>
       </div>
-      {allergies && <AllergyChip allergies={p.allergies} />}
+      {allergies && <AllergyTag p={p} />}
       {extra}
     </div>
   );

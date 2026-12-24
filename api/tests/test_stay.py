@@ -247,17 +247,29 @@ def test_a_critical_report_must_say_who_was_told_and_reaches_the_orderer(client)
 
 
 def test_pharmacist_queries_then_verifies_and_the_nurse_records_a_missed_dose(client):
+    """Pharmacy first: the dose waits from the moment the doctor signs. The patient is in the ED, so the ED nurse gives it."""
     order = _approve(client, "medication_order")
-    ward, pharm = _as(client, "ward_nurse"), _as(client, "pharmacist")
+    ward, pharm = _as(client, "ed_nurse"), _as(client, "pharmacist")
     give = next(t for t in client.get("/api/tasks", headers=ward).json() if (t["payload"] or {}).get("approval_id") == order["id"])
+    assert (give["status"], give["assigned_role"], give["payload"]["because"]) == ("blocked", "ed_nurse", "pharmacy check")
+    early = client.post(f"/api/tasks/{give['id']}/fulfil", headers=ward, json={"answers": {"outcome": "Given", "time_given": "09:00"}, "done": True})
+    assert early.status_code == 409 and early.json()["detail"] == "Pharmacy has not checked this order yet."
     r = client.post(f"/api/approvals/{order['id']}/query", headers=pharm, json={"reasons": ["Dose"], "note": "Check weight"})
     assert r.status_code == 200, r.text
     tasks = {t["id"]: t for t in client.get("/api/tasks", headers=ward).json()}
     assert tasks[give["id"]]["status"] == "blocked"
-    assert any(t["title"].startswith("Answer pharmacy query") for t in tasks.values())
+    asked = next(t for t in tasks.values() if t["title"].startswith("Answer pharmacy query"))
+    assert asked["payload"]["query_approval_id"] == order["id"]
+    doc = _as(client, "ed_physician")
+    r = client.post(f"/api/approvals/{order['id']}/answer-query", headers=doc, json={"action": "keep", "note": "Weighed today"})
+    assert r.status_code == 200 and r.json()["payload"]["query_reply"]["note"] == "Weighed today", r.text
+    assert next(t for t in client.get("/api/tasks", headers=doc).json() if t["id"] == asked["id"])["status"] == "done"
+    live = next(a for a in client.get("/api/approvals?status=", headers=pharm).json() if a["id"] == order["id"])
+    assert live["safety"]["blocked"] is False and live["safety"]["stale"] is False and len(live["safety"]["checks"]) == 3
     r = client.post(f"/api/approvals/{order['id']}/verify", headers=pharm,
                     json={"supply_from": "Ward stock", "days": 3, "interventions": ["Timing changed"]})
-    assert r.status_code == 200 and r.json()["payload"]["supply_from"] == "Ward stock" and "query" not in r.json()["payload"]
+    assert r.status_code == 200 and r.json()["payload"]["supply_from"] == "Ward stock"
+    assert r.json()["payload"]["query"]["note"] == "Check weight" and "query_reply" in r.json()["payload"]  # the history stays
     g = next(t for t in client.get("/api/tasks", headers=ward).json() if t["id"] == give["id"])
     assert g["status"] == "pending" and g["payload"]["verified"] is True
     form = client.get(f"/api/tasks/{give['id']}/fulfil", headers=ward).json()
@@ -265,7 +277,6 @@ def test_pharmacist_queries_then_verifies_and_the_nurse_records_a_missed_dose(cl
     r = client.post(f"/api/tasks/{give['id']}/fulfil", headers=ward, json={
         "answers": {"outcome": "Not given", "reason_not_given": "Nil by mouth"}, "done": True})
     assert r.status_code == 200 and "Missed dose recorded" in r.json()["did"]
-    doc = _as(client, "ed_physician")
     assert any(m["subject"].startswith("Dose not given") for m in client.get("/api/messages", headers=doc).json())
     tl = client.get(f"/api/patients/{order['patient_id']}/timeline", headers=doc).json()
     assert any(i["title"] == "Dose not given" for i in tl["items"])

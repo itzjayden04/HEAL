@@ -6,7 +6,7 @@ import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { Folder, FolderLeaf, Note } from "@/lib/types";
 import { NoteSheet } from "../notes";
-import { Card, cx, Icon, IconTile, Skeleton, TierBadge } from "../ui";
+import { Button, Card, cx, ErrorNote, Icon, IconTile, Skeleton, TierBadge } from "../ui";
 
 const LEAF_COLOR: Record<string, string> = {
   done: "var(--c-green)", approved: "var(--c-green)", verified: "var(--c-green)", reported: "var(--c-green)", suggested: "var(--c-orange)",
@@ -27,11 +27,11 @@ function LeafRow({ l, onNote }: { l: FolderLeaf; onNote: (id: number) => void })
         <span className="mt-[5px] h-2 w-2 shrink-0 rounded-full" style={{ background: l.flag ? "var(--c-red)" : LEAF_COLOR[l.status] ?? "var(--c-gray)" }} />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1.5">
-            <span className={cx("truncate text-[12.5px] font-medium", l.flag && "text-critical")}>{l.title}</span>
-            <span className="shrink-0 text-[11px] capitalize text-muted">{l.status.replace(/_/g, " ")}</span>
+            <span className={cx("truncate text-body font-medium", l.flag && "text-critical")}>{l.title}</span>
+            <span className="shrink-0 text-caption capitalize text-muted">{l.status.replace(/_/g, " ")}</span>
           </span>
-          {l.detail && <span className="line-clamp-2 block text-[11.5px] text-muted">{l.detail}</span>}
-          <span className="block text-[10.5px] text-faint">{[l.by, l.at && ago(l.at)].filter(Boolean).join(" · ")}</span>
+          {l.detail && <span className="line-clamp-2 block text-caption text-muted">{l.detail}</span>}
+          <span className="block text-caption text-faint">{[l.by, l.at && ago(l.at)].filter(Boolean).join(" · ")}</span>
         </span>
         {l.tier && <span className="mt-0.5"><TierBadge tier={l.tier} short /></span>}
       </Tag>
@@ -41,11 +41,20 @@ function LeafRow({ l, onNote }: { l: FolderLeaf; onNote: (id: number) => void })
 
 export function CaseFolder({ encounterId }: { encounterId: number }) {
   const { approvals, tasks } = useHeal();
-  const { data, reload } = useApi<Folder>(`/api/encounters/${encounterId}/folder?t=${approvals.length}-${tasks.length}`);
-  const { data: notes, reload: reloadNotes } = useApi<Note[]>(`/api/encounters/${encounterId}/notes?t=${approvals.length}-${tasks.length}`);
+  // The key held only the number of approvals and tasks, so signing one (which changes a status, not the
+  // count) left the folder showing the old state. Statuses are in the key now.
+  const stamp = `${approvals.map((a) => a.status[0]).join("")}-${tasks.map((t) => t.status[0]).join("")}`;
+  const { data, error, reload } = useApi<Folder>(`/api/encounters/${encounterId}/folder?t=${stamp}`);
+  const { data: notes, reload: reloadNotes } = useApi<Note[]>(`/api/encounters/${encounterId}/notes?t=${stamp}`);
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [note, setNote] = useState<Note | null>(null);
-  if (!data) return <Card title="Case folder" icon="folder_open"><Skeleton className="h-24" /></Card>;
+  if (!data) return (
+    <Card title="Case folder" icon="folder_open">
+      {error
+        ? <div className="space-y-3"><ErrorNote error={`The case folder did not load. ${error}`} /><Button icon="refresh" onClick={reload}>Try again</Button></div>
+        : <Skeleton className="h-24" />}
+    </Card>
+  );
   const total = data.branches.reduce((n, b) => n + b.leaves.length, 0);
   return (
     <Card title="Case folder" info="Case folder" icon="folder_open" subtitle={`${data.root.mrn} · ${total} item${total === 1 ? "" : "s"}`} bodyClass="px-2 pb-3">
@@ -58,7 +67,7 @@ export function CaseFolder({ encounterId }: { encounterId: number }) {
                 className="flex w-full items-center gap-2.5 rounded-xl px-2 py-1.5 text-left hover:bg-ink/[0.04] disabled:hover:bg-transparent">
                 <IconTile icon={b.icon} size={26} className={cx(!b.leaves.length && "opacity-35")} />
                 <span className={cx("flex-1 font-medium", !b.leaves.length && "text-faint")}>{b.label}</span>
-                <span className="text-[12px] text-muted tnum">{b.leaves.length || ""}</span>
+                <span className="text-caption text-muted tnum">{b.leaves.length || ""}</span>
                 {b.leaves.length > 0 && <Icon name="chevron_right" size={18} className={cx("text-faint transition-transform", isOpen && "rotate-90")} />}
               </button>
               {isOpen && <ul className="animate-rise">{b.leaves.map((l) => <LeafRow key={l.id} l={l} onNote={(id) => setNote(notes?.find((n) => n.id === id) ?? null)} />)}</ul>}

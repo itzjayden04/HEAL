@@ -5,6 +5,7 @@ import os
 os.environ.setdefault("DATABASE_URL", os.environ.get("TEST_DATABASE_URL", "postgresql://heal:heal@localhost:5432/heal_test"))
 
 from app.models import Approval, Patient  # noqa: E402
+from app.routers import clinical  # noqa: E402
 from app.routers.clinical import gene_alerts  # noqa: E402
 
 
@@ -24,7 +25,9 @@ class FakeDb:
         return self.sent
 
 
-def test_gene_alerts_list_blocks_first_and_count_the_impact():
+def test_gene_alerts_list_blocks_first_and_count_the_impact(monkeypatch):
+    monkeypatch.setattr(clinical, "actor", lambda *_: ("Pharm P", "pharmacist"))
+
     def pt(i, name, pgx):
         return Patient(id=i, full_name=name, mrn=f"M{i}", sex="F", allergies=[], pgx=pgx)
 

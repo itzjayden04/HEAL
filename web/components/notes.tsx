@@ -10,7 +10,7 @@ import { Sheet } from "./overlay";
 import { Button, cx, ErrorNote, Icon, Pill } from "./ui";
 
 export function NoteSheet({ note, onClose, onSigned }: { note: Note | null; onClose: () => void; onSigned?: (n: Note) => void }) {
-  const { patient, encounters, reload } = useHeal();
+  const { patient, encounters, reload, persona, role, manifest } = useHeal();
   const [body, setBody] = useState(note?.body ?? "");
   const [editing, setEditing] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -19,6 +19,11 @@ export function NoteSheet({ note, onClose, onSigned }: { note: Note | null; onCl
   const enc = encounters.find((e) => e.id === note.encounter_id);
   const p = enc ? patient(enc.patient_id) : undefined;
   const signed = note.status === "signed";
+  // The server's rule (stay.can_sign_note): the person who asked for the draft, or the work type whose own agent
+  // wrote it. An administrator never signs someone else's draft. A draft just made here has no asker on it yet.
+  const myAgent = role === "admin" ? null : manifest?.manifest.agents?.[0] ?? null;
+  const canSign = note.requested_by == null || note.requested_by === persona.name
+    || (!!myAgent && myAgent === note.drafted_by_agent);
 
   async function sign() {
     setBusy(true); setErr(null);
@@ -38,17 +43,22 @@ export function NoteSheet({ note, onClose, onSigned }: { note: Note | null; onCl
         </div>
         {editing && !signed ? (
           <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={18}
-            className="w-full rounded-card bg-surface p-4 font-mono text-[13px] leading-6 shadow-card outline-none focus:ring-2 focus:ring-primary/40" />
+            className="w-full rounded-card bg-surface p-4 font-mono text-body leading-6 shadow-card" />
         ) : (
-          <article className="whitespace-pre-wrap rounded-card bg-surface p-4 text-[14px] leading-6 shadow-card">{body}</article>
+          <article className="whitespace-pre-wrap rounded-card bg-surface p-4 text-body leading-6 shadow-card">{body}</article>
         )}
-        {!signed && (
-          <p className="flex items-start gap-1.5 text-[12px] text-muted">
+        {!signed && canSign && (
+          <p className="flex items-start gap-1.5 text-caption text-muted">
             <Icon name="info" size={15} className="mt-px" /> The agent only words what is in the record and what you told it. Check every line before you sign.
           </p>
         )}
+        {!signed && !canSign && (
+          <p className="flex items-start gap-1.5 text-caption text-muted">
+            <Icon name="lock" size={15} className="mt-px" /> {note.requested_by ? `Only ${note.requested_by}, or their work type, can sign this draft.` : "Only the person who asked for this draft, or their work type, can sign it."}
+          </p>
+        )}
         {err && <ErrorNote error={err} />}
-        {!signed && (
+        {!signed && canSign && (
           <div className="flex gap-2">
             <Button icon={editing ? "visibility" : "edit"} onClick={() => setEditing(!editing)}>{editing ? "Preview" : "Edit"}</Button>
             <Button variant="primary" icon="draw" className="flex-1" disabled={busy || !body.trim()} onClick={sign}>
@@ -69,9 +79,9 @@ export function NoteRow({ note, onOpen }: { note: Note; onOpen: () => void }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-medium">{note.title}</span>
-        <span className="block truncate text-[12px] text-muted">{note.body.replace(/\s+/g, " ").slice(0, 120)}</span>
+        <span className="block truncate text-caption text-muted">{note.body.replace(/\s+/g, " ").slice(0, 120)}</span>
       </span>
-      <span className="shrink-0 text-[11.5px] text-faint">{ago(note.created_at)}</span>
+      <span className="shrink-0 text-caption text-faint">{ago(note.created_at)}</span>
     </button>
   );
 }

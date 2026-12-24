@@ -34,7 +34,8 @@ export function Button({
       {...rest}
       className={cx(
         "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold disabled:opacity-40",
-        size === "sm" ? "h-7 px-3 text-[12px]" : "h-9 px-4 text-body",
+        // A finger needs 44px; a pointer does not, so the taller size is only on touch screens.
+        size === "sm" ? "h-7 coarse:h-11 px-3 text-caption" : "h-9 coarse:h-11 px-4 text-body",
         BTN[variant], className,
       )}
     >
@@ -47,14 +48,14 @@ export function Button({
 
 export function Kbd({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
-    <kbd className={cx("ml-1 hidden rounded border border-line bg-well px-1 font-mono text-[10px] leading-4 text-muted sm:inline", className)}>
+    <kbd className={cx("ml-1 hidden rounded border border-line bg-well px-1 font-mono text-caption leading-4 text-muted sm:inline", className)}>
       {children}
     </kbd>
   );
 }
 
 export function Card({
-  title, subtitle, icon, action, children, className = "", bodyClass = "p-4", id, info, lift = false,
+  title, subtitle, action, children, className = "", bodyClass = "p-4", id, info, lift = false,
 }: {
   title?: React.ReactNode; subtitle?: React.ReactNode; icon?: string; action?: React.ReactNode; info?: string;
   children: React.ReactNode; className?: string; bodyClass?: string; id?: string; lift?: boolean;
@@ -63,11 +64,16 @@ export function Card({
     <section id={id} className={cx("animate-rise rounded-card bg-surface shadow-card", lift && "lift", className)}>
       {title && (
         <header className="flex items-center justify-between gap-3 px-4 pt-4 pb-1.5">
+          {/* No coloured tile here. A filled icon chip on every heading is the look of a demo dashboard, and with
+              one on each card the colour stops meaning anything; the words carry the section. Tiles are kept where
+              they identify a thing the reader picks from a list, which is what they are for. */}
           <div className="flex min-w-0 items-center gap-2.5">
-            {icon && <IconTile icon={icon} size={26} />}
             <div className="min-w-0">
-              <h2 className="flex items-center gap-1.5 truncate text-title font-semibold tracking-[-0.01em]">{title}{info && <Info term={info} />}</h2>
-              {subtitle && <p className="truncate text-[12px] text-muted">{subtitle}</p>}
+              {/* Section headings wrap; they do not truncate. "Waiting for your sign-off" was being cut to
+                  "Waiting for your sign…" at ordinary widths, and a heading is how a reader knows what they are
+                  looking at — it is the last thing on a card that should be sacrificed for space. */}
+              <h2 className="flex items-center gap-1.5 text-title font-semibold tracking-[-0.01em]">{title}{info && <Info term={info} />}</h2>
+              {subtitle && <p className="text-caption text-muted">{subtitle}</p>}
             </div>
           </div>
           {action}
@@ -84,7 +90,7 @@ export function PageHeader({ eyebrow, title, subtitle, actions, info }: {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        {eyebrow && <p className="mb-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-primary">{eyebrow}</p>}
+        {eyebrow && <p className="mb-1 text-caption font-semibold uppercase tracking-[0.06em] text-primary">{eyebrow}</p>}
         <h1 className="flex items-center gap-2 text-display font-bold tracking-[-0.03em]">{title}{info && <Info term={info} className="mt-1" />}</h1>
         {subtitle && <p className="mt-1 max-w-2xl text-muted">{subtitle}</p>}
       </div>
@@ -93,19 +99,23 @@ export function PageHeader({ eyebrow, title, subtitle, actions, info }: {
   );
 }
 
+// The badge says what it means. T0 to T3 mean nothing to a pharmacist, and "T2" reads as triage 2 on a
+// clinical screen, so the code is shown only where it is the subject: the admin agent pages (`code`).
 const TIER: Record<Tier, { label: string; cls: string; icon: string }> = {
-  T0: { label: "Read", cls: "bg-well text-muted border-line-strong", icon: "visibility" },
-  T1: { label: "Auto", cls: "bg-t1-bg text-t1 border-t1-line", icon: "bolt" },
-  T2: { label: "Needs approval", cls: "bg-t2-bg text-t2 border-t2-line", icon: "front_hand" },
+  T0: { label: "Read only", cls: "bg-well text-muted border-line-strong", icon: "visibility" },
+  T1: { label: "Done for you", cls: "bg-t1-bg text-t1 border-t1-line", icon: "bolt" },
+  T2: { label: "Needs a signature", cls: "bg-t2-bg text-t2 border-t2-line", icon: "front_hand" },
   T3: { label: "Human only", cls: "bg-t3 text-surface border-t3", icon: "lock" },
 };
 
-export function TierBadge({ tier, short = false }: { tier: Tier; short?: boolean }) {
+/** `code` adds the T0-T3 letter: admin agent pages only. `short` is kept so older call sites still build. */
+export function TierBadge({ tier, code = false }: { tier: Tier; code?: boolean; short?: boolean }) {
   const t = TIER[tier];
   return (
-    <span title={`${tier}: ${GLOSSARY[tier] ?? t.label}`} className={cx("inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 text-[10.5px] font-semibold", t.cls)}>
+    <span title={GLOSSARY[tier] ?? t.label} className={cx("inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full border px-1.5 text-caption font-semibold", t.cls)}>
       <Icon name={t.icon} size={12} />
-      {tier}{!short && <span className="font-medium"> {t.label}</span>}
+      {code && <span className="font-mono">{tier}</span>}
+      {t.label}
     </span>
   );
 }
@@ -117,14 +127,16 @@ export const triageText = (l: number) => TRIAGE_TEXT[l] ?? "";
 
 export function TriagePill({ level, withLabel = false }: { level: number | null; withLabel?: boolean }) {
   if (!level) return withLabel
-    ? <span className="inline-flex h-5 items-center rounded-full border border-dashed border-line-strong px-2 text-[11px] text-muted">Untriaged</span>
-    : <span title="Not triaged yet" className="grid h-5 w-5 place-items-center rounded-full border border-dashed border-line-strong text-[11px] text-faint">–</span>;
+    ? <span className="inline-flex h-5 items-center rounded-full border border-dashed border-line-strong px-2 text-caption text-muted">Untriaged</span>
+    : <span title="Not triaged yet" className="grid h-5 w-5 place-items-center rounded-full border border-dashed border-line-strong text-caption text-faint">–</span>;
   return (
     <span title={`Triage ${level}: ${TRIAGE_NAME[level]}`} className="inline-flex items-center gap-1.5">
-      <span className={cx("grid h-5 min-w-5 place-items-center rounded-full px-1 text-[11px] font-bold tnum", level === 3 ? "text-black/80" : "text-white", TRIAGE_BG[level], level === 1 && "animate-pulse-ring")}>
+      {/* Black on every triage colour: 5.2:1 to 11.7:1 light, 5.8:1 to 14.9:1 dark. White failed AA on all
+          five fills (1.8:1 to 4.0:1). The fills themselves are unchanged. */}
+      <span className={cx("grid h-5 min-w-5 place-items-center rounded-full px-1 text-caption font-bold tnum text-black", TRIAGE_BG[level], level === 1 && "animate-pulse-ring")}>
         {level}
       </span>
-      {withLabel && <span className={cx("text-[12px] font-medium", TRIAGE_TEXT[level])}>{TRIAGE_NAME[level]}</span>}
+      {withLabel && <span className={cx("text-caption font-medium", TRIAGE_TEXT[level])}>{TRIAGE_NAME[level]}</span>}
     </span>
   );
 }
@@ -142,7 +154,7 @@ const TONE: Record<Tone, string> = {
 
 export function Pill({ tone = "neutral", icon, children, className = "" }: { tone?: Tone; icon?: string; children: React.ReactNode; className?: string }) {
   return (
-    <span className={cx("inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full px-2 text-[11px] font-medium", TONE[tone], className)}>
+    <span className={cx("inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full px-2 text-caption font-medium", TONE[tone], className)}>
       {icon && <Icon name={icon} size={13} />}
       {children}
     </span>
@@ -157,17 +169,30 @@ export function StatusPill({ status }: { status: string }) {
   return <Pill tone={STATUS[status] ?? "neutral"}>{status.replace(/_/g, " ")}</Pill>;
 }
 
-export function AllergyChip({ allergies }: { allergies: string[] }) {
-  if (!allergies.length) return <Pill tone="ok" icon="check">NKDA</Pill>;
+/**
+ * An empty list is not a confirmed "no allergies": today nobody asking and the patient having none look the
+ * same in the record. So an empty list is neutral and says so, never a green tick. Pass `status` once the
+ * record can tell the two apart (PatientOut.allergy_status).
+ */
+export function AllergyChip({ allergies, status }: { allergies: string[]; status?: "recorded" | "none_confirmed" | "not_confirmed" | null }) {
+  if (!allergies.length) {
+    // null: the reader's role may not see clinical detail, so the list is empty for them, not for the
+    // patient. That must never read as "no allergies".
+    if (status === null) return <Pill tone="neutral" icon="lock">Allergies not shown for your role</Pill>;
+    if (status === "none_confirmed") return <Pill tone="ok" icon="check">No known allergies, confirmed</Pill>;
+    return <Pill tone="neutral" icon="help">Allergies not confirmed</Pill>;
+  }
   return (
-    <span className="inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full border border-critical-line bg-critical-bg px-2 text-[11px] font-semibold capitalize text-critical">
+    <span className="inline-flex h-5 items-center gap-1 whitespace-nowrap rounded-full border border-critical-line bg-critical-bg px-2 text-caption font-semibold capitalize text-critical">
       <Icon name="warning" size={13} />
       {allergies.map((a) => (a.length <= 5 ? a.toUpperCase() : a)).join(", ")}
     </span>
   );
 }
 
-const TONE_COLOR = { critical: "var(--c-red)", warn: "var(--c-orange)", ok: "var(--c-green)", info: "var(--c-blue)" } as const;
+// The semantic tokens, not the iOS system colours: #ff9500 orange on paper measured 2.12:1, so an amber
+// figure could not be read. These four clear 4.5:1 on canvas, surface and well in both themes.
+const TONE_COLOR = { critical: "var(--c-critical)", warn: "var(--c-t2)", ok: "var(--c-ok)", info: "var(--c-t1)" } as const;
 
 export type Weight = "hero" | "major" | "minor";
 
@@ -181,22 +206,20 @@ export function Stat({ label, value, hint, icon, tone, ring, info, weight = "maj
   const alarm = tone === "critical" && value !== 0 && value !== "0";
   const Tag = onClick ? "button" : "div";
   if (weight === "hero") {
+    // No tinted gradient and no 120px ghost glyph behind the number: decoration that said nothing and made a
+    // work screen look like a sales dashboard. The figure, its name and the ring are the whole card.
     return (
-      <Tag onClick={onClick} style={{ ["--tint" as string]: color }}
-        className={cx("lift relative col-span-2 @xl/page:col-span-3 @4xl/page:col-span-2 flex items-center gap-5 overflow-hidden rounded-card px-5 py-4 text-left shadow-card", onClick && "cursor-pointer")}>
-        <span aria-hidden className="absolute inset-0 bg-surface" />
-        <span aria-hidden className="absolute inset-0" style={{ background: `linear-gradient(120deg, color-mix(in srgb, ${color} 13%, transparent), transparent 65%)` }} />
-        {icon && <span aria-hidden className="absolute -right-3 -bottom-6 opacity-[0.07]" style={{ color }}><Icon name={icon} size={120} fill /></span>}
+      <Tag onClick={onClick}
+        className={cx("lift relative col-span-2 @xl/page:col-span-3 @4xl/page:col-span-2 flex items-center gap-5 overflow-hidden rounded-card bg-surface px-5 py-4 text-left shadow-card", onClick && "cursor-pointer")}>
         <div className="relative min-w-0 flex-1">
-          <div className="flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.05em]" style={{ color }}>
+          <div className={cx("flex items-center gap-2 text-caption font-semibold uppercase tracking-[0.05em]", tone ? "" : "text-muted")} style={tone ? { color } : undefined}>
             {alarm && <span className="h-2 w-2 rounded-full animate-pulse-ring" style={{ background: color }} />}
             <span className="truncate">{label}</span>{info && <Info term={info} />}
           </div>
-          <div className="mt-1 text-[44px] leading-[48px] font-bold tracking-[-0.04em] tnum" style={tone ? { color } : undefined}><CountText value={value} /></div>
-          {hint && <div className="mt-0.5 truncate text-[12.5px] text-muted">{hint}</div>}
+          <div className="mt-1 text-display-lg font-bold tracking-[-0.04em] tnum" style={tone ? { color } : undefined}><CountText value={value} /></div>
+          {hint && <div className="mt-0.5 truncate text-body text-muted">{hint}</div>}
         </div>
-        {ring != null ? <Ring value={ring} color={color} size={76} stroke={7} icon={icon} />
-          : icon && <span className="relative"><IconTile icon={icon} color={color} size={48} /></span>}
+        {ring != null && <Ring value={ring} color={color} size={76} stroke={7} icon={icon} />}
       </Tag>
     );
   }
@@ -206,15 +229,15 @@ export function Stat({ label, value, hint, icon, tone, ring, info, weight = "maj
       alarm && "ring-1 ring-critical-line", onClick && "cursor-pointer")}>
       {alarm && <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-critical" />}
       <div className="min-w-0 flex-1">
-        <div className={cx("flex items-center gap-2 font-medium text-muted", minor ? "text-[11.5px]" : "text-[12px]")}>
+        <div className={cx("flex items-center gap-2 font-medium text-muted", minor ? "text-caption" : "text-caption")}>
           {icon && ring == null && <IconTile icon={icon} color={color} size={minor ? 18 : 22} />}
           <span className="truncate">{label}</span>
           {info && <Info term={info} />}
         </div>
-        <div className={cx("font-bold tracking-[-0.03em] tnum", minor ? "mt-1 text-[20px] leading-6 text-ink-2" : "mt-1.5 text-[26px] leading-8")} style={tone && !minor ? { color } : undefined}>
+        <div className={cx("font-bold tracking-[-0.03em] tnum", minor ? "mt-1 text-heading leading-6 text-ink-2" : "mt-1.5 text-display leading-8")} style={tone && !minor ? { color } : undefined}>
           <CountText value={value} />
         </div>
-        {hint && <div className="truncate text-[12px] text-muted">{hint}</div>}
+        {hint && <div className="truncate text-caption text-muted">{hint}</div>}
       </div>
       {ring != null && <Ring value={ring} color={color} size={minor ? 40 : 52} icon={icon} />}
     </Tag>
@@ -225,6 +248,48 @@ export function Stat({ label, value, hint, icon, tone, ring, info, weight = "maj
  *  each. On a mid-width page the hero gets its own row over three equal cards; on a phone, two columns. */
 export function StatGrid({ children, className = "mb-6" }: { children: React.ReactNode; className?: string }) {
   return <div className={cx("stagger grid grid-cols-2 gap-3 @xl/page:grid-cols-3 @4xl/page:grid-cols-5", className)}>{children}</div>;
+}
+
+export interface Figure {
+  label: string; value: React.ReactNode; hint?: React.ReactNode; info?: string;
+  /** Colour only when somebody has to act on this number. Leave it out otherwise. */
+  tone?: "warn" | "critical" | "ok" | "info";
+  /** Makes the figure a button, normally to filter the list below it. */
+  onClick?: () => void;
+  active?: boolean;
+}
+
+/**
+ * One slim line of figures over a list: number, then what it counts. Hairlines between them, no cards, no
+ * gradient, no glyph. This replaces the big card row that used to open almost every screen and pushed the
+ * actual work below the fold. Leave it out entirely where the numbers tell nobody anything.
+ */
+export function Figures({ items, className = "mb-5" }: { items: (Figure | false | null | undefined)[]; className?: string }) {
+  const list = items.filter(Boolean) as Figure[];
+  if (!list.length) return null;
+  return (
+    <div className={cx("flex flex-wrap items-stretch gap-y-3 rounded-card bg-surface px-1 py-3 shadow-card", className)}>
+      {list.map((f) => {
+        const color = f.tone ? TONE_COLOR[f.tone] : undefined;
+        const body = (
+          <>
+            <span className="flex items-center gap-1 text-caption font-medium text-muted">
+              <span className="truncate">{f.label}</span>{f.info && <Info term={f.info} />}
+            </span>
+            <span className="mt-0.5 block text-heading leading-6 font-bold tracking-[-0.02em] tnum" style={color ? { color } : undefined}>{f.value}</span>
+            {f.hint && <span className="block truncate text-caption text-muted">{f.hint}</span>}
+          </>
+        );
+        return (
+          <div key={f.label} className="min-w-0 flex-1 basis-[7.5rem] border-l border-line first:border-l-0">
+            {f.onClick
+              ? <button onClick={f.onClick} aria-pressed={f.active} className={cx("block w-full rounded-[10px] px-3 py-1 text-left hover:bg-well", f.active && "bg-well")}>{body}</button>
+              : <div className="px-3 py-1">{body}</div>}
+          </div>
+        );
+      })}
+    </div>
+  );
 }
 
 /** Labelled facts in a tidy grid instead of a sentence joined with dots. */
@@ -267,18 +332,29 @@ export function Ring({ value, color = "var(--c-primary)", size = 44, stroke = 5,
 
 /** iOS Settings-style rounded square with a white symbol. */
 const TILE_COLORS: Record<string, string> = {
-  home: "var(--c-gray)", front_hand: "var(--c-orange)", task_alt: "var(--c-green)", checklist: "var(--c-indigo)",
-  monitor_heart: "var(--c-red)", ecg_heart: "var(--c-red)", emergency: "var(--c-red)", groups: "var(--c-blue)",
-  dashboard: "var(--c-blue)", assignment_ind: "var(--c-teal)", radiology: "var(--c-purple)", description: "var(--c-purple)",
-  medication: "var(--c-mint)", menu_book: "var(--c-teal)", bed: "var(--c-green)", king_bed: "var(--c-green)",
-  sync_alt: "var(--c-indigo)", logout: "var(--c-pink)", shield_person: "var(--c-gray)", receipt_long: "var(--c-gray)",
-  inbox: "var(--c-blue)", hub: "var(--c-primary)", auto_awesome: "var(--c-purple)", history: "var(--c-gray)",
-  notifications: "var(--c-red)", smart_toy: "var(--c-indigo)", bolt: "var(--c-blue)", visibility: "var(--c-gray)",
-  folder_open: "var(--c-blue)", person_add: "var(--c-teal)", badge: "var(--c-teal)", stethoscope: "var(--c-blue)",
-  chair: "var(--c-orange)", schedule: "var(--c-indigo)", hourglass_top: "var(--c-orange)", check_circle: "var(--c-green)",
-  manage_accounts: "var(--c-gray)", group: "var(--c-blue)", science: "var(--c-purple)", content_cut: "var(--c-pink)",
+  home: "var(--c-gray-deep)", front_hand: "var(--c-orange-deep)", task_alt: "var(--c-green-deep)", checklist: "var(--c-indigo-deep)",
+  monitor_heart: "var(--c-red-deep)", ecg_heart: "var(--c-red-deep)", emergency: "var(--c-red-deep)", groups: "var(--c-blue-deep)",
+  dashboard: "var(--c-blue-deep)", assignment_ind: "var(--c-teal-deep)", radiology: "var(--c-purple-deep)", description: "var(--c-purple-deep)",
+  medication: "var(--c-mint-deep)", menu_book: "var(--c-teal-deep)", bed: "var(--c-green-deep)", king_bed: "var(--c-green-deep)",
+  sync_alt: "var(--c-indigo-deep)", logout: "var(--c-pink-deep)", shield_person: "var(--c-gray-deep)", receipt_long: "var(--c-gray-deep)",
+  inbox: "var(--c-blue-deep)", hub: "var(--c-primary)", auto_awesome: "var(--c-purple-deep)", history: "var(--c-gray-deep)",
+  notifications: "var(--c-red-deep)", smart_toy: "var(--c-indigo-deep)", bolt: "var(--c-blue-deep)", visibility: "var(--c-gray-deep)",
+  folder_open: "var(--c-blue-deep)", person_add: "var(--c-teal-deep)", badge: "var(--c-teal-deep)", stethoscope: "var(--c-blue-deep)",
+  chair: "var(--c-orange-deep)", schedule: "var(--c-indigo-deep)", hourglass_top: "var(--c-orange-deep)", check_circle: "var(--c-green-deep)",
+  manage_accounts: "var(--c-gray-deep)", group: "var(--c-blue-deep)", science: "var(--c-purple-deep)", content_cut: "var(--c-pink-deep)",
 };
-export function IconTile({ icon, color, size = 28, className = "" }: { icon: string; color?: string; size?: number; className?: string }) {
+/** `neutral` drops the colour: for menus and lists, where a colour would say something it does not mean. */
+export function IconTile({ icon, color, size = 28, className = "", neutral = false, active = false }: {
+  icon: string; color?: string; size?: number; className?: string; neutral?: boolean; active?: boolean;
+}) {
+  if (neutral) {
+    return (
+      <span className={cx("grid shrink-0 place-items-center", active ? "bg-primary/15 text-primary" : "bg-well text-ink-2", className)}
+        style={{ width: size, height: size, borderRadius: size * 0.28 }}>
+        <Icon name={icon} size={size * 0.62} fill />
+      </span>
+    );
+  }
   return (
     <span className={cx("grid shrink-0 place-items-center text-white", className)}
       style={{ width: size, height: size, borderRadius: size * 0.28, background: color ?? TILE_COLORS[icon] ?? "var(--c-primary)" }}>
@@ -287,13 +363,12 @@ export function IconTile({ icon, color, size = 28, className = "" }: { icon: str
   );
 }
 
-const AVATAR_TONES = ["var(--c-teal)", "var(--c-blue)", "var(--c-indigo)", "var(--c-orange)", "var(--c-pink)", "var(--c-green)"];
+/** One neutral avatar. A colour per person sat beside triage and allergy colours and meant nothing. */
 export function Avatar({ name, size = 32, className = "" }: { name: string; size?: number; className?: string }) {
   const text = name.split(/\s+/).filter((w) => /^[A-Za-z]/.test(w) && !/^(Dr\.?|RN|PharmD)$/.test(w.replace(",", ""))).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-  const tone = AVATAR_TONES[[...name].reduce((a, c) => a + c.charCodeAt(0), 0) % AVATAR_TONES.length];
   return (
-    <span className={cx("grid shrink-0 place-items-center rounded-full font-semibold text-white", className)}
-      style={{ width: size, height: size, fontSize: size * 0.38, background: `linear-gradient(160deg, color-mix(in srgb, ${tone} 75%, white), ${tone})` }}>
+    <span className={cx("grid shrink-0 place-items-center rounded-full bg-well font-semibold text-ink-2 ring-1 ring-line-strong", className)}
+      style={{ width: size, height: size, fontSize: size * 0.38 }}>
       {text}
     </span>
   );
@@ -303,12 +378,22 @@ export function Tabs<T extends string>({ tabs, value, onChange, className = "" }
   tabs: { id: T; label: string; count?: number }[]; value: T; onChange: (v: T) => void; className?: string;
 }) {
   return (
-    <div role="tablist" className={cx("flex gap-5 overflow-x-auto border-b border-line", className)}>
+    // overflow-y-hidden and scrollbar-none: the row scrolls sideways without growing a stray vertical bar.
+    <div role="tablist" className={cx("flex gap-5 overflow-x-auto overflow-y-hidden scrollbar-none border-b border-line", className)}
+      onKeyDown={(e) => {
+        const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        const next = (tabs.findIndex((t) => t.id === value) + step + tabs.length) % tabs.length;
+        onChange(tabs[next].id);
+        e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus();
+      }}>
       {tabs.map((t) => (
         <button
           key={t.id}
           role="tab"
           aria-selected={value === t.id}
+          tabIndex={value === t.id ? 0 : -1}
           onClick={() => onChange(t.id)}
           className={cx(
             "fx-toggle -mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 pb-2.5 text-body font-medium",
@@ -316,7 +401,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, className = "" }
           )}
         >
           {t.label}
-          {t.count != null && <span className={cx("rounded-full px-1.5 text-[11px] tnum", value === t.id ? "bg-primary-soft text-primary" : "bg-well text-muted")}>{t.count}</span>}
+          {t.count != null && <span className={cx("rounded-full px-1.5 text-caption tnum", value === t.id ? "bg-primary-soft text-primary" : "bg-well text-muted")}>{t.count}</span>}
         </button>
       ))}
     </div>
@@ -334,12 +419,14 @@ export function Segmented<T extends string>({ options, value, onChange }: {
           onClick={() => onChange(o.id)}
           aria-pressed={value === o.id}
           className={cx(
-            "fx-toggle flex h-7 items-center gap-1.5 rounded-[7px] px-3 text-[12px] font-semibold",
+            "fx-toggle flex h-7 coarse:h-11 items-center gap-1.5 rounded-[7px] px-3 text-caption font-semibold",
             value === o.id ? "bg-seg text-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-muted hover:text-ink",
           )}
         >
           {o.label}
-          {o.count != null && <span className="text-faint tnum">{o.count}</span>}
+          {/* The selected segment's background is --c-seg, which in dark mode was the same grey as faint:
+              the count was invisible (1.00:1). Selected counts follow the label instead (5.50:1 dark). */}
+          {o.count != null && <span className={cx("tnum", value === o.id ? "text-ink" : "text-muted")}>{o.count}</span>}
         </button>
       ))}
     </div>
@@ -350,7 +437,8 @@ export function SearchInput({ value, onChange, placeholder, className = "" }: {
   value: string; onChange: (v: string) => void; placeholder: string; className?: string;
 }) {
   return (
-    <label className={cx("flex h-9 items-center gap-2 rounded-[10px] bg-well px-2.5 text-muted focus-within:ring-2 focus-within:ring-primary/25", className)}>
+    // focus-ring: one solid primary outline round the whole field, not a 25% tint (which measured 1.35:1).
+    <label className={cx("focus-ring flex h-9 coarse:h-11 items-center gap-2 rounded-[10px] bg-well px-2.5 text-muted", className)}>
       <Icon name="search" size={17} />
       <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="min-w-0 flex-1 bg-transparent text-body text-ink outline-none placeholder:text-faint" />
     </label>
@@ -372,7 +460,8 @@ export function Empty({ icon = "check_circle", title, children, action }: {
 
 export function ErrorNote({ error }: { error: string }) {
   return (
-    <p className="flex items-start gap-2 rounded-xl border border-critical-line bg-critical-bg px-3 py-2 text-critical">
+    // role="alert": a screen reader hears the failure instead of it only appearing on screen.
+    <p role="alert" className="flex items-start gap-2 rounded-xl border border-critical-line bg-critical-bg px-3 py-2 text-critical">
       <Icon name="error" size={17} className="mt-px" />
       {error}
     </p>
@@ -386,7 +475,7 @@ export function Skeleton({ className = "" }: { className?: string }) {
 export function Field({ label, hint, children, className = "", info }: { label: string; hint?: string; children: React.ReactNode; className?: string; info?: string }) {
   return (
     <label className={cx("block", className)}>
-      <span className="mb-1 flex items-baseline justify-between text-[12px] font-medium text-ink-2">
+      <span className="mb-1 flex items-baseline justify-between text-caption font-medium text-ink-2">
         <span className="flex items-center gap-1">{label}{info && <Info term={info} />}</span>
         {hint && <span className="font-normal text-faint">{hint}</span>}
       </span>
@@ -400,7 +489,7 @@ export function Chip({ on, onClick, disabled, tone, children }: { on: boolean; o
   const onCls = tone === "critical" ? "border-critical bg-critical-bg text-critical" : tone === "warn" ? "border-t2-line bg-t2-bg text-t2" : "border-primary bg-primary/12 text-ink";
   return (
     <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick}
-      className={cx("fx-toggle min-h-9 rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors disabled:cursor-default",
+      className={cx("fx-toggle min-h-9 coarse:min-h-11 rounded-full border px-3.5 py-1.5 text-body font-medium transition-colors disabled:cursor-default",
         on ? onCls : "border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink disabled:hover:border-line")}>
       {children}
     </button>
@@ -411,15 +500,69 @@ export function Chip({ on, onClick, disabled, tone, children }: { on: boolean; o
 export function ChipField({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <div role="group" aria-label={label}>
-      <p className="mb-1 text-[12px] font-medium text-ink-2">{label}</p>
+      <p className="mb-1 text-caption font-medium text-ink-2">{label}</p>
       <div className="flex flex-wrap gap-1.5">{children}</div>
-      {hint && <p className="mt-1 text-[11.5px] text-faint">{hint}</p>}
+      {hint && <p className="mt-1 text-caption text-faint">{hint}</p>}
     </div>
   );
 }
 
+/** A set of choices as an inset grouped list, the way a phone asks you to pick from a handful of things: one row
+ *  each, a tick on what is chosen. A wrapped grid of pills gives every option the weight of a button, so a form
+ *  of them competes with the one real action on the screen; rows read top to bottom and settle down. */
+export function ChoiceList({ label, hint, options, selected, onPick, multiple = false, tone, collapse = false }: {
+  label: string; hint?: string; options: string[]; selected: string[]; onPick: (value: string) => void;
+  multiple?: boolean; tone?: "warn"; collapse?: boolean;
+}) {
+  const [open, setOpen] = useState(!collapse);
+  // Closed, the row says what is chosen, as a phone's settings do. A choice with a sensible default does not need
+  // to spend ten rows of the screen proving the other nine exist.
+  if (collapse && !open) {
+    const value = !selected.length ? "None"
+      : selected.length === 1 ? selected[0] : `${selected.length} chosen`;
+    return (
+      <div>
+        <button type="button" onClick={() => setOpen(true)} aria-expanded={false}
+          className="flex min-h-11 w-full items-center gap-3 rounded-[12px] bg-surface px-3.5 text-left transition-colors hover:bg-well">
+          <span className="shrink-0 text-title">{label}</span>
+          <span className="min-w-0 flex-1 truncate text-right text-title text-muted">{value}</span>
+          <Icon name="chevron_right" size={18} className="shrink-0 text-faint" />
+        </button>
+        {hint && <p className="mt-1.5 px-0.5 text-caption text-faint">{hint}</p>}
+      </div>
+    );
+  }
+  return (
+    <div role="group" aria-label={label}>
+      <p className="mb-1.5 flex items-center px-0.5 text-body font-medium text-muted">
+        <span className="flex-1">{label}</span>
+        {collapse && <button type="button" onClick={() => setOpen(false)} className="font-semibold text-primary">Done</button>}
+      </p>
+      <ul className="overflow-hidden rounded-[12px] bg-surface">
+        {options.map((o, i) => {
+          const on = selected.includes(o);
+          return (
+            <li key={o}>
+              <button type="button" role={multiple ? "checkbox" : "radio"} aria-checked={on}
+                onClick={() => { onPick(o); if (collapse && !multiple) setOpen(false); }}
+                className="flex w-full items-center px-3.5 text-left transition-colors hover:bg-well">
+                <span className={cx("flex min-h-11 min-w-0 flex-1 items-center gap-3 py-2", i > 0 && "border-t border-line")}>
+                  <span className={cx("min-w-0 flex-1 text-title", on && "font-medium")}>{o}</span>
+                  {on && <Icon name="check" size={19} className={cx("shrink-0", tone === "warn" ? "text-t2" : "text-primary")} />}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {hint && <p className="mt-1.5 px-0.5 text-caption text-faint">{hint}</p>}
+    </div>
+  );
+}
+
+// No outline-none: the field keeps the app's one focus ring (2px solid primary) from globals.css.
 export const inputCls =
-  "h-10 w-full rounded-[10px] border border-line bg-surface px-3 text-body text-ink outline-none transition-colors placeholder:text-faint focus:border-primary focus:ring-2 focus:ring-primary/10";
+  "h-10 w-full rounded-[10px] border border-line bg-surface px-3 text-body text-ink transition-colors placeholder:text-faint focus:border-primary";
 
 export function Dot({ className = "bg-ok" }: { className?: string }) {
   return <span className={cx("inline-block h-1.5 w-1.5 shrink-0 rounded-full", className)} />;
@@ -452,11 +595,11 @@ export function Info({ term, text, children, label, className = "", align = "cen
       <button type="button" aria-label={label ?? `What is ${term ?? "this"}?`} aria-expanded={open}
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(!open); }}
         onFocus={() => setOpen(true)} onBlur={() => setOpen(false)}
-        className="grid h-5 w-5 place-items-center rounded-full text-faint transition-colors hover:bg-well hover:text-primary focus-visible:text-primary">
+        className="tap grid h-5 w-5 place-items-center rounded-full text-muted transition-colors hover:bg-well hover:text-primary focus-visible:text-primary">
         <Icon name="info" size={15} />
       </button>
       {open && (
-        <span role="tooltip" className={cx("absolute bottom-full z-[60] mb-1.5 w-64 rounded-xl glass-dark px-3 py-2 text-left text-[12px] leading-[17px] font-normal normal-case tracking-normal text-white animate-rise",
+        <span role="tooltip" className={cx("absolute bottom-full z-[60] mb-1.5 w-64 rounded-xl glass-dark px-3 py-2 text-left text-caption font-normal normal-case tracking-normal text-white animate-rise",
           align === "end" ? "right-0" : "left-1/2 -translate-x-1/2")}>
           {term && <span className="mb-0.5 block font-semibold">{term}</span>}
           {body}

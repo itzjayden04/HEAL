@@ -20,6 +20,8 @@ class PatientOut(ORM):
     pgx: list[dict] | None = None
     phone: str | None = None
     profile: dict[str, Any] | None = None
+    # "recorded" / "none_confirmed" / "not_confirmed" (app/dosing.py). Null when this work type may not see allergies.
+    allergy_status: str | None = None
 
 
 class BedOut(ORM):
@@ -75,6 +77,8 @@ class ApprovalOut(ORM):
     decided_at: datetime | None
     decision_note: str | None
     created_at: datetime
+    # GET /approvals only: a medicine order not yet given, checked again now (dosing.safety_now). Never stored.
+    safety: dict[str, Any] | None = None
 
 
 class DecisionIn(BaseModel):
@@ -150,6 +154,11 @@ class DrugOut(ORM):
     renal_egfr_threshold: float | None
     renal_factor: float | None
     allergy_group: str | None
+    gene_rules: list[str] = []  # genes with a rule for this medicine (app/pgx.py)
+    # GET /formulary?patient_id= only: this medicine checked against that patient (dosing.checks_for), so a screen
+    # never keeps its own copy of the allergy or gene rules. null without patient_id, and for a work type that
+    # may not see clinical data. {"patient_id", "checks": [{key, state, note}] x3, "state", "note"}.
+    for_patient: dict[str, Any] | None = None
 
 
 class RegisterIn(BaseModel):
@@ -158,6 +167,7 @@ class RegisterIn(BaseModel):
     sex: str
     weight_kg: float | None = None
     allergies: list[str] = []
+    allergies_confirmed: bool = False  # someone asked, and the patient has no known allergies
     phone: str | None = None
     chief_complaint: str
     registered_by: str | None = None

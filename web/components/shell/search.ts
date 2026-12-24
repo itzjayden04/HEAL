@@ -55,7 +55,7 @@ export function searchAll(h: Heal, tools: Tool[] | null | undefined, q: string, 
   const pages = [
     { id: "home", label: "Overview", icon: "home" }, { id: "agent", label: "My agent", icon: "smart_toy" },
     ...(h.manifest?.manifest.nav ?? []).map((n) => ({ id: n.id, label: n.label, icon: navIcon(n.icon) })),
-    { id: "requests", label: "Activity", icon: "timeline" }, { id: "activity", label: "Log", icon: "history" }, { id: "notifications", label: "Notifications", icon: "notifications" },
+    { id: "requests", label: "Activity", icon: "timeline" }, { id: "activity", label: "Log", icon: "history" }, { id: "notifications", label: "Inbox", icon: "notifications" },
     { id: "knowledge", label: "Knowledge", icon: "local_library" },
   ].filter((p, i, a) => a.findIndex((x) => x.id === p.id) === i);
   for (const p of pages) add({ id: `page-${p.id}`, kind: "page", icon: p.icon, label: p.label, hint: "Open page", go: [p.id] },
