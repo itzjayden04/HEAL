@@ -1,6 +1,6 @@
 // HEAL design system primitives. Restyle here, not in every screen.
 "use client";
-import { useLayoutEffect, useRef, useState } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import type { Tier } from "@/lib/types";
 import { GLOSSARY } from "./glossary";
 import { Bump, CountText, Glide } from "./motion";
@@ -85,16 +85,23 @@ export function Card({
   );
 }
 
+/** The icon and colour of the page on screen, set once by the shell (app/page.tsx). Null on the overview. */
+export const PageMark = createContext<{ icon: string; hue: string } | null>(null);
+
 /** `subtitle` is for live facts. How a page works goes in `help`, behind the (i), so the page itself stays quiet. */
 export function PageHeader({ eyebrow, title, subtitle, actions, info, help }: {
   eyebrow?: React.ReactNode; title: React.ReactNode; subtitle?: React.ReactNode; actions?: React.ReactNode; info?: string; help?: string;
 }) {
+  const mark = useContext(PageMark);
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-      <div className="min-w-0">
+      <div className="flex min-w-0 items-center gap-3.5">
+        {mark && <HueTile icon={mark.icon} hue={mark.hue} size={52} active className="mark-in hidden sm:grid" />}
+        <div className="min-w-0">
         {eyebrow && <p className="mb-1 text-caption font-semibold uppercase tracking-[0.06em] text-primary">{eyebrow}</p>}
         <h1 className="flex items-center gap-2 text-display font-bold tracking-[-0.03em]">{title}{(info || help) && <Info term={info} text={help} below className="mt-1" />}</h1>
         {subtitle && <p className="mt-1 max-w-2xl text-muted">{subtitle}</p>}
+        </div>
       </div>
       {actions && <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">{actions}</div>}
     </div>
@@ -257,6 +264,8 @@ export interface Figure {
   /** Makes the figure a button, normally to filter the list below it. */
   onClick?: () => void;
   active?: boolean;
+  /** A small tile beside the number, in the given colour. */
+  icon?: string; hue?: string;
 }
 
 /**
@@ -273,17 +282,18 @@ export function Figures({ items, className = "mb-5" }: { items: (Figure | false 
         const color = f.tone ? TONE_COLOR[f.tone] : undefined;
         const body = (
           <>
-            <span className="flex items-center gap-1 text-caption font-medium text-muted">
+            <span className="flex items-center gap-1.5 text-caption font-medium text-muted">
+              {f.icon && <HueTile icon={f.icon} hue={f.hue ?? "var(--h-teal)"} size={22} active={f.active} />}
               <span className="truncate">{f.label}</span>{f.info && <Info term={f.info} />}
             </span>
-            <span className="mt-0.5 block text-heading leading-6 font-bold tracking-[-0.02em] tnum" style={color ? { color } : undefined}><Bump on={typeof f.value === "object" ? null : f.value} className="origin-left">{f.value}</Bump></span>
+            <span className="mt-0.5 block text-heading leading-6 font-bold tracking-[-0.02em] tnum" style={color ? { color } : undefined}><Bump on={typeof f.value === "object" ? null : f.value} className="origin-left"><CountText value={f.value} /></Bump></span>
             {f.hint && <span className="block truncate text-caption text-muted">{f.hint}</span>}
           </>
         );
         return (
           <div key={f.label} className="min-w-0 flex-1 basis-[7.5rem] border-l border-line first:border-l-0">
             {f.onClick
-              ? <button onClick={f.onClick} aria-pressed={f.active} className={cx("block w-full rounded-[10px] px-3 py-1 text-left hover:bg-well", f.active && "bg-well")}>{body}</button>
+              ? <button onClick={f.onClick} aria-pressed={f.active} className={cx("fx-toggle block h-full w-full rounded-[10px] px-3 py-1 text-left hover:bg-well", f.active && "bg-well")}>{body}</button>
               : <div className="px-3 py-1">{body}</div>}
           </div>
         );
@@ -343,6 +353,18 @@ const TILE_COLORS: Record<string, string> = {
   chair: "var(--c-orange-deep)", schedule: "var(--c-indigo-deep)", hourglass_top: "var(--c-orange-deep)", check_circle: "var(--c-green-deep)",
   manage_accounts: "var(--c-gray-deep)", group: "var(--c-blue-deep)", science: "var(--c-purple-deep)", content_cut: "var(--c-pink-deep)",
 };
+/** A tile in a page's own colour (lib/roles.ts viewHue): tinted at rest, filled when it is the one you are on. */
+export function HueTile({ icon, hue, size = 28, active = false, className = "" }: {
+  icon: string; hue: string; size?: number; active?: boolean; className?: string;
+}) {
+  return (
+    <span className={cx("hue-tile grid shrink-0 place-items-center", active && "is-on", className)}
+      style={{ width: size, height: size, borderRadius: size * 0.28, ["--hue" as string]: hue }}>
+      <Icon name={icon} size={size * 0.62} fill />
+    </span>
+  );
+}
+
 /** `neutral` drops the colour: for menus and lists, where a colour would say something it does not mean. */
 export function IconTile({ icon, color, size = 28, className = "", neutral = false, active = false }: {
   icon: string; color?: string; size?: number; className?: string; neutral?: boolean; active?: boolean;
@@ -474,7 +496,7 @@ export function ErrorNote({ error }: { error: string }) {
 }
 
 export function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={cx("animate-shimmer rounded-md bg-well", className)} />;
+  return <div aria-hidden className={cx("skeleton rounded-md", className)} />;
 }
 
 export function Field({ label, hint, children, className = "", info }: { label: string; hint?: string; children: React.ReactNode; className?: string; info?: string }) {

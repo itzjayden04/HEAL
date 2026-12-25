@@ -19,6 +19,7 @@ import type { Directory } from "./inbox";
 import { doseNotGiven, doseWasGiven, isDoseTask, PHARMACY_WAIT, pharmacyVerified, waitingForPharmacy } from "@/lib/dose";
 import { allergyStatusOf, allergyValue, genesFor, useGeneAlerts } from "../genes";
 import { blockerFor } from "./profile";
+import { SkeletonForm } from "../skeleton";
 import {
   AllergyChip, Avatar, Button, Card, cx, Empty, ErrorNote, Field, Icon, Info, inputCls, PageHeader, Pill, Segmented, Skeleton,
 } from "../ui";
@@ -345,7 +346,7 @@ function HandoverForm({ e, sbar }: { e: Encounter; sbar: string[][] }) {
               <ErrorNote error="The handover checklist could not be loaded, so this handover cannot be signed yet." />
               <Button size="sm" icon="refresh" disabled={formLoading} onClick={reloadForm}>{formLoading ? "Trying…" : "Try again"}</Button>
             </div>
-          ) : <p className="text-muted">Loading the checklist…</p>}
+          ) : <SkeletonForm n={4} />}
       </div>
       <div className="mt-6 flex flex-wrap items-end justify-between gap-3 border-t border-line pt-5">
         <Field label="Hand over to" className="min-w-56 flex-1">
@@ -408,7 +409,7 @@ function DischargeChoices({ e }: { e: Encounter }) {
   const [answers, setAnswers] = useState<Answers>(saved);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  if (!data) return null;
+  if (!data) return <Skeleton className="mt-5 h-12 rounded-[14px]" />;
   const lines = answerLines(data.fields, saved);
   async function save() {
     setBusy(true); setErr(null);

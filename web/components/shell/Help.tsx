@@ -11,6 +11,7 @@ import type { Tool } from "@/lib/types";
 import { GLOSSARY } from "../glossary";
 import { useEscape } from "../overlay";
 import { cx, Icon, Kbd } from "../ui";
+import { panelKeys } from "./Customise";
 import { QUEUE_SHORTCUTS } from "./focus";
 
 const OPEN = "heal:help";
@@ -112,6 +113,9 @@ export function HelpSheet() {
   const anywhere: [string, string][] = [
     ["/", "Open this help and quick jump"],
     [`${mod} K`, "Search pages, patients, beds and jobs"],
+    [panelKeys().nav, "Show or hide the menu"],
+    [panelKeys().work, "Show or hide the jobs panel"],
+    [panelKeys().liaison, "Open or close Chat"],
   ];
 
   const letters = (

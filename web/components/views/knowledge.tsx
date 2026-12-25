@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { useHeal } from "@/lib/store";
 import { useApi, useLatest } from "@/lib/useApi";
+import { SkeletonRows } from "../skeleton";
 import { Card, cx, Empty, ErrorNote, Icon, PageHeader, SearchInput, Segmented, Skeleton } from "../ui";
 
 interface Doc {
@@ -64,7 +65,7 @@ export function Knowledge() {
         {error && <div className="p-4"><ErrorNote error={error} /></div>}
         {/* A search that failed is not a library with nothing in it. Say which it was. */}
         {searchError && <div className="p-4"><ErrorNote error={`Search did not answer, so these are not results. ${searchError}`} /></div>}
-        {loading && !data && <div className="space-y-2 p-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-10" />)}</div>}
+        {loading && !data && <SkeletonRows n={6} />}
         {hits && (hits.length === 0
           ? <Empty icon="search_off" title="Nothing in the library fits">Try other words.</Empty>
           : <ul className="stagger divide-y divide-line">{hits.map((h) => <HitRow key={h.id} h={h} open={open === h.id} onToggle={() => setOpen(open === h.id ? null : h.id)} />)}</ul>)}

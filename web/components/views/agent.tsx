@@ -15,7 +15,7 @@ import { NoteSheet } from "../notes";
 import { encounterOptions, patientOptions, Picker, type PickOption } from "../picker";
 import { Sheet } from "../overlay";
 import { DraftList, JobList, teamJobs } from "../shell/Panel";
-import { Button, Card, cx, Empty, ErrorNote, Field, Figures, Icon, IconTile, inputCls, PageHeader, Ring, Segmented } from "../ui";
+import { Button, Card, cx, Empty, ErrorNote, Field, Figures, Icon, IconTile, inputCls, Ring, Segmented, Skeleton } from "../ui";
 import { GeneAlertStrip } from "../genes";
 
 /**
@@ -294,6 +294,7 @@ export function QuickActions() {
   const shared = new Set(["patients.lookup", "tasks.worklist", "notes.my_drafts"]);
   const mine = (manifest?.manifest.tools ?? []).filter((t) => !shared.has(t)).slice(0, 4)
     .map((n) => tools?.find((t) => t.name === n)).filter((t): t is Tool => !!t);
+  if (!tools) return <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[60px] rounded-card" />)}</div>;
   if (!mine.length) return null;
   return (
     <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">

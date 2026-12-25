@@ -3,6 +3,10 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 /* Touch screens (phones, tablets): bigger targets where a finger needs them. */
 @custom-variant coarse (@media (pointer: coarse));
+/* The menu with its labels: a wide window, unless the person chose icons only (lib/prefs.ts). */
+@custom-variant wide {
+  @media (width >= 64rem) { html:not([data-menu="slim"]) & { @slot; } }
+}
 
 /*
  * HEAL design tokens, distilled from the Stitch exports (design/stitch/DESIGN.md).
@@ -509,10 +513,11 @@
 /* A new page fades in, briefly. It used to rise and un-blur over 0.42s, with the rows behind it arriving on a
    staggered delay out to 0.79s — nearly a second before a screen was fully legible, on every single navigation.
    A clinician reads this between interruptions; motion that delays reading is motion that costs something. */
-.page-enter { animation: page-enter 0.16s var(--ease-out) backwards; }
+.page-enter { animation: page-enter 0.16s var(--ease-out) backwards, page-y 0.32s var(--ease-out) backwards; }
+@keyframes page-y { from { transform: translateY(8px); } }
 @keyframes page-enter { from { opacity: 0; } to { opacity: 1; } }
 /* A patient record is one level deeper, so it comes in from the right and goes back the same way. The text is
-   fully legible at 0.16s; only the last few pixels of travel run longer. */
+   fully legible at 0.16s; only the last few pixels of travel run longer. Every other page rises a little instead. */
 .page-in { animation: page-enter 0.16s var(--ease-out) backwards, page-x 0.26s var(--ease-out) backwards; --from: 18px; }
 .page-back { animation: page-enter 0.16s var(--ease-out) backwards, page-x 0.26s var(--ease-out) backwards; --from: -18px; }
 @keyframes page-x { from { transform: translateX(var(--from)); } }
@@ -582,9 +587,17 @@ main:has(> .page-in) { overflow-x: clip; }
 /* "Show working" and other fold-outs ease in under their heading. */
 details[open] > :not(summary) { animation: rise 0.22s var(--ease-out); }
 
-/* Children arrive one after another. */
-/* Staggered list entrances were removed: rows that arrive one at a time cannot be scanned, and these sit
-   on lists that carry safety state. */
+/* Children settle into place one after another. They are at full strength from the first frame and only the last few
+   pixels move, so a list that carries safety state can be read while it lands. Eight steps at most: 0.5s in all. */
+.stagger > *, .stagger-rows > tr { animation: settle-in 0.3s var(--ease-out) backwards; }
+@keyframes settle-in { from { transform: translateY(10px); } }
+:is(.stagger, .stagger-rows) > :nth-child(2) { animation-delay: 0.03s; }
+:is(.stagger, .stagger-rows) > :nth-child(3) { animation-delay: 0.06s; }
+:is(.stagger, .stagger-rows) > :nth-child(4) { animation-delay: 0.09s; }
+:is(.stagger, .stagger-rows) > :nth-child(5) { animation-delay: 0.12s; }
+:is(.stagger, .stagger-rows) > :nth-child(6) { animation-delay: 0.15s; }
+:is(.stagger, .stagger-rows) > :nth-child(7) { animation-delay: 0.18s; }
+:is(.stagger, .stagger-rows) > :nth-child(n + 8) { animation-delay: 0.2s; }
 
 /* Cards you can act on rise towards the pointer. */
 .lift { transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out); }
@@ -622,16 +635,96 @@ details[open] > :not(summary) { animation: rise 0.22s var(--ease-out); }
 @keyframes morph-in { from { opacity: 0; transform: scale(0.6) rotate(-12deg); } to { opacity: 1; transform: none; } }
 
 /* ---------------------------------------------------------------- agent buddy */
-/* The mascot's bob, blink and sway ran forever, on every agent avatar on screen at once — 41 of them on the
-   governance page. Continuous animation belongs to things that are actually in progress; everything else it
-   teaches the eye to ignore, including the things that are. */
+/* Olive blinks now and then and her leaf perks up under the pointer, only where she stands alone (the Chat button, the
+   chat header, an empty chat). In lists she is `still`. While Chat is working (.buddy-busy) she bobs. */
+.buddy-eyes, .buddy-leaf { transform-box: fill-box; transform-origin: center; }
+.buddy-leaf { transform-origin: 50% 100%; }
+.buddy-live .buddy-eyes { animation: blink 6s 1.5s infinite; }
+@keyframes blink { 0%, 95%, 100% { transform: scaleY(1); } 97.5% { transform: scaleY(0.1); } }
+:is(button:hover, .buddy-busy) .buddy-live .buddy-leaf, .buddy-live:hover .buddy-leaf { animation: leaf 0.7s var(--ease-out); }
+.buddy-busy .buddy-live .buddy-leaf { animation-iteration-count: infinite; }
+@keyframes leaf { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-12deg); } 65% { transform: rotate(9deg); } }
+.buddy-busy .buddy-live svg { animation: bob 0.9s ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+.typing-dot { animation: bob 0.9s ease-in-out infinite; }
+/* The buttons that open Chat and the panels: messages and bubbles come up from the sender's side. */
+.bubble-in { animation: bubble-in 0.32s var(--ease-spring) backwards; }
+@keyframes bubble-in { from { opacity: 0; transform: translateY(8px) scale(0.96); } }
+
+/* ---------------------------------------------------------------- page colours */
+/* One cool colour per page (lib/roles.ts viewHue). Set to clear 3:1 as a glyph on their own tint in each theme. */
+:root { --h-blue: #2563c9; --h-indigo: #4f4dc8; --h-violet: #8440b5; --h-magenta: #a83280; --h-teal: #0b7288; --h-mint: #0a7a72; --h-slate: #4c6075; }
+:root[data-theme="dark"] { --h-blue: #7fb2ff; --h-indigo: #a3a2ff; --h-violet: #cf9bf5; --h-magenta: #f29bd0; --h-teal: #5fcfe2; --h-mint: #66dccf; --h-slate: #a9bccf; }
+.hue-tile { background: color-mix(in srgb, var(--hue) 15%, var(--c-surface)); color: var(--hue); transition: background-color 0.25s, color 0.25s, transform 0.3s var(--ease-spring); }
+.hue-tile.is-on { background: linear-gradient(150deg, color-mix(in srgb, var(--hue) 78%, #fff), var(--hue)); color: #fff; }
+:root[data-theme="dark"] .hue-tile.is-on { color: #0b121b; }
+:root[data-icons="plain"] .hue-tile { --hue: var(--c-ink-2) !important; }
+.mark-in { animation: mark-in 0.45s var(--ease-spring) backwards; }
+@keyframes mark-in { from { transform: scale(0.6) rotate(-10deg); } }
+
+/* The frame's two colours drift slowly past each other. Switched off by Calm motion (Customise) and by the device. */
+.aurora { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.aurora i { position: absolute; width: 60vmax; height: 60vmax; border-radius: 50%; will-change: transform; }
+.aurora i:nth-child(1) { left: -22vmax; top: -30vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--aqua) 80%, var(--c-elevated)), transparent); animation: drift 26s ease-in-out infinite alternate; }
+.aurora i:nth-child(2) { left: -30vmax; bottom: -30vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--c-primary) 14%, var(--sky)), transparent); animation: drift 34s ease-in-out infinite alternate-reverse; }
+.aurora i:nth-child(3) { right: -18vmax; top: -44vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--h-violet) 22%, var(--sky)), transparent); animation: drift 30s ease-in-out infinite alternate; }
+@keyframes drift { from { transform: translate(0, 0); } to { transform: translate(14vmax, 10vmax); } }
+
+/* ---------------------------------------------------------------- waiting for data */
+/* A skeleton is the shape of what is coming, with a light passing over it. */
+.skeleton { position: relative; overflow: hidden; background: color-mix(in srgb, var(--c-line) 62%, var(--c-well)); }
+.skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(100deg, transparent 15%, color-mix(in srgb, var(--c-elevated) 78%, transparent) 50%, transparent 85%);
+  animation: scan 1.4s ease-in-out infinite; }
+/* The first 120ms show nothing, so an answer that is already on its way does not flicker. */
+.skeleton-in { animation: page-enter 0.2s 0.12s backwards; }
+
+/* ---------------------------------------------------------------- signing */
+.ink path { stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: draw-line 0.42s ease-in-out backwards !important; }
+.all-done i { position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; opacity: 0;
+  animation: fly 0.8s 0.55s var(--ease-out); }
+@keyframes fly { 0% { opacity: 1; transform: rotate(var(--a)) translateX(24px) scale(0.4); } 60% { opacity: 1; } 100% { opacity: 0; transform: rotate(var(--a)) translateX(64px) scale(1); } }
+/* Waiting time as a bar that grows, in the same amber and red as the words beside it. */
+.wait-bar { transform-origin: left; animation: grow-x 0.6s var(--ease-out) backwards; }
+/* A task ticked off: the tick pops, a ring leaves it and the title is struck through from left to right. */
+.tick-done { animation: fx-pop 0.36s var(--ease-spring), land 0.6s var(--ease-out); --land: var(--c-primary); }
+.fold { display: grid; grid-template-rows: 1fr; animation: fold 0.28s var(--ease-out); }
+.fold > * { min-height: 0; overflow: hidden; }
+@keyframes fold { from { grid-template-rows: 0fr; opacity: 0; } }
+
+/* Switching light and dark spreads from the button (lib/theme.ts revealTheme). */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) { z-index: 1; }
+
+/* ==================================================================== personal look
+ * What each person picks under Customise (lib/prefs.ts). An accent recolours the frame, the plates and the primary
+ * action. Red, amber and green are never touched, so a warning looks the same on every screen in the hospital. */
+:root[data-accent="indigo"] { --c-primary: #4338ca; --c-primary-hover: #372fa8; --c-primary-soft: #e6e6fd; --c-primary-line: #b1adf0; --aqua: #cfd8fb; --sky: #d9cdfa; --aqua-soft: #dfe5fd; --sky-soft: #e6defc; }
+:root[data-accent="violet"] { --c-primary: #7430b8; --c-primary-hover: #5f2699; --c-primary-soft: #f1e5fc; --c-primary-line: #d0aaf0; --aqua: #e6d1fa; --sky: #c9d6fb; --aqua-soft: #efe2fc; --sky-soft: #dde5fd; }
+:root[data-accent="berry"] { --c-primary: #a3246b; --c-primary-hover: #871c58; --c-primary-soft: #fbe5f0; --c-primary-line: #eba9cb; --aqua: #f8d3e4; --sky: #dccff9; --aqua-soft: #fbe2ee; --sky-soft: #e8dffc; }
+:root[data-accent="slate"] { --c-primary: #3d5166; --c-primary-hover: #2f4052; --c-primary-soft: #e4eaf0; --c-primary-line: #aebccb; --aqua: #d7e1ea; --sky: #c7d4e1; --aqua-soft: #e3eaf1; --sky-soft: #d9e3ed; }
+:root[data-theme="dark"][data-accent="indigo"] { --c-primary: #a9acff; --c-primary-hover: #c6c8ff; --c-primary-soft: #24254f; --c-primary-line: #43459a; --c-on-primary: #12123a; --aqua: #1d1f4a; --sky: #2a1f4d; --aqua-soft: #24275a; --sky-soft: #2f2659; }
+:root[data-theme="dark"][data-accent="violet"] { --c-primary: #cf9cff; --c-primary-hover: #e0beff; --c-primary-soft: #351f4d; --c-primary-line: #6a3f96; --c-on-primary: #25093f; --aqua: #2f1d47; --sky: #1c2349; --aqua-soft: #3a2458; --sky-soft: #232b57; }
+:root[data-theme="dark"][data-accent="berry"] { --c-primary: #ff9ccb; --c-primary-hover: #ffbedd; --c-primary-soft: #47182f; --c-primary-line: #8c3560; --c-on-primary: #3d0621; --aqua: #3f1a2e; --sky: #2a1f4a; --aqua-soft: #4c2038; --sky-soft: #332658; }
+:root[data-theme="dark"][data-accent="slate"] { --c-primary: #b3c4d6; --c-primary-hover: #cfdbe7; --c-primary-soft: #223040; --c-primary-line: #45596e; --c-on-primary: #0f1a25; --aqua: #1a2530; --sky: #17212e; --aqua-soft: #223140; --sky-soft: #1f2c3b; }
+
+:root[data-text="small"] { --text-body: 13px; --text-body--line-height: 19px; --text-title: 15px; --text-title--line-height: 21px; --text-heading: 18px; --text-heading--line-height: 24px; --text-display: 25px; --text-display--line-height: 31px; }
+:root[data-text="large"] { --text-label: 13px; --text-label--line-height: 18px; --text-caption: 13.5px; --text-caption--line-height: 18px; --text-body: 16px; --text-body--line-height: 23px; --text-title: 18px; --text-title--line-height: 25px; --text-heading: 22px; --text-heading--line-height: 29px; --text-display: 31px; --text-display--line-height: 38px; }
+/* Spacing scales every gap and padding at once. On a touch screen it never goes below normal, so targets stay finger-sized. */
+@media (pointer: fine) { :root[data-density="compact"] { --spacing: 0.225rem; } }
+:root[data-density="roomy"] { --spacing: 0.27rem; }
 
 /* ---------------------------------------------------------------- reduced motion */
+:root[data-motion="calm"] :is(*, *::before, *::after) {
+  animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important; scroll-behavior: auto !important;
+}
+:root[data-motion="calm"] :is(.fx-ripple, .toast-life, .aurora) { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0ms !important;
     transition-duration: 0.01ms !important; scroll-behavior: auto !important;
   }
-  .ecg-line, .fx-ripple { display: none; }
+  .fx-ripple, .aurora { display: none; }
   .toast-life { display: none; }
 }

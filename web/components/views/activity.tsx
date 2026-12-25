@@ -8,8 +8,9 @@ import { ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { AuditEntry } from "@/lib/types";
+import { SkeletonRows } from "../skeleton";
 import {
-  Avatar, Card, cx, Empty, ErrorNote, Facts, Icon, IconTile, PageHeader, SearchInput, Segmented, Skeleton, tableCls,
+  Avatar, Card, cx, Empty, ErrorNote, Facts, Icon, IconTile, PageHeader, SearchInput, Segmented, tableCls,
 } from "../ui";
 
 const VERB: Record<string, [string, string]> = {
@@ -94,7 +95,7 @@ export function ActivityLog() {
           <SearchInput value={q} onChange={setQ} placeholder="Filter by person or action" className="w-full sm:ml-auto sm:w-64" />
         </div>
         {error && <div className="p-4"><ErrorNote error={error} /></div>}
-        {loading && !data && <div className="space-y-2 p-4">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-10" />)}</div>}
+        {loading && !data && <SkeletonRows n={8} />}
         {/* Phones: one labelled card per entry. */}
         <div className="divide-y divide-line sm:hidden">
           {groups.map(([label, list]) => (

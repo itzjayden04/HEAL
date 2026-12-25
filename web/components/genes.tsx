@@ -13,7 +13,7 @@ import type {
   AllergyStatus, Approval, CheckKey, CheckState, DosePreview, Drug, Encounter, GeneAlerts, GeneFinding,
   Patient, SafetyCheck, Vitals,
 } from "@/lib/types";
-import { Button, Card, cx, ErrorNote, Icon, IconTile, Info, Pill, TierBadge } from "./ui";
+import { Button, Card, cx, ErrorNote, Icon, IconTile, Info, Pill, Skeleton, TierBadge } from "./ui";
 
 // ---------------------------------------------------------------- data
 let cache: { key: string; at: number; p: Promise<GeneAlerts>; data?: GeneAlerts } | null = null;
@@ -693,7 +693,7 @@ export function GeneAlertStrip({ patientIds, title = "Gene alerts in your care" 
       </section>
     );
   }
-  if (loading) return <div className="mb-6 h-[52px] animate-shimmer rounded-card bg-well" />;
+  if (loading) return <Skeleton className="mb-6 h-[52px] rounded-card" />;
   if (!alerts) return null;
   const rows = alerts.alerts.filter((a) => !patientIds || patientIds.includes(a.patient_id));
   if (!rows.length) return null;

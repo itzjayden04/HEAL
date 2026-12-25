@@ -1,9 +1,8 @@
 "use client";
 // Where the panels sit: three slots around the page (left, right, bottom). Each slot holds at most one panel, so
 // the chat and the navigation can never pile up on the same side. Saved per person in this browser.
-// There is no longer a way to rearrange this from the interface: the docking controls that used to live in the top
-// bar were removed (see components/shell/Header.tsx). Navigation is on the left, Chat opens on the right, the jobs
-// panel at the bottom; `place` and `toggle` stay because showing and hiding Chat and the jobs panel still use them.
+// The controls are in the account menu: three quick switches (left, bottom, right) and, under Customise, a map
+// that puts any panel in any slot (components/shell/Customise.tsx).
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readDevice } from "./device";
 import { toast } from "./toast";
@@ -118,15 +117,40 @@ export function toggle(l: Layout, p: PanelId): { next: Layout; said: string } {
   return { next: r.next, said: free ? `${PANEL[p].label} shown` : r.said };
 }
 
+/** The panel a slot opens with when it is empty: the one that last sat there, else the usual one for that side. */
+const USUAL: Record<Slot, PanelId> = { left: "nav", bottom: "work", right: "liaison" };
+export function slotPanel(l: Layout, slot: Slot): PanelId {
+  const here = l.slots[slot];
+  if (here) return here;
+  const hidden = (Object.keys(PANEL) as PanelId[]).filter((p) => !shown(l, p) && PANEL[p].fits.includes(slot));
+  return hidden.find((p) => l.home[p] === slot) ?? hidden.find((p) => p === USUAL[slot]) ?? hidden[0] ?? USUAL[slot];
+}
+/** The left / bottom / right switches: hide what is in that slot, or bring its panel back into it. */
+export function toggleSlot(l: Layout, slot: Slot): { next: Layout; said: string } {
+  const p = slotPanel(l, slot);
+  if (l.slots[slot]) return place(l, p, null);
+  const r = place(l, p, slot);
+  return r.next === l ? r : { next: r.next, said: shown(l, p) ? r.said : `${PANEL[p].label} shown` };
+}
+
+/** Ready-made arrangements for the Customise sheet. */
+export const PRESETS: { id: string; label: string; slots: Layout["slots"] }[] = [
+  { id: "standard", label: "Standard", slots: { left: "nav", bottom: null, right: null } },
+  { id: "chat", label: "Chat beside", slots: { left: "nav", bottom: null, right: "liaison" } },
+  { id: "all", label: "Everything", slots: { left: "nav", bottom: "work", right: "liaison" } },
+  { id: "focus", label: "Focus", slots: { left: null, bottom: null, right: null } },
+];
+export function withPreset(l: Layout, id: string): { next: Layout; said: string } {
+  const p = PRESETS.find((x) => x.id === id);
+  if (!p) return { next: l, said: "" };
+  const home = { ...l.home };
+  for (const s of SLOTS) { const at = p.slots[s]; if (at) home[at] = s; }
+  return { next: { ...l, slots: { ...p.slots }, home }, said: `${p.label} layout on` };
+}
+
 function migrate(saved: Record<string, unknown>): Partial<Layout> {
   if (!saved.slots) return {}; // layouts from before slots: start fresh
-  const l = saved as unknown as Layout;
-  // Saved layouts from when the top bar could dock panels may still hold the jobs panel in a slot. Nothing shows
-  // it again once it is closed, so it would be a panel a person could only lose. Its three lists are on the
-  // My agent page (Team jobs, To sign, Activity) and the Task list page, so nothing is out of reach.
-  const slots = { ...l.slots };
-  for (const s of SLOTS) if (slots[s] === "work") slots[s] = null;
-  return { ...l, slots };
+  return saved as unknown as Layout;
 }
 
 export function useLayout(username: string) {
@@ -174,7 +198,7 @@ export function useLayout(username: string) {
     save(r.next);
     if (readDevice() !== "desktop") return; // panels slide over the page here: the panel itself shows what happened
     const [head, ...rest] = r.said.split(". ");
-    toast(head, "info", { icon: "dashboard_customize", detail: rest.join(". ") || undefined, action: { label: "Undo", run: () => save(prev) } });
+    toast(head, "info", { icon: "dashboard_customize", group: "layout", detail: rest.join(". ") || undefined, action: { label: "Undo", run: () => save(prev) } });
   }, [key]);
 
   const reset = useCallback(() => {
@@ -183,9 +207,20 @@ export function useLayout(username: string) {
     toast("Layout reset", "info", { detail: "Panels are back to golden-ratio sizes" });
   }, [key]);
 
-  // No ⌘B / ⌘J / ⌘⌥B here any more. Those three bound the scarcest keys in the app to moving furniture, and the
-  // shortcut list a clinician was shown was four parts search and panel layout. The keys now belong to the
-  // sign-off queue (J, K, Enter, Esc — see components/shell/focus.ts); Chat has a labelled button in the top bar.
+  // Ctrl/Cmd+B menu, +J jobs panel, +Alt+B Chat: the keys people know from VS Code. The plain letters belong to the
+  // sign-off queue (components/shell/focus.ts), so the two never meet.
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.shiftKey) return;
+      // e.code: on a Mac, Option+B types a different letter.
+      const p: PanelId | null = e.code === "KeyB" ? (e.altKey ? "liaison" : "nav") : e.code === "KeyJ" && !e.altKey ? "work" : null;
+      if (!p || (p === "nav" && readDevice() !== "desktop")) return;
+      e.preventDefault();
+      apply((l) => toggle(l, p));
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [apply]);
 
   return { layout, setLayout, apply, reset };
 }

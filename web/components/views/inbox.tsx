@@ -12,6 +12,7 @@ import type { AuditEntry } from "@/lib/types";
 import { Sheet } from "../overlay";
 import { encounterOptions, Picker } from "../picker";
 import { buildNotes, type Note } from "../shell/notifications";
+import { SkeletonRows } from "../skeleton";
 import { Avatar, Button, cx, Empty, ErrorNote, Icon, inputCls } from "../ui";
 
 export type Priority = "critical" | "urgent" | "normal" | "low";
@@ -172,7 +173,7 @@ export function Mailbox({ switcher }: { switcher: React.ReactNode }) {
             {items.length === 0 && (error
               ? <li className="px-4 py-8 text-center text-body text-muted">Messages did not load. This list is not complete.</li>
               : !rows && box !== "alerts"
-                ? <li className="px-4 py-8 text-center text-body text-muted">Loading your messages…</li>
+                ? <li><SkeletonRows n={7} round /></li>
                 : <Empty icon="mark_email_read" title={q ? "Nothing matches" : "You’re all caught up"}>{q ? "Try other words." : "New messages land here."}</Empty>)}
             {items.map((it) => {
               const key = it.type === "msg" ? `m${it.row.id}` : `a${it.note.id}`;

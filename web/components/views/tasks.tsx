@@ -20,6 +20,7 @@ import type { FulfilForm, Task, TaskStep } from "@/lib/types";
 import { Sheet } from "../overlay";
 import { genesFor, openOnClinical, useGeneAlerts } from "../genes";
 import { answerLines, BedPicker, ChoiceForm } from "../stay";
+import { SkeletonForm } from "../skeleton";
 import { Button, cx, ErrorNote, Icon, IconTile, Info, inputCls, Ring, Segmented } from "../ui";
 import { type Blocker, blockerFor } from "./profile";
 import { Calendar, DayAgenda, Planner, type Schedule, Unscheduled } from "./schedule";
@@ -404,7 +405,7 @@ function Tick({ t, act, size = 22 }: { t: Task; act: Act; size?: number }) {
       aria-label={done ? `Mark ${t.title} as not done` : `Mark ${t.title} as done`}
       title={can ? undefined : `Only ${ROLE_LABEL[t.assigned_role ?? ""] ?? "the team doing it"} can tick this off`}
       className={cx("group/tick fx-toggle grid shrink-0 place-items-center rounded-full border-2 transition-colors disabled:cursor-not-allowed disabled:opacity-50",
-        done ? "border-primary bg-primary text-on-primary" : cx(PRIO[prio(t)].ring, "text-primary hover:bg-primary-soft"))}
+        done ? "tick-done border-primary bg-primary text-on-primary" : cx(PRIO[prio(t)].ring, "text-primary hover:bg-primary-soft"))}
       style={{ width: size, height: size }}>
       {/* A ward tablet never hovers, so the tick is always drawn, faint, and firms up on hover or keyboard focus.
           Hidden until hover, it simply did not exist for the people doing the work. */}
@@ -422,7 +423,7 @@ function Row({ t, sel, pick, act, showTeam, showDay }: { t: Task; sel: boolean; 
   const done = t.status === "done";
   const meta: React.ReactNode[] = [];
   if (showDay && act.inMyDay(t) && !done) meta.push(<span key="d" className="inline-flex items-center gap-0.5"><Icon name="wb_sunny" size={13} />My Day</span>);
-  if (showTeam && t.assigned_role && t.assigned_role !== role) meta.push(<span key="r">{ROLE_LABEL[t.assigned_role] ?? t.assigned_role}</span>);
+  if (showTeam && t.assigned_role && t.assigned_role !== role) meta.push(<span key="r" className="min-w-0 truncate">{ROLE_LABEL[t.assigned_role] ?? t.assigned_role}</span>);
   if (p) meta.push(<span key="p" className="min-w-[4rem] truncate">{p.full_name}</span>);
   if (steps.length) meta.push(<span key="s" className="tnum">{steps.filter((s) => s.done).length} of {steps.length}</span>);
   if (t.payload?.due_at) meta.push(<span key="due" className={cx("inline-flex items-center gap-0.5", overdue(t) && "font-semibold text-critical")}><Icon name="event" size={13} />{dueText(t.payload.due_at)}</span>);
@@ -443,8 +444,8 @@ function Row({ t, sel, pick, act, showTeam, showDay }: { t: Task; sel: boolean; 
           {bad && <span className={cx("block text-caption font-bold uppercase tracking-[0.06em]", bad.blocked ? "text-critical" : "text-t2")}>{bad.word}</span>}
           <span className={cx("block truncate text-body leading-5", done ? "text-muted line-through decoration-faint" : "text-ink")}>{t.title}</span>
           {meta.length > 0 && (
-            <span className="flex min-w-0 items-center gap-x-1.5 overflow-hidden whitespace-nowrap text-caption leading-4 text-muted">
-              {meta.map((m, i) => <Fragment key={i}>{i > 0 && <span className="text-faint">·</span>}<span className={cx("inline-flex", i === 0 ? "min-w-0" : "shrink-0", (m as React.ReactElement)?.key === "p" && "min-w-0 shrink")}>{m}</span></Fragment>)}
+            <span className="flex min-w-0 items-center gap-x-1.5 overflow-hidden whitespace-nowrap text-caption leading-4 text-muted max-md:flex-wrap">
+              {meta.map((m, i) => <span key={i} className={cx("inline-flex items-center gap-x-1.5", i === 0 || (m as React.ReactElement)?.key === "p" ? "min-w-0 shrink" : "shrink-0")}>{m}{i < meta.length - 1 && <span className="text-faint">·</span>}</span>)}
             </span>
           )}
         </span>
@@ -886,7 +887,7 @@ function FulfilSheet({ t, onClose }: { t: Task; onClose: () => void }) {
     <Sheet open onClose={onClose} width={620} title={t.title}
       help={t.payload?.approval_id ? "A dose not given goes back to the prescriber." : "You can change any of this later."}>
       {error && <ErrorNote error={error} />}
-      {!data || !answers ? <p className="py-8 text-center text-muted">Loading…</p> : (
+      {!data || !answers ? (error ? null : <SkeletonForm n={6} />) : (
         <div className="space-y-6">
           {waiting && (
             <div className="rounded-[12px] border border-t2-line bg-t2-bg px-3 py-2.5 text-body">

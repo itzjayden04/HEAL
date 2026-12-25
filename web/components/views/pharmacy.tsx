@@ -8,7 +8,8 @@ import { useApi } from "@/lib/useApi";
 import type { Approval, DosePreview, Drug } from "@/lib/types";
 import { describeApproval, OrderTrack, PatientBanner } from "../clinical";
 import { CheckGrid, CheckRow, checkTone, doseChecks, GeneAlertStrip, GeneChips, geneFindingFor, genesFor, orderChecks, useGeneAlerts } from "../genes";
-import { Button, Card, ChoiceList, cx, Empty, ErrorNote, Field, Icon, inputCls, KeyValue, PageHeader, Pill, SearchInput, Segmented, Skeleton, TierBadge, tableCls } from "../ui";
+import { SkeletonRows } from "../skeleton";
+import { Button, Card, ChoiceList, cx, Empty, ErrorNote, Field, Icon, inputCls, KeyValue, PageHeader, Pill, SearchInput, Segmented, TierBadge, tableCls } from "../ui";
 
 /** Blocked and out of date both mean the pharmacist cannot verify it: the server answers 409 either way.
  *  A cancelled order is dead, so it is said first: cancelling leaves the query on the order and never answers it,
@@ -276,7 +277,7 @@ export function Formulary() {
       <div className="grid gap-5 @4xl/page:grid-golden">
         <Card bodyClass="">
           <div className="border-b border-line p-3"><SearchInput value={q} onChange={setQ} placeholder="Search drug or class" /></div>
-          {!data && <div className="space-y-2 p-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-9" />)}</div>}
+          {!data && <SkeletonRows n={8} />}
           <div className="max-h-[calc(100dvh-300px)] overflow-auto scrollbar-thin">
             <table className={cx(tableCls, "min-w-[560px]")}>
               <thead className="sticky top-0 bg-surface">

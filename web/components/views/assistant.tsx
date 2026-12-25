@@ -73,7 +73,15 @@ export function RoleAssistant() {
   // Only when there is nothing to show. A background refresh that failed used to replace the page, which
   // closed an open calculator and lost whatever had been typed into it.
   if (error && !data && !isAdmin) return <ErrorNote error={error} />;
-  if (!data && !isAdmin) return <div className="space-y-3"><Skeleton className="h-24 rounded-card" /><Skeleton className="h-64 rounded-card" /></div>;
+  if (!data && !isAdmin) return (
+    <div role="status" aria-busy className="skeleton-in"><span className="sr-only">Loading</span>
+      <div className="mb-6 flex items-center gap-4"><Skeleton className="h-16 w-16 rounded-full" /><div className="space-y-2.5"><Skeleton className="h-3 w-32" /><Skeleton className="h-7 w-44" /></div></div>
+      <Skeleton className="mb-6 h-9 w-72 rounded-[9px]" />
+      <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">{Array.from({ length: 9 }, (_, i) => (
+        <div key={i} className="space-y-2.5 rounded-card bg-surface p-3.5 shadow-card"><Skeleton className="h-3.5 w-[60%]" /><Skeleton className="h-4 w-24 rounded-full" /></div>
+      ))}</div>
+    </div>
+  );
 
   const shown = a.features.filter((f) => (section === "all" || f.section === section)
     && (!q || `${f.title} ${f.blurb}`.toLowerCase().includes(q.toLowerCase())));

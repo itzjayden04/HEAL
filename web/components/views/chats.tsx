@@ -12,6 +12,7 @@ import { BED_LOOK } from "../floor";
 import { SafetyStrip, VitalChips } from "../genes";
 import { patientOptions, Picker } from "../picker";
 import { buildNotes } from "../shell/notifications";
+import { SkeletonChat, SkeletonRows } from "../skeleton";
 import { Avatar, Button, cx, Empty, ErrorNote, Icon, Info, SearchInput, Segmented, StatusPill, Pill } from "../ui";
 import { Mailbox, NewGroup, type Directory, type Priority } from "./inbox";
 
@@ -113,7 +114,7 @@ function Chats({ switcher }: { switcher: React.ReactNode }) {
             {others.length > 0 && <li className="px-2.5 pt-3 pb-1 text-caption font-semibold uppercase tracking-[0.06em] text-faint">Start a chat</li>}
             {others.map((k) => row(k, face(k)))}
             {rows && !list.length && !others.length && (alerts.length === 0 || q || filter !== "all") && <li className="px-3 py-8 text-center text-muted">{filter === "unread" ? "All read." : "Nobody matches."}</li>}
-            {!rows && !error && <li className="px-3 py-8 text-center text-muted">Loading your chats…</li>}
+            {!rows && !error && <li><SkeletonRows n={7} round className="px-2" /></li>}
           </ul>
         </aside>
         <section className={cx("min-h-0", !open && "hidden @4xl/page:block")}>
@@ -189,6 +190,7 @@ function Room({ id, face, dir, about, tick, onBack, onSent }: { id: string; face
         </header>
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 scrollbar-thin" role="log" aria-label={`Chat with ${face.name}`}>
           {error && <ErrorNote error={error} />}
+          {!lines && !error && <SkeletonChat />}
           {lines && !lines.length && <p className="py-10 text-center text-muted">No messages yet. Say hello, or add a patient below.</p>}
           {lines?.map((l, i) => {
             const prev = lines[i - 1];
@@ -198,7 +200,7 @@ function Room({ id, face, dir, about, tick, onBack, onSent }: { id: string; face
             return (
               <div key={l.id}>
                 {newDay && <p className="my-3 text-center text-caption text-muted">{day === new Date().toDateString() ? "Today" : new Date(l.created_at).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</p>}
-                <div className={cx("flex items-end gap-2", l.mine && "flex-row-reverse", same ? "mt-1" : "mt-4")}>
+                <div className={cx("bubble-in flex items-end gap-2", l.mine && "flex-row-reverse", same ? "mt-1" : "mt-4")}>
                   {!l.mine && (same ? <span className="w-8 shrink-0" /> : <Avatar name={l.sender} size={32} />)}
                   <div className={cx("flex max-w-[78%] flex-col gap-1", l.mine ? "items-end" : "items-start")}>
                     {!same && <p className="px-1 text-caption text-muted">{l.mine ? "You" : l.sender} · <span className="tnum">{clock(l.created_at)}</span></p>}

@@ -10,6 +10,7 @@ import { AllergyTag } from "../genes";
 import { NoteSheet } from "../notes";
 import { Sheet } from "../overlay";
 import { encounterOptions, Picker, type PickOption } from "../picker";
+import { SkeletonForm } from "../skeleton";
 import { Button, Chip, ChipField, cx, ErrorNote, Icon, Info, inputCls, Pill } from "../ui";
 import { AddOther, Control } from "./steps";
 
@@ -147,7 +148,7 @@ export function DiagnosisSheet({ agent, onClose, onPrescribe }: { agent: string;
   return (
     <Sheet open onClose={onClose} width={680} title="Diagnosis: compare my thinking" help="Write what you think first. Then see HEAL's view side by side.">
       <Rail labels={labels} at={at} done={done} onPick={(i) => (i <= 1 || pres.length > 0) && setAt(i)} />
-      {!cat ? <p className="text-muted">Loading…</p> : at === 0 ? (
+      {!cat ? <SkeletonForm n={5} /> : at === 0 ? (
         <section className="animate-rise space-y-3">
           <h3 className="text-heading font-bold tracking-[-0.02em]">Which patient?</h3>
           {/* A new patient clears everything that came from the last one: no verdict, no findings, no set-aside vitals. */}

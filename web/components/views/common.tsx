@@ -1,136 +1,14 @@
 "use client";
-import { Fragment, useEffect, useRef, useState } from "react";
+// The audit log. The sign-off queue is in signoffs.tsx.
+import { Fragment, useState } from "react";
 import { agentFace, clock } from "@/lib/format";
 import { ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { AuditEntry, Tier } from "@/lib/types";
-import { ApprovalCard } from "../clinical";
-import { useSettle } from "../motion";
-import { useQueueKeys } from "../shell/focus";
+import { SkeletonRows } from "../skeleton";
 import {
-  Avatar, Card, cx, Empty, ErrorNote, Icon, IconTile, PageHeader, Pill, SearchInput, Segmented, Skeleton, Tabs, TierBadge, tableCls } from "../ui";
-
-// ---------------------------------------------------------------- sign-offs
-export function Approvals() {
-  const { approvals, role, param, pending } = useHeal();
-  const [tab, setTab] = useState<"mine" | "others" | "decided">("mine");
-  const others = approvals.filter((a) => a.status === "pending" && a.required_role !== role);
-  const decided = approvals.filter((a) => a.status !== "pending").sort((a, b) => +new Date(b.decided_at!) - +new Date(a.decided_at!));
-  const list = tab === "mine" ? pending : tab === "others" ? others : decided;
-
-  // Working through the queue. Signing a card removes it, and the page used to leave the person to find their
-  // place again: how many are left, and which one is next. Both are answered here, and the selection moves by
-  // position, so J and K land where the eye already is.
-  const [batch, setBatch] = useState<number[]>(() => pending.map((a) => a.id));
-  const [at, setAt] = useState(0);
-  const [moved, setMoved] = useState(0); // bumped only when the person (or a decision) moves the selection
-  const card = useRef(new Map<number, HTMLDivElement | null>());
-  // The word on a card as it leaves is the record's own status, never the button that was pressed.
-  const queue = useSettle<HTMLDivElement>(tab, (id) => {
-    const now = approvals.find((a) => String(a.id) === id)?.status;
-    return now === "approved" ? { text: "Signed", icon: "check_circle", tone: "text-ok" }
-      : now === "rejected" ? { text: "Rejected", icon: "block", tone: "text-critical" } : null;
-  });
-  const waitingIds = pending.map((a) => a.id).join(",");
-  useEffect(() => {
-    // Anything new that arrives while the queue is open joins the same sitting, so the total stays honest.
-    setBatch((b) => [...b, ...pending.filter((a) => !b.includes(a.id)).map((a) => a.id)]);
-  }, [waitingIds]); // eslint-disable-line react-hooks/exhaustive-deps
-  const done = batch.filter((id) => !pending.some((p) => p.id === id)).length;
-  const here = Math.min(at, Math.max(0, list.length - 1));
-  const selected = list[here];
-
-  // Only a deliberate move scrolls or takes focus. A refresh in the background must not pull the page about
-  // while someone is reading a card.
-  useEffect(() => {
-    if (!moved) return;
-    const el = selected && card.current.get(selected.id);
-    if (!el) return;
-    el.scrollIntoView({ behavior: "smooth", block: "center" });
-    // The card takes focus, never a button inside it: the next key press must not sign an order unread.
-    el.focus({ preventScroll: true });
-  }, [moved, here]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const moveTo = (i: number) => { setAt(Math.max(0, Math.min(list.length - 1, i))); setMoved((m) => m + 1); };
-
-  /** Where to go once this card is decided: the one that takes its place, or the one above when it was last. */
-  function moveOn(id: number) {
-    const i = list.findIndex((x) => x.id === id);
-    setAt(Math.max(0, Math.min(i, list.length - 2)));
-    setMoved((m) => m + 1);
-  }
-
-  /**
-   * Enter shows the confirmation on the selected card. The strip belongs to the card itself
-   * (components/clinical.tsx) and only a medicine has a first stage that opens it without signing — every
-   * other card's button signs the moment it is pressed, so there Enter only moves focus and waits for a
-   * deliberate press. Nothing here signs anything.
-   */
-  function press(label: RegExp, medicineOnly: boolean) {
-    const el = selected && card.current.get(selected.id);
-    if (!el) return;
-    if (medicineOnly && selected.action !== "medication_order") { el.focus({ preventScroll: true }); return; }
-    const hit = [...el.querySelectorAll<HTMLButtonElement>("button")].find((b) => label.test((b.textContent ?? "").trim()));
-    if (hit) hit.click(); else el.focus({ preventScroll: true });
-  }
-
-  useQueueKeys(tab === "mine" && list.length > 0, (what) => {
-    if (what === "next") moveTo(here + 1);
-    else if (what === "prev") moveTo(here - 1);
-    else if (what === "open") press(/^sign for this medicine/i, true);
-    else press(/^cancel$/i, false); // back out of the confirmation; it never signs
-  });
-
-  useEffect(() => {
-    if (!param) return;
-    const a = approvals.find((x) => String(x.id) === param);
-    if (a) setTab(a.status !== "pending" ? "decided" : a.required_role === role ? "mine" : "others");
-    setTimeout(() => document.getElementById(`approval-${param}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
-  }, [param]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  return (
-    <div className="mx-auto max-w-3xl">
-      <PageHeader
-        eyebrow="Waiting for your signature"
-        title="Sign-offs"
-        info="Sign-off"
-        help="Agents only suggest. Each suggestion waits here until the right clinician signs or rejects it."
-      />
-      <Tabs className="mb-5" value={tab} onChange={setTab} tabs={[
-        { id: "mine", label: "For you", count: pending.length },
-        { id: "others", label: "Waiting on others", count: others.length },
-        { id: "decided", label: "Decided", count: decided.length },
-      ]} />
-      {tab === "mine" && batch.length > 1 && done > 0 && (
-        <p role="status" className="mb-3 flex items-center gap-2 text-body text-muted">
-          <Icon name="task_alt" size={16} className="text-ok" />
-          {done} of {batch.length} signed or rejected{pending.length ? `. ${pending.length} to go.` : ". That is all of them."}
-        </p>
-      )}
-      <div ref={queue} className="relative flex flex-col gap-3">
-      {list.length === 0 ? (
-        <Card>
-          <Empty icon="verified" title={tab === "mine" ? "Nothing waiting for you" : "Nothing here"}>
-            {tab === "mine" ? "New suggestions appear here." : "No suggestions in this list."}
-          </Empty>
-        </Card>
-      ) : (
-        <>
-          {list.map((a, i) => (
-            <div key={a.id} id={`approval-${a.id}`} data-settle={a.id} tabIndex={-1} ref={(el) => { card.current.set(a.id, el); }} className="outline-none">
-              <div className={cx("rounded-xl",
-                (String(a.id) === param || (tab === "mine" && moved > 0 && i === here)) && "ring-2 ring-primary/30 ring-offset-2 ring-offset-canvas")}>
-                <ApprovalCard a={a} compact={tab === "decided"} onDone={() => moveOn(a.id)} />
-              </div>
-            </div>
-          ))}
-        </>
-      )}
-      </div>
-    </div>
-  );
-}
+  Avatar, Card, cx, Empty, ErrorNote, Icon, IconTile, PageHeader, SearchInput, Segmented, TierBadge, tableCls } from "../ui";
 
 // ---------------------------------------------------------------- audit log
 export function AuditLog() {
@@ -153,7 +31,7 @@ export function AuditLog() {
           <SearchInput value={q} onChange={setQ} placeholder="Filter actor or action" className="w-full sm:ml-auto sm:w-64" />
         </div>
         {error && <div className="p-4"><ErrorNote error={error} /></div>}
-        {loading && !data && <div className="space-y-2 p-4">{[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} className="h-9" />)}</div>}
+        {loading && !data && <SkeletonRows n={7} />}
         <div className="overflow-x-auto">
           <table className={cx(tableCls, "min-w-[720px]")}>
             <thead>

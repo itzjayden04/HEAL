@@ -13,7 +13,8 @@ import type { LiaisonActivityItem } from "@/lib/types";
 import { Mascot } from "../buddy";
 import { draftInChat, liveStatus } from "../shell/LiaisonDrawer";
 import { day } from "./activity";
-import { Button, Card, cx, Empty, ErrorNote, Facts, Figures, Icon, PageHeader, SearchInput, Segmented, Skeleton, TierBadge } from "../ui";
+import { SkeletonRows } from "../skeleton";
+import { Button, Card, cx, Empty, ErrorNote, Facts, Figures, Icon, PageHeader, SearchInput, Segmented, TierBadge } from "../ui";
 
 type Bucket = "needs" | "moving" | "done" | "stopped";
 const BUCKET: Record<string, Bucket> = {
@@ -138,7 +139,7 @@ export function ChatActivity() {
         </div>
 
         {error && <div className="p-4"><ErrorNote error={error} /></div>}
-        {loading && !data && <div className="space-y-2 p-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-12" />)}</div>}
+        {loading && !data && <SkeletonRows n={5} />}
         {data && shown.length === 0 && (
           <Empty icon="forum" title={items.length ? "Nothing matches" : "Nothing asked yet"}
             action={items.length ? undefined : <Button variant="primary" icon="forum" onClick={() => { if (!liaisonOpen) toggleLiaison(); }}>Open Chat</Button>}>

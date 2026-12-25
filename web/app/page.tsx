@@ -1,18 +1,20 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { Header, Logo } from "@/components/shell/Header";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Header } from "@/components/shell/Header";
 import { Floating } from "@/components/shell/Floating";
 import { HelpSheet } from "@/components/shell/Help";
 import { LiaisonDrawer } from "@/components/shell/LiaisonDrawer";
 import { WorkPanel } from "@/components/shell/Panel";
 import { MobileNav, Sidebar } from "@/components/shell/Sidebar";
-import { Button, Icon, IconTile, Skeleton } from "@/components/ui";
+import { PageSkeleton, ShellSkeleton } from "@/components/skeleton";
+import { Button, Icon, IconTile, PageMark } from "@/components/ui";
 import { Views } from "@/components/views";
 import { api, ApiError, TOKEN_KEY } from "@/lib/api";
 import { useDevice } from "@/lib/device";
 import { clock } from "@/lib/format";
 import { slotOf } from "@/lib/layout";
+import { hueVar, navIcon, viewHue } from "@/lib/roles";
 import { HealProvider, useHeal } from "@/lib/store";
 import type { Me } from "@/lib/types";
 
@@ -48,7 +50,7 @@ export default function Page() {
       </div>
     );
   }
-  if (!user?.work_type) return <div className="grid h-dvh place-items-center"><span className="animate-shimmer"><Logo /></span></div>;
+  if (!user?.work_type) return <ShellSkeleton />;
   return (
     <HealProvider key={user.work_type} user={user} role={user.work_type}>
       <Shell />
@@ -57,13 +59,17 @@ export default function Page() {
 }
 
 function Shell() {
-  const { status, layout, view, togglePanel } = useHeal();
+  const { status, manifest, layout, view, togglePanel } = useHeal();
   const device = useDevice();
   const docked = device === "desktop";
   // Opening a patient moves in, leaving one moves back out; every other page change is level.
   const from = useRef({ view, way: "" });
   if (from.current.view !== view) from.current = { view, way: view === "patient" ? "page-in" : from.current.view === "patient" ? "page-back" : "" };
   const { slots } = layout;
+  // The page's own icon and colour, the same as on its menu row (PageHeader in components/ui.tsx draws it).
+  const row = manifest?.manifest.nav.find((n) => n.id === view);
+  const icon = view === "notifications" ? "notifications" : row ? navIcon(row.icon) : null;
+  const mark = useMemo(() => (icon && icon !== "smart_toy" ? { icon, hue: hueVar(viewHue(view)) } : null), [icon, view]);
   // Desktop: each slot holds at most one docked panel (see lib/layout.ts). Phone and tablet: the navigation stays
   // where it is (a rail on tablets, the tab bar on phones), and Chat and the jobs panel slide over the page.
   const side = (slot: "left" | "right") => {
@@ -88,7 +94,8 @@ function Shell() {
     );
   };
   return (
-    <div className="frame-fill flex h-dvh flex-col">
+    <div className="frame-fill relative isolate flex h-dvh flex-col">
+      <span aria-hidden className="aurora"><i /><i /><i /></span>
       <a href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[100] focus:rounded-[10px] focus:bg-primary focus:px-4 focus:py-2.5 focus:text-title focus:font-semibold focus:text-on-primary">
         Skip to the main screen
@@ -101,7 +108,7 @@ function Shell() {
           <NotUpdating />
           <main id="main" className="min-h-0 min-w-0 flex-1 overflow-y-auto scrollbar-thin">
             <div key={view} className={`page-enter ${from.current.way} @container/page mx-auto max-w-[1440px] px-4 pt-5 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-6 md:pt-6 md:pb-24 xl:px-8 xl:pt-7`}>
-              {status === "loading" ? <Loading /> : status === "error" ? <Offline /> : <Views />}
+              {status === "error" ? <Offline /> : status === "loading" || !manifest ? <PageSkeleton view={view} /> : <PageMark.Provider value={mark}><Views /></PageMark.Provider>}
             </div>
           </main>
           {bottom}
@@ -153,18 +160,6 @@ function NotUpdating() {
       >
         {busy ? "Trying…" : "Try again"}
       </button>
-    </div>
-  );
-}
-
-function Loading() {
-  return (
-    <div aria-busy className="space-y-6">
-      <div className="space-y-2"><Skeleton className="h-3 w-24" /><Skeleton className="h-7 w-72" /></div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24 rounded-card" />)}</div>
-      <div className="space-y-2 rounded-card bg-surface p-4">
-        {[0, 1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-10" />)}
-      </div>
     </div>
   );
 }

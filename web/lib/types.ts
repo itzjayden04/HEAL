@@ -121,6 +121,7 @@ export interface Approval {
   id: number; patient_id: number | null; encounter_id: number | null; requested_by_agent: string;
   tool: string; action: string; payload: Record<string, any>; rationale: string | null;
   required_role: string; status: string; decided_by: string | null; decided_at: string | null; created_at: string;
+  /** What the person wrote when they signed or rejected it. */ decision_note?: string | null;
   /** Re-run at read time for a medication order that is still live (api/app/schemas.py ApprovalOut).
    *  null or absent means HEAL has not re-checked this order: show "Not checked", never "clear". */
   safety?: OrderSafety | null;

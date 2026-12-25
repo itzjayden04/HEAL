@@ -1,11 +1,11 @@
 "use client";
 import { Mascot } from "../buddy";
 import { useState } from "react";
-import { navIcon } from "@/lib/roles";
+import { hueVar, navIcon, viewHue } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import { Bump, Glide } from "../motion";
 import { Sheet } from "../overlay";
-import { cx, Icon, IconTile } from "../ui";
+import { cx, HueTile, Icon } from "../ui";
 import { openHelp } from "./Help";
 import { useInboxCount } from "../views/inbox";
 
@@ -25,12 +25,12 @@ function useCounts() {
   } as Record<string, number>;
 }
 
-function NavItem({ icon, label, active, count, onClick, urgent, wide = false }: {
-  icon: string; label: string; active: boolean; count?: number; onClick: () => void; urgent?: boolean; wide?: boolean;
+function NavItem({ id = "", icon, label, active, count, onClick, urgent, wide = false }: {
+  id?: string; icon: string; label: string; active: boolean; count?: number; onClick: () => void; urgent?: boolean; wide?: boolean;
 }) {
-  // Agent pages wear the mascot instead of a glyph. Menu tiles are neutral: in HEAL a colour means something
-  // (red unsafe, amber waiting, green checked), and a permanently red Notifications tile taught people to ignore it.
-  const glyph = icon === "smart_toy" ? <Mascot size={28} still /> : <IconTile icon={icon} size={28} neutral active={active} />;
+  // Agent pages wear the mascot instead of a glyph. Every other page has its own cool colour, the same one beside its
+  // title. Never red, amber or green: a permanently red Notifications tile taught people to ignore red.
+  const glyph = icon === "smart_toy" ? <Mascot size={28} still /> : <HueTile icon={icon} hue={hueVar(viewHue(id))} size={28} active={active} />;
   return (
     <button
       onClick={onClick}
@@ -43,12 +43,12 @@ function NavItem({ icon, label, active, count, onClick, urgent, wide = false }: 
     >
       {active && <Glide className="inset-0 rounded-[11px] bg-primary/12" />}
       <span className="fx-glyph">{glyph}</span>
-      <span className={cx("flex-1 truncate", !wide && "hidden lg:block")}>{label}</span>
+      <span className={cx("flex-1 truncate", !wide && "hidden wide:block")}>{label}</span>
       {!!count && (
-        <Bump on={count}><span className={cx("h-5 min-w-5 place-items-center rounded-full px-1.5 text-caption font-bold tnum", wide ? "grid" : "hidden lg:grid",
+        <Bump on={count}><span className={cx("h-5 min-w-5 place-items-center rounded-full px-1.5 text-caption font-bold tnum", wide ? "grid" : "hidden wide:grid",
           urgent ? "bg-sys-orange text-black" : active ? "bg-ink/12 text-ink" : "bg-well text-muted")}>{count}</span></Bump>
       )}
-      {!!count && urgent && !wide && <span className="absolute top-1.5 left-7 h-2 w-2 rounded-full bg-sys-orange ring-2 ring-surface lg:hidden" />}
+      {!!count && urgent && !wide && <span className="absolute top-1.5 left-7 h-2 w-2 rounded-full bg-sys-orange ring-2 ring-surface wide:hidden" />}
     </button>
   );
 }
@@ -91,8 +91,8 @@ const labelFor = (id: string, fallback: string) => LABEL[id] ?? fallback;
 function Group({ label, children }: { label?: string; children: React.ReactNode }) {
   return (
     <div className="pt-3 first:pt-0">
-      {label && <p className="hidden px-2 pb-1 text-caption font-semibold uppercase tracking-[0.07em] text-faint lg:block">{label}</p>}
-      {label && <span aria-hidden className="mx-2 mb-1.5 block h-px bg-line lg:hidden" />}
+      {label && <p className="hidden px-2 pb-1 text-caption font-semibold uppercase tracking-[0.07em] text-faint wide:block">{label}</p>}
+      {label && <span aria-hidden className="mx-2 mb-1.5 block h-px bg-line wide:hidden" />}
       <div className="space-y-0.5">{children}</div>
     </div>
   );
@@ -106,17 +106,17 @@ export function Sidebar({ side = "left" }: { side?: "left" | "right" }) {
   // An open patient (#patient/5) keeps the Patients item lit, so the menu still says where you are.
   const here = (id: string) => view === id || (view === "patient" && id === "patients");
   const item = (n: { id: string; label: string; icon: string }) => (
-    <NavItem key={n.id} icon={navIcon(n.icon)} label={labelFor(n.id, n.label)} active={here(n.id)} count={counts[n.id]} urgent={n.id === SIGN_OFF} onClick={() => go(n.id)} />
+    <NavItem key={n.id} id={n.id} icon={navIcon(n.icon)} label={labelFor(n.id, n.label)} active={here(n.id)} count={counts[n.id]} urgent={n.id === SIGN_OFF} onClick={() => go(n.id)} />
   );
 
   return (
-    <aside className={cx("hidden w-[68px] shrink-0 flex-col md:flex lg:w-60 tint", side === "left" ? "slide-from-left" : "slide-from-right")}>
-      <p className="hidden h-11 shrink-0 items-end truncate px-5 pb-2 text-caption font-semibold uppercase tracking-[0.06em] text-faint lg:flex">{manifest?.display_name ?? "Workspace"}</p>
-      <nav className="flex-1 overflow-y-auto px-3 pt-3 pb-3 scrollbar-thin lg:pt-0">
+    <aside className={cx("hidden w-[68px] shrink-0 flex-col transition-[width] duration-300 ease-out md:flex wide:w-60 tint", side === "left" ? "slide-from-left" : "slide-from-right")}>
+      <p className="hidden h-11 shrink-0 items-end truncate px-5 pb-2 text-caption font-semibold uppercase tracking-[0.06em] text-faint wide:flex">{manifest?.display_name ?? "Workspace"}</p>
+      <nav className="flex-1 overflow-y-auto px-3 pt-3 pb-3 scrollbar-thin wide:pt-0">
         <div data-glide className="isolate">
           <Group>
-            <NavItem icon="home" label="Overview" active={view === "home"} onClick={() => go("home")} />
-            <NavItem icon="notifications" label={LABEL.notifications} active={view === "notifications"} count={unread} urgent onClick={() => go("notifications")} />
+            <NavItem id="home" icon="home" label="Overview" active={view === "home"} onClick={() => go("home")} />
+            <NavItem id="notifications" icon="notifications" label={LABEL.notifications} active={view === "notifications"} count={unread} urgent onClick={() => go("notifications")} />
             {nav.filter((n) => !GROUPED.has(n.id)).map(item)}
           </Group>
           {GROUPS.map(([label, ids]) => nav.some((n) => ids.has(n.id)) && <Group key={label} label={label}>{nav.filter((n) => ids.has(n.id)).map(item)}</Group>)}
@@ -172,7 +172,7 @@ export function MobileNav() {
       </nav>
       <Sheet open={more} onClose={() => setMore(false)} title={manifest?.display_name ?? "Workspace"}>
         <div className="space-y-0.5">
-          {rest.map((n) => <NavItem key={n.id} icon={n.icon} label={n.label} active={view === n.id} count={counts[n.id]} urgent={n.id === SIGN_OFF} onClick={() => open(n.id)} wide />)}
+          {rest.map((n) => <NavItem key={n.id} id={n.id} icon={n.icon} label={n.label} active={view === n.id} count={counts[n.id]} urgent={n.id === SIGN_OFF} onClick={() => open(n.id)} wide />)}
         </div>
         <div className="mt-3 space-y-0.5 border-t border-line/70 pt-3">
           <NavItem icon="inbox" label="Team jobs and documents to sign" active={false} onClick={() => { setMore(false); togglePanel("work"); }} wide />

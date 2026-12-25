@@ -3,7 +3,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const EASE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
-export const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** The device asks for less motion, or the person picked Calm under Customise. */
+export const reduced = () => typeof window !== "undefined"
+  && (document.documentElement.dataset.motion === "calm" || window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
 /** Mounted once in the root layout: a ripple from the pointer on every fx-primary, fx-soft and fx-danger button. */
 export function Ripples() {
@@ -26,6 +28,8 @@ export function Ripples() {
   }, []);
   return null;
 }
+
+const INK = `<svg class="ink" viewBox="0 0 120 34" width="96" height="27" fill="none" aria-hidden="true"><path pathLength="1" d="M4 24c8-16 15-22 18-18 4 5-9 22-5 23 5 1 12-19 16-18 3 1-4 14 0 14 5 0 8-13 12-12 3 1-2 11 2 11 5 0 7-10 11-9 3 1 0 8 4 8 8 0 18-9 54-13"/></svg>`;
 
 // Where the marker was when it last left each group.
 const glideFrom = new WeakMap<Element, { x: number; y: number; w: number; h: number }>();
@@ -115,7 +119,7 @@ export function useSheetExit(root: React.RefObject<HTMLElement | null>, open: bo
  * `stamp` says what happened to the item that left, from the record, and its card shows that before it goes.
  * Nothing can be pressed while cards are moving, so a press meant for one order never lands on the next.
  */
-export function useSettle<T extends HTMLElement>(scope: string, stamp: (id: string) => { text: string; icon: string; tone: string } | null) {
+export function useSettle<T extends HTMLElement>(scope: string, stamp: (id: string) => { text: string; icon: string; tone: string; ink?: boolean } | null) {
   const box = useRef<T>(null);
   const lock = useRef<ReturnType<typeof setTimeout>>(undefined);
   const was = useRef<{ scope: string; at: Map<string, { top: number; h: number; el: HTMLElement }> }>({ scope, at: new Map() });
@@ -143,6 +147,7 @@ export function useSettle<T extends HTMLElement>(scope: string, stamp: (id: stri
       icon.className = "icon icon-fill";
       icon.textContent = said.icon;
       mark.append(icon, said.text);
+      if (said.ink) mark.insertAdjacentHTML("beforeend", INK); // a signature writes itself under the word
       g.append(mark);
       list.append(g);
       g.animate([
@@ -201,4 +206,18 @@ export function CountText({ value }: { value: React.ReactNode }) {
   const m = value.match(/^(\d+)(\/|%)(\d+)?$/);
   if (!m) return <>{value}</>;
   return <><Count value={Number(m[1])} />{m[2]}{m[3] && <Count value={Number(m[3])} />}</>;
+}
+
+/** The queue is finished: a tick draws itself and a few dots fly out, once. */
+export function AllDone({ size = 72 }: { size?: number }) {
+  const dots = ["var(--h-blue)", "var(--h-violet)", "var(--h-mint)", "var(--h-magenta)", "var(--h-indigo)", "var(--h-teal)", "var(--h-blue)", "var(--h-violet)"];
+  return (
+    <span className="all-done relative inline-grid place-items-center" style={{ width: size, height: size }} aria-hidden>
+      {dots.map((c, i) => <i key={i} style={{ background: c, ["--a" as string]: `${i * 45 + 12}deg` }} />)}
+      <svg viewBox="0 0 48 48" width={size} height={size} fill="none" strokeLinecap="round" strokeLinejoin="round">
+        <circle cx="24" cy="24" r="21" pathLength="1" className="draw-line" stroke="var(--c-ok)" strokeWidth="2.5" fill="var(--c-ok-bg)" />
+        <path d="M15 25l6.5 6.5L34 18.5" pathLength="1" className="draw-line" stroke="var(--c-ok)" strokeWidth="3.5" style={{ animationDelay: "0.35s", animationDuration: "0.4s" }} />
+      </svg>
+    </span>
+  );
 }

@@ -6,9 +6,10 @@ import { useHeal } from "@/lib/store";
 import type { Encounter, Vitals } from "@/lib/types";
 import { ApprovalCard, PatientBanner, PatientLine, VitalsGrid } from "../clinical";
 import { KidneyValue } from "../genes";
+import { SkeletonRows } from "../skeleton";
 import {
   Button, Card, cx, Empty, ErrorNote, Field, Icon, inputCls, KeyValue, PageHeader, Pill, SearchInput, Segmented,
-  Skeleton, Stat, StatGrid, StatusPill, TRIAGE_NAME, TriagePill, tableCls } from "../ui";
+  Stat, StatGrid, StatusPill, TRIAGE_NAME, TriagePill, tableCls } from "../ui";
 
 const byWait = (a: Encounter, b: Encounter) => +new Date(a.arrived_at) - +new Date(b.arrived_at);
 
@@ -265,7 +266,7 @@ export function EdBoard({ mine = false }: { mine?: boolean }) {
           <SearchInput value={q} onChange={setQ} placeholder="Filter patient or bed" className="w-full sm:w-64" />
         </div>
         {status === "loading" ? (
-          <div className="space-y-2 p-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-11" />)}</div>
+          <SkeletonRows n={6} round />
         ) : rows.length === 0 ? (
           <Empty icon="bed" title="Nothing waiting for you">No patients match this view.</Empty>
         ) : (
