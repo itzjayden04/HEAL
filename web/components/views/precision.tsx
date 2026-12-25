@@ -5,6 +5,7 @@ import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { PrecisionCard, PrecisionOption, TimelineItem } from "@/lib/types";
 import { GeneTag } from "../genes";
+import { SkeletonTimeline } from "../skeleton";
 import { Button, Card, cx, ErrorNote, Icon, Info, Skeleton } from "../ui";
 
 const TONE_CLS: Record<string, string> = {
@@ -293,7 +294,8 @@ export function PatientTimeline({ patientId, version }: { patientId: number; ver
   const items = data?.items ?? [];
   const shown = all ? items : items.slice(0, 10);
   return (
-    <Card title="Timeline" icon="history" subtitle={data ? `${data.count} event${data.count === 1 ? "" : "s"} across every visit` : "Loading…"} bodyClass="px-4 pb-4">
+    <Card title="Timeline" icon="history" subtitle={data ? `${data.count} event${data.count === 1 ? "" : "s"} across every visit` : undefined} bodyClass="px-4 pb-4">
+      {!data && <SkeletonTimeline n={5} />}
       {data && items.length === 0 && <p className="pt-1 text-muted">Nothing recorded yet.</p>}
       <ol className="relative ml-1 space-y-3 border-l border-line pl-4">
         {shown.map((t, i) => (

@@ -2,12 +2,13 @@
 // Toasts: a short message that pops up after an action and fades away on its own.
 // Call toast("Saved") from anywhere, or toast("Moved", "info", { action: { label: "Undo", run } }).
 // Every write through lib/api.ts also announces itself (see toastFor in api.ts).
+// Toasts with the same group replace each other, so flicking through layouts leaves one message, not a pile.
 // Tones keep one meaning everywhere: ok = done, info = something changed around you, warn = check this, error = it failed.
 import { useEffect, useRef, useState } from "react";
 import { cx, Icon } from "@/components/ui";
 
 export type ToastTone = "ok" | "error" | "info" | "warn";
-export interface ToastOptions { detail?: string; action?: { label: string; run: () => void }; icon?: string }
+export interface ToastOptions { detail?: string; action?: { label: string; run: () => void }; icon?: string; group?: string }
 interface Item extends ToastOptions { id: number; text: string; tone: ToastTone; life: number; leaving?: boolean }
 
 const listeners = new Set<(t: Item) => void>();
@@ -38,7 +39,7 @@ export function Toaster() {
   };
   useEffect(() => {
     const add = (t: Item) => {
-      setItems((l) => [...l.filter((x) => x.text !== t.text).slice(-2), t]);
+      setItems((l) => [...l.filter((x) => x.text !== t.text && (!t.group || x.group !== t.group)).slice(-2), t]);
       if (!t.life) return; // life 0: it stays until the person dismisses it
       timers.current.set(t.id, [
         setTimeout(() => setItems((l) => l.map((x) => (x.id === t.id ? { ...x, leaving: true } : x))), t.life),

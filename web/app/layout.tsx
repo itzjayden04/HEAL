@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "@fontsource-variable/inter";
 import "material-symbols/outlined.css";
 import "./globals.css";
-import { THEME_SCRIPT } from "@/lib/theme";
+import { LOOK_SCRIPT, THEME_SCRIPT } from "@/lib/theme";
 import { Toaster } from "@/lib/toast";
 import { Ripples } from "@/components/motion";
 
@@ -16,7 +16,7 @@ export const viewport = { themeColor: [{ media: "(prefers-color-scheme: dark)", 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT + ";" + LOOK_SCRIPT }} /></head>
       <body className="font-sans">{children}<Toaster /><Ripples /></body>
     </html>
   );

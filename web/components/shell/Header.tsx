@@ -6,17 +6,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { askLiaison } from "./LiaisonDrawer";
 import { patch } from "@/lib/api";
+import { useDevice } from "@/lib/device";
 import { duration, minutesSince } from "@/lib/format";
 import { useShift } from "@/lib/shift";
 import { ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
-import { applyTheme, readTheme, type ThemePref } from "@/lib/theme";
-import { toast } from "@/lib/toast";
 import { useApi } from "@/lib/useApi";
 import type { AuditEntry, Drug, StaffStats, Tool } from "@/lib/types";
 import { Menu, MenuItem, MenuSection, useClickAway } from "../overlay";
 import { Mascot } from "../buddy";
 import { Avatar, cx, Icon, Kbd, Ring } from "../ui";
+import { CustomiseSheet, PanelSwitches, ThemeChoice } from "./Customise";
 import { focusFor, type Live } from "./focus";
 import { openHelp } from "./Help";
 import { buildNotes, type Note } from "./notifications";
@@ -294,15 +294,6 @@ function Island() {
   );
 }
 
-// ---------------------------------------------------------------- REMOVED: panel docking
-// The bar used to carry a VS Code-style docking system: a slot map, three left/bottom/right radio groups,
-// ⌘B / ⌘J / ⌘⌥B and "Reset layout", reached through four icon-only buttons whose glyphs differed only by fill.
-// It held permanent prime space in the top bar of a prescribing-safety app. Nobody docks panels at 3am; they
-// sign medicines. The space went to the two things that were missing from the bar: a way into Help, and the
-// name of the person whose signature is about to go on a prescription.
-// Chat still opens and closes — see OpenAgent below — and the panels still sit in slots (lib/layout.ts), which
-// is now a fixed arrangement rather than something to configure.
-
 // ---------------------------------------------------------------- help
 // Help was reachable only by pressing "/", through the account menu, or through the phone's More sheet: three
 // ways, none of them visible. A labelled button is the fourth and the only one a new nurse will find.
@@ -334,20 +325,9 @@ function OpenAgent() {
 // ---------------------------------------------------------------- account menu
 function AccountMenu() {
   const h = useHeal();
-  const [theme, setTheme] = useState<ThemePref>("light");
+  const [customise, setCustomise] = useState(false);
+  const device = useDevice();
   const isAdmin = h.user.role === "admin";
-  useEffect(() => setTheme(readTheme()), []);
-  useEffect(() => {
-    if (theme !== "system") return;
-    const m = window.matchMedia("(prefers-color-scheme: dark)");
-    const f = () => applyTheme("system");
-    m.addEventListener("change", f);
-    return () => m.removeEventListener("change", f);
-  }, [theme]);
-  const pick = (t: ThemePref) => {
-    setTheme(t); applyTheme(t);
-    toast(t === "system" ? "Appearance follows your device" : `${t === "dark" ? "Dark" : "Light"} appearance on`, "info", { icon: t === "dark" ? "dark_mode" : t === "light" ? "light_mode" : "contrast" });
-  };
 
   return (
     <>
@@ -370,15 +350,10 @@ function AccountMenu() {
             <p className="truncate text-caption text-muted">@{h.user.username}{h.persona.title !== h.user.display_name ? ` · ${h.persona.title}` : ""}</p>
           </div>
         </div>
-        <MenuSection title="Appearance">
-          <div className="mx-1.5 mb-1 grid grid-cols-3 gap-1 rounded-[11px] bg-well p-1">
-            {([["light", "light_mode", "Light"], ["dark", "dark_mode", "Dark"], ["system", "contrast", "Auto"]] as const).map(([k, icon, label]) => (
-              <button key={k} onClick={() => pick(k)} aria-pressed={theme === k} className={cx("fx-toggle flex h-12 flex-col items-center justify-center gap-0.5 rounded-[8px] text-caption font-semibold",
-                theme === k ? "bg-seg text-ink shadow-[0_1px_3px_rgb(0_0_0/0.12)]" : "text-muted hover:text-ink")}>
-                <Icon name={icon} size={18} fill={theme === k} />{label}
-              </button>
-            ))}
-          </div>
+        <MenuSection title="Appearance"><div className="mx-1.5 mb-1"><ThemeChoice /></div></MenuSection>
+        {device !== "phone" && <MenuSection title="Panels"><div className="mx-1.5 mb-1"><PanelSwitches /></div></MenuSection>}
+        <MenuSection>
+          <MenuItem icon="tune" label="Customise" detail={device === "phone" ? "Colour, text size, motion" : "Colour, panels, text size, motion"} onClick={() => setCustomise(true)} />
         </MenuSection>
         {isAdmin && h.role !== "admin" && (
           <MenuSection>
@@ -401,6 +376,7 @@ function AccountMenu() {
         </MenuSection>
         {!isAdmin && <p className="px-3 pb-2 text-caption text-faint">Need a new password? Ask your administrator.</p>}
       </Menu>
+      <CustomiseSheet open={customise} onClose={() => setCustomise(false)} />
     </>
   );
 }

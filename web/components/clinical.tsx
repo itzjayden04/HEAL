@@ -5,7 +5,7 @@ import { Mascot } from "./buddy";
 import { useEffect, useRef, useState } from "react";
 import { post } from "@/lib/api";
 import { doseNotGiven, doseWasGiven } from "@/lib/dose";
-import { age, ago, clock, duration, minutesSince } from "@/lib/format";
+import { age, ago, clock, duration, minutesSince, titleCase } from "@/lib/format";
 import { ROLE_LABEL } from "@/lib/roles";
 import { useHeal } from "@/lib/store";
 import type { Approval, Patient, Vitals } from "@/lib/types";
@@ -15,7 +15,7 @@ import {
   AllergyTag, AllergyValue, CheckGrid, geneFindingFor, GeneChips, genesFor, KidneyValue, notInChecks, OFF_LOOK, OffNote,
   openOnClinical, orderChecks, useGeneAlertState, type VitalOff,
 } from "./genes";
-import { Avatar, Button, cx, ErrorNote, Icon, Info, Pill, TRIAGE_NAME, TriagePill } from "./ui";
+import { Avatar, Button, cx, inputCls, ErrorNote, Icon, Info, Pill, TRIAGE_NAME, TriagePill } from "./ui";
 
 export function PatientLine({ p, sub, size = "md" }: { p?: Patient; sub?: React.ReactNode; size?: "sm" | "md" }) {
   const { go } = useHeal();
@@ -69,9 +69,20 @@ export function describeApproval(a: Approval): { title: string; icon: string; ki
       return { title: p.study, icon: "radiology", kind: "Imaging" };
     case "triage_level":
       return { title: `Triage level ${p.level}, ${TRIAGE_NAME[p.level]?.toLowerCase()}`, icon: "monitor_heart", kind: "Triage" };
+    case "bed_assignment":
+      return { title: p.bed ? `Bed ${p.bed}, ${p.ward}` : "Bed", icon: "bed", kind: "Bed" };
+    case "report_draft":
+      return { title: `Report: ${p.study ?? "imaging"}`, icon: "lab_profile", kind: "Report" };
     default:
-      return { title: a.action.replace(/_/g, " "), icon: "smart_toy", kind: "Suggestion" };
+      return { title: typeof p.title === "string" && p.title ? p.title : titleCase(a.action), icon: "clinical_notes", kind: "Suggestion" };
   }
+}
+
+/** The document that a signature files, in full. A person has to be able to read what they are signing. */
+function documentOf(a: Approval): [string | null, string][] {
+  const p = a.payload;
+  if (a.action === "report_draft") return ([["Findings", p.findings], ["Impression", p.impression]] as [string, unknown][]).filter((x): x is [string, string] => typeof x[1] === "string" && !!x[1]);
+  return typeof p.text === "string" && p.text.trim() ? [[null, p.text.trim()]] : [];
 }
 
 /** Where a medicine order has got to, in the order it really happens. A dose waiting on pharmacy says so in words. */
@@ -222,6 +233,9 @@ function ApprovalCardBody({ a, compact = false, onDone }: { a: Approval; compact
   const [bedId, setBedId] = useState<number | null>(a.action === "bed_assignment" ? Number(p.bed_id) : null);
   const [why, setWhy] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState(false);
+  const [words, setWords] = useState(""); // the person's own words, kept with the decision
+  const [noting, setNoting] = useState(false);
+  const doc = documentOf(a);
   // Signing is a two-stage commit: the first press opens a strip naming what is being signed, for which patient,
   // by whom and at what time; only the second press writes it. Nothing offers to undo it afterwards, because
   // nothing can: the server has approve and reject and no un-approve (api/app/routers/clinical.py).
@@ -247,7 +261,7 @@ function ApprovalCardBody({ a, compact = false, onDone }: { a: Approval; compact
     try {
       // `decided_by` is the name the record keeps, so it is the name the confirm strip shows: what was attested
       // to and what is written down have to be the same words.
-      await post(`/api/approvals/${a.id}/${decision}`, { decided_by: persona.name, role, changes, note: decision === "reject" ? why : null });
+      await post(`/api/approvals/${a.id}/${decision}`, { decided_by: persona.name, role, changes, note: [decision === "reject" ? why : null, words.trim()].filter(Boolean).join(". ") || null });
       setConfirming(false);
       await reload();
       onDone?.();
@@ -283,7 +297,7 @@ function ApprovalCardBody({ a, compact = false, onDone }: { a: Approval; compact
               className={cx("tnum", late === "red" ? "font-semibold text-critical" : late === "amber" ? "font-semibold text-t2" : "")}>
               {stamp(a.created_at)}{late ? " waiting" : ""}
             </span>
-            {decided ? <Pill tone={a.status === "approved" ? "ok" : "critical"}>{a.status}</Pill>
+            {decided ? <Pill tone={a.status === "approved" ? "ok" : "critical"} icon={a.status === "approved" ? "check" : "block"}>{a.status === "approved" ? "Signed" : titleCase(a.status)}</Pill>
               : !mine ? <span className="font-medium">Needs a signature</span> : null}
           </span>
         </div>
@@ -350,7 +364,14 @@ function ApprovalCardBody({ a, compact = false, onDone }: { a: Approval; compact
         {/* When a rule blocks the medicine, the rule's words are the whole story: the model's are not shown. */}
         {/* The model's words are held back with everything else until the checks are in: shown now and taken away
             when the verdict lands is the same flip the rest of the card avoids. */}
-        {open && a.rationale && a.action !== "imaging_order" && !unsafe && !checking && (
+        {doc.length > 0 && (
+          <div className="max-h-[420px] space-y-3 overflow-y-auto rounded-[12px] border border-line bg-surface px-3.5 py-3 scrollbar-thin" tabIndex={0} role="group" aria-label="What you are signing">
+            {doc.map(([head, text]) => (
+              <div key={head ?? "text"}>{head && <p className="mb-0.5 text-caption font-semibold text-muted">{head}</p>}<p className="whitespace-pre-wrap text-body text-ink">{text}</p></div>
+            ))}
+          </div>
+        )}
+        {open && a.rationale && a.action !== "imaging_order" && !doc.length && !unsafe && !checking && (
           <p className="border-l-2 border-line pl-3 text-body italic text-muted">{a.rationale}</p>
         )}
         {compact && (p.steps || p.reasons) && (
@@ -386,6 +407,7 @@ function ApprovalCardBody({ a, compact = false, onDone }: { a: Approval; compact
                 className={cx("tap inline-flex min-h-6 items-center rounded-[6px] border px-2 text-caption",
                   why === r ? "border-critical-line bg-critical-bg text-critical" : "border-line text-muted hover:text-ink")}>{r}</button>
             ))}
+            <input value={words} onChange={(e) => setWords(e.target.value)} maxLength={300} aria-label="Your own reason" placeholder="Or write your own reason" className={cx(inputCls, "mt-1 basis-full")} />
           </div>
         )}
         {/* The second stage of the signature: what is being signed, for whom, by whom, and at what time. The name
@@ -415,14 +437,18 @@ function ApprovalCardBody({ a, compact = false, onDone }: { a: Approval; compact
                 <dd className="min-w-0 tnum">{signTime(nowMs)}</dd>
               </div>
             </dl>
+            <input value={words} onChange={(e) => setWords(e.target.value)} maxLength={300} aria-label="Note for the record" placeholder="Add a note for the record (optional)" className={inputCls} />
             <p className="flex items-center gap-1 text-caption font-semibold text-ink-2">
               This cannot be undone.<Info text="Once signed, only pharmacy can send it back, and only before the dose is given." label="What happens after signing" />
             </p>
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="primary" icon="check" disabled={busy} onClick={() => decide("approve")}>{busy ? "Signing…" : "Sign"}</Button>
-              <Button variant="ghost" disabled={busy} onClick={() => setConfirming(false)}>Cancel</Button>
+              <Button variant="ghost" disabled={busy} onClick={() => { setConfirming(false); setWords(""); }}>Cancel</Button>
             </div>
           </div>
+        )}
+        {!decided && mine && !medicine && !rejecting && noting && (
+          <input autoFocus value={words} onChange={(e) => setWords(e.target.value)} maxLength={300} aria-label="Note for the record" placeholder="Add a note for the record (optional)" className={cx(inputCls, "animate-rise")} />
         )}
         {!decided && !(mine && confirming) && (
           <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -436,8 +462,8 @@ function ApprovalCardBody({ a, compact = false, onDone }: { a: Approval; compact
               </span>
             ) : rejecting ? (
               <>
-                <Button variant="danger" icon="block" className="border border-critical-line bg-critical-bg" disabled={busy} onClick={() => decide("reject")}>Reject order</Button>
-                <Button variant="ghost" disabled={busy} onClick={() => { setRejecting(false); setWhy(null); }}>Keep it for now</Button>
+                <Button variant="danger" icon="block" className="border border-critical-line bg-critical-bg" disabled={busy} onClick={() => decide("reject")}>{medicine || a.action === "imaging_order" ? "Reject order" : "Reject"}</Button>
+                <Button variant="ghost" disabled={busy} onClick={() => { setRejecting(false); setWhy(null); setWords(""); }}>Keep it for now</Button>
               </>
             ) : (
               <>
@@ -453,6 +479,7 @@ function ApprovalCardBody({ a, compact = false, onDone }: { a: Approval; compact
                     mint, one reading Approve and the next Reject, is a wrong-button hazard on a night shift. */}
                 <Button variant="danger" icon="block" className={cx(unsafe && "border border-critical-line bg-critical-bg")}
                   disabled={busy} onClick={() => setRejecting(true)}>Reject</Button>
+                {!medicine && !noting && <Button variant="ghost" icon="edit_note" disabled={busy} onClick={() => setNoting(true)}>Add a note</Button>}
                 {unsafe && a.patient_id != null && (
                   <Button icon="medication" onClick={() => { openOnClinical(a.patient_id!); go("patient", a.patient_id!); }}>Choose another medicine</Button>
                 )}
@@ -469,7 +496,8 @@ function ApprovalCardBody({ a, compact = false, onDone }: { a: Approval; compact
         )}
         {decided && a.decided_by && (
           <p className="text-caption text-muted">
-            {a.status === "approved" ? "Approved" : "Rejected"} by {a.decided_by}{a.decided_at ? `, ${ago(a.decided_at)}` : ""}
+            {a.status === "approved" ? "Signed" : titleCase(a.status)} by {a.decided_by}{a.decided_at ? `, ${ago(a.decided_at)}` : ""}
+            {a.decision_note && <span className="mt-1 block text-body text-ink-2">“{a.decision_note}”</span>}
           </p>
         )}
       </div>

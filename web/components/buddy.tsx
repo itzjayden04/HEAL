@@ -45,12 +45,12 @@ function Face({ id, uid }: { id: BuddyId; uid: string }) {
         <ellipse cx="11" cy="43" rx="3.2" ry="4.6" fill="#16a874" /><ellipse cx="53" cy="43" rx="3.2" ry="4.6" fill="#16a874" />
         <path d="M32 17 C47 17 54 28 54 40 C54 52 44 57.5 32 57.5 C20 57.5 10 52 10 40 C10 28 17 17 32 17 Z" fill={`url(#sprout-${uid})`} />
         <ellipse cx="22" cy="27" rx="6.5" ry="3.4" fill="#fff" opacity=".35" transform="rotate(-28 22 27)" />
-        <g>
+        <g className="buddy-leaf">
           <path d="M32 18 V11" stroke="#0f8f62" strokeWidth="2.2" strokeLinecap="round" />
           <path d="M32 12 C26 4 18 6 19 11 C23 14.5 29 14 32 12 Z" fill="#86efac" />
           <path d="M32 11 C37 2 46 4 45.5 9.5 C41 13.5 35 13.5 32 11 Z" fill="#34d399" />
         </g>
-        <g>
+        <g className="buddy-eyes">
           <ellipse cx="25" cy="37" rx="3" ry="3.6" fill="#12302a" /><ellipse cx="39" cy="37" rx="3" ry="3.6" fill="#12302a" />
           <circle cx="26" cy="35.7" r="1.1" fill="#fff" /><circle cx="40" cy="35.7" r="1.1" fill="#fff" />
         </g>
@@ -157,7 +157,7 @@ function Face({ id, uid }: { id: BuddyId; uid: string }) {
   }
 }
 
-/** One character. `still` stops the idle breathing (for small or repeated places like lists). */
+/** One character. `still` stops the blink and the leaf (for small or repeated places like lists). */
 export function Buddy({ kind, size = 40, still = false, className = "", ring }: {
   kind: string; size?: number; still?: boolean; className?: string; ring?: boolean;
 }) {
@@ -165,7 +165,7 @@ export function Buddy({ kind, size = 40, still = false, className = "", ring }: 
   const id = MASCOT as BuddyId;
   const uid = useId().replace(/:/g, "");
   return (
-    <span className={cx("relative inline-grid shrink-0 place-items-center rounded-full", ring && "bg-primary-soft ring-2 ring-primary/30", className)}
+    <span className={cx("relative inline-grid shrink-0 place-items-center rounded-full", ring && "bg-primary-soft ring-2 ring-primary/30", !still && "buddy-live", className)}
       style={{ width: size, height: size }}>
       <svg viewBox="0 0 64 64" width={ring ? size * 0.86 : size} height={ring ? size * 0.86 : size} aria-hidden >
         <Face id={id} uid={uid} />

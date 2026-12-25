@@ -158,3 +158,15 @@ export const navIcon = (name: string) => NAV_ICON[name] ?? name;
 export const DOCTOR_ROLES = new Set(["ed_physician", "physician", "surgeon", "orthopaedic", "obstetrician", "paediatrician",
   "intensivist", "anaesthetist", "psychiatrist", "clinic_doctor"]);
 export const approverText = (role: string) => (DOCTOR_ROLES.has(role) ? "the doctor who asked" : ROLE_LABEL[role]);
+
+/** Each page's own colour, on its menu tile and beside its title, so a page is known at a glance. Cool colours only
+ *  (tokens in app/globals.css): red, amber and green stay reserved for unsafe, waiting and done. */
+export type Hue = "blue" | "indigo" | "violet" | "magenta" | "teal" | "mint" | "slate";
+const VIEW_HUE: Record<string, Hue> = {
+  home: "teal", notifications: "blue", approvals: "violet", tasks: "indigo", beds: "mint", patients: "blue", patient: "blue",
+  requests: "magenta", knowledge: "teal", activity: "slate", audit: "slate", governance: "indigo", staff: "violet",
+  "front-desk": "teal", arrivals: "blue", appointments: "magenta", triage: "magenta", "ed-board": "blue", "my-patients": "teal",
+  worklist: "violet", reports: "indigo", verify: "mint", formulary: "teal", ward: "mint", handover: "indigo", discharges: "violet",
+};
+export const viewHue = (view: string): Hue => VIEW_HUE[view] ?? "teal";
+export const hueVar = (h: Hue) => `var(--h-${h})`;

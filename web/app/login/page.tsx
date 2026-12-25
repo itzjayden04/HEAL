@@ -167,7 +167,7 @@ function RolePicker({ roles, error, onPick }: { roles: WorkTypeOption[] | null; 
       )}
 
       {!roles && !error && (
-        <div className="mt-6 h-[196px] animate-shimmer rounded-[12px] bg-well" />
+        <div className="skeleton mt-6 h-[196px] rounded-[12px]" />
       )}
 
       {roles && !listing && demo.length > 0 && (

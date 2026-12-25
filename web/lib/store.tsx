@@ -2,7 +2,7 @@
 // One shared snapshot of the hospital for every screen, refreshed after each action and every 15 seconds.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { api, post, TOKEN_KEY, VIEW_AS_KEY } from "./api";
-import { type Layout, type PanelId, shown, toggle, useLayout } from "./layout";
+import { type Layout, type PanelId, place, shown, type Slot, toggle, toggleSlot, useLayout, withPreset } from "./layout";
 import { toast } from "./toast";
 import { ROLE_ICON, ROLE_LABEL, type Persona } from "./roles";
 import type { Agent, Approval, Bed, Encounter, Manifest, Me, Patient, Task } from "./types";
@@ -35,6 +35,11 @@ export interface Heal extends Snapshot {
   layout: Layout;
   setLayout: (change: Partial<Layout> | ((l: Layout) => Partial<Layout>)) => void;
   togglePanel: (p: PanelId) => void;
+  /** Put a panel in a slot (null hides it), flip one side on or off, use a ready-made arrangement, start over. */
+  movePanel: (p: PanelId, to: Slot | null) => void;
+  flipSlot: (slot: Slot) => void;
+  presetLayout: (id: string) => void;
+  resetLayout: () => void;
   liaisonOpen: boolean;
   toggleLiaison: () => void;
   /** The name and character this person gave their agent, or the defaults. */
@@ -66,7 +71,7 @@ export function HealProvider({ user, role, children }: { user: Me; role: string;
   const [error, setError] = useState<string | null>(null);
   const [[view, param], setRoute] = useState<[string, string | null]>(["home", null]);
   const [updatedAt, setUpdatedAt] = useState<number | null>(null);
-  const { layout, setLayout, apply } = useLayout(user.username);
+  const { layout, setLayout, apply, reset } = useLayout(user.username);
   const seq = useRef(0); // refreshes overlap, so only the newest answer may touch the snapshot
   const loaded = useRef(false);
   const menu = useRef<Manifest | null>(null);
@@ -158,10 +163,12 @@ export function HealProvider({ user, role, children }: { user: Me; role: string;
       pending: snap.approvals.filter((a) => a.status === "pending" && a.required_role === role),
       view, param, go, layout, setLayout,
       togglePanel: (p) => apply((l) => toggle(l, p)),
+      movePanel: (p, to) => apply((l) => place(l, p, to)), flipSlot: (s) => apply((l) => toggleSlot(l, s)),
+      presetLayout: (id) => apply((l) => withPreset(l, id)), resetLayout: reset,
       liaisonOpen: shown(layout, "liaison"), toggleLiaison: () => setLayout((l) => toggle(l, "liaison").next), // quiet: the button itself shows the state
       agentLook: OLIVE, // every agent is Olive, the Sprout mascot: no custom names or faces
     };
-  }, [snap, user, role, manifest, status, error, updatedAt, reload, view, param, go, layout, setLayout, apply]);
+  }, [snap, user, role, manifest, status, error, updatedAt, reload, view, param, go, layout, setLayout, apply, reset]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

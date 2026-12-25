@@ -9,6 +9,7 @@ import type { Encounter, StayForms, StepField } from "@/lib/types";
 import { ChoiceForm } from "../stay";
 import { Control, type Answers } from "./steps";
 import { PatientLine } from "../clinical";
+import { SkeletonForm } from "../skeleton";
 import { Button, Card, cx, Empty, ErrorNote, Field, Icon, inputCls, PageHeader, Pill, Segmented, StatusPill, TriagePill } from "../ui";
 
 const BLANK = { full_name: "", date_of_birth: "", sex: "F", weight_kg: "", allergies: "", phone: "", chief_complaint: "" };
@@ -123,6 +124,7 @@ export function FrontDesk() {
                 <textarea required rows={2} value={f.chief_complaint} onChange={set("chief_complaint")} placeholder="In the patient’s words" className={cx(inputCls, "h-auto py-2")} />
               </Field>
             </div>
+            {!forms && <SkeletonForm n={3} />}
             {forms && (
               <details className="rounded-[12px] border border-line p-3">
                 <summary className="cursor-pointer text-body font-semibold">ID, next of kin and payer <span className="font-normal text-muted">(optional now, can be added later)</span></summary>

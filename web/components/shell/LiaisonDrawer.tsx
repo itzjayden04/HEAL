@@ -11,6 +11,7 @@ import { clamp, golden, type Slot, snapGolden, startDrag } from "@/lib/layout";
 import { useApi } from "@/lib/useApi";
 import { Mascot } from "../buddy";
 import type { AuditEntry, ChatMessage, ChatThread, KnowledgeSource, Leaf, LiaisonActivityItem } from "@/lib/types";
+import { SkeletonChat, SkeletonRows } from "../skeleton";
 import { cx, Dot, Icon, SearchInput, Segmented } from "../ui";
 import { cardOf, cardVerdict, LeafCardBlock, type Verdict } from "./cards";
 import { Frame, type FrameAnswer } from "./frames";
@@ -216,7 +217,7 @@ function Bubble({ m, ctx }: { m: Msg; ctx: FrameCtx }) {
   const leaves = m.data.leaves ?? [];
   if (m.data.answer) {
     return (
-      <div className="flex gap-2 animate-rise">
+      <div className="flex gap-2 bubble-in">
         <Mascot size={28} still className="mt-0.5" />
         <div className="min-w-0 flex-1 rounded-[18px] rounded-tl-md bg-surface px-3 py-2 shadow-card">
           {m.data.read && m.data.read.length > 0 && (
@@ -231,7 +232,7 @@ function Bubble({ m, ctx }: { m: Msg; ctx: FrameCtx }) {
     );
   }
   return (
-    <div className="flex gap-2 animate-rise">
+    <div className="flex gap-2 bubble-in">
       <Mascot size={28} still className="mt-0.5" />
       <div className="min-w-0 flex-1 rounded-[18px] rounded-tl-md bg-surface px-3 py-2 shadow-card">
         {leaves.length <= 1 && <p className={cx("text-body", leaves.length === 1 && "sr-only")}>{m.text}</p>}
@@ -349,6 +350,7 @@ export function Chat() {
         </div>
       )}
       <div ref={scroller} className="flex-1 space-y-3 overflow-y-auto px-3 py-4 scrollbar-thin">
+        {!thread && !error && <SkeletonChat />}
         {empty && (
           <div className="px-2 pt-4 text-center">
             <Mascot size={64} ring className="mx-auto" />
@@ -367,8 +369,9 @@ export function Chat() {
           return <Bubble key={m.id} m={m as Msg} ctx={{ live, busy, onAnswer: (a) => send(a.text, a.answer) }} />;
         })}
         {busy && (
-          <div className="flex items-center gap-2 pl-9 text-caption text-muted">
-            <span className="flex gap-1">{[0, 1, 2].map((i) => <span key={i} className="h-1.5 w-1.5 animate-shimmer rounded-full bg-muted" style={{ animationDelay: `${i * 0.2}s` }} />)}</span>
+          <div className="buddy-busy flex items-center gap-2 text-caption text-muted">
+            <Mascot size={28} />
+            <span className="flex gap-1 rounded-full bg-well px-3 py-2.5">{[0, 1, 2].map((i) => <span key={i} className="typing-dot h-1.5 w-1.5 rounded-full bg-primary" style={{ animationDelay: `${i * 0.15}s` }} />)}</span>
             {(thread?.messages.at(-1) as Msg | undefined)?.data.attachments?.length ? "Reading…" : slow ? "Thinking it through…" : "Routing…"}
           </div>
         )}
@@ -516,7 +519,7 @@ export function MyActivity() {
       </div>
       <ul className="flex-1 overflow-y-auto p-2 scrollbar-thin">
         {error && <li className="p-3 text-caption text-critical">{error}</li>}
-        {!data && !error && <li className="p-3 text-caption text-muted">Loading…</li>}
+        {!data && !error && <li><SkeletonRows n={5} className="p-1" /></li>}
         {data && shown.length === 0 && (
           <li className="px-3 py-8 text-center text-body text-muted">{items.length ? "Nothing matches." : "Your requests show here."}</li>
         )}

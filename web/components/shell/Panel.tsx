@@ -1,7 +1,7 @@
 "use client";
-// The jobs panel: your team's jobs, documents waiting for your signature, and agent activity. It opens from the
-// bottom of the page and can be resized. Opened from "Team jobs and documents to sign" in the phone More sheet,
-// and closed by the button in its own header; it no longer has a keyboard shortcut of its own.
+// The jobs panel: your team's jobs, documents waiting for your signature, and agent activity. It sits in any
+// slot (lib/layout.ts) and can be resized. Opened from the account menu, with Ctrl/Cmd+J, or on a phone from "Team
+// jobs and documents to sign" in the More sheet.
 import { useState } from "react";
 import { patch } from "@/lib/api";
 import { duration, minutesSince } from "@/lib/format";
@@ -11,7 +11,8 @@ import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { Note, Task } from "@/lib/types";
 import { NoteRow, NoteSheet } from "../notes";
-import { Button, cx, Empty, Facts, Icon, Pill, tableCls } from "../ui";
+import { SkeletonRows } from "../skeleton";
+import { Button, cx, Empty, ErrorNote, Facts, Icon, Pill, tableCls } from "../ui";
 import { Activity } from "./LiaisonDrawer";
 
 const PRIORITY_TONE = { stat: "critical", urgent: "warn", routine: "neutral" } as const;
@@ -100,10 +101,12 @@ export function JobList({ jobs, compact = false }: { jobs: Task[]; compact?: boo
 
 export function DraftList({ compact = false }: { compact?: boolean }) {
   const { approvals, tasks } = useHeal();
-  const { data, reload } = useApi<Note[]>(`/api/notes?status=draft&t=${approvals.length}-${tasks.length}`);
+  const { data, error, reload } = useApi<Note[]>(`/api/notes?status=draft&t=${approvals.length}-${tasks.length}`);
   const [open, setOpen] = useState<Note | null>(null);
   return (
     <>
+      {!data && !error && <SkeletonRows n={3} />}
+      {!data && error && <div className="p-3"><ErrorNote error={error} /></div>}
       {data && !data.length && <Empty icon="draw" title="Nothing to sign">Documents your agent drafts for you wait here.</Empty>}
       <ul className={cx("divide-y divide-line", compact && "text-body")}>
         {data?.map((n) => <li key={n.id}><NoteRow note={n} onOpen={() => setOpen(n)} /></li>)}

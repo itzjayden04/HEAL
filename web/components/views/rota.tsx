@@ -123,6 +123,7 @@ export function ShiftPlanner({ stats, onAccounts }: { stats: StaffStats | null; 
 
 // ---------------------------------------------------------------- the four numbers
 function RotaStats({ week, stats, now }: { week: Week | null; stats: StaffStats | null; now: { day: string; kind: Kind } }) {
+  if (!week || !stats) return <div className="mb-5 grid gap-4 @xl/page:grid-cols-2 @5xl/page:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[168px] rounded-card" />)}</div>;
   const live = (week?.cells ?? []).filter((c) => rank(c) === rank(now));
   const on = live.reduce((s, c) => s + c.on.length, 0), need = live.reduce((s, c) => s + c.need, 0);
   const posts = live.flatMap((c) => Array.from({ length: Math.max(c.need, c.on.length) }, (_, i) => ({ team: c.team, on: i < c.on.length, name: week!.people.find((p) => p.id === c.on[i])?.name })));

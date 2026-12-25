@@ -56,6 +56,8 @@ design/  Google Stitch prompts, and the Stitch exports the UI was built from (de
 - Screens live behind the URL hash, so you can link straight to one: `/#ed-board`, `/#patient/3`, `/#approvals/2`, `/#tasks`, `/#patients` (Patient profile), `/#requests` (Activity), `/#activity` (Log).
 - Amber always means "a human must approve", blue means "an agent did this on its own". Keep it that way.
 - Light and dark mode: colours are `--c-*` variables on `:root` and `:root[data-theme="dark"]`. Use the `dark:` variant for one-off tweaks.
+- **Page colours**: each page has a hue (`viewHue` in `lib/roles.ts`) for its menu icon and header tile. Red, amber and green stay reserved for safety and status, so never use them as decoration or as an accent.
+- **Loading**: use the shapes in `components/skeleton.tsx` (`SkeletonRows`, `SkeletonForm`, `SkeletonChat`, `PageSkeleton`), never the word "Loading".
 - The **status island** in the header shows the most urgent thing (safety block, sign-offs, tasks) and opens into rings plus everything that needs you. Add new alerts in `components/shell/notifications.ts`.
 - `Stat` takes `ring={0..1}` for a progress ring; `IconTile` gives the coloured iOS-style symbol tiles. On a wide page the hero stat takes 2 of 5 tracks; on a mid-width page it gets its own row over three equal cards.
 - **Glass**: floating things (menus, search results, the open island, help, pickers) use iOS-style frosted glass from Tailwind `@utility` classes in `globals.css`: `glass` for panels, `glass-pill` for the island, `glass-bar` for the header and phone tab bar (blur on `::before`, so popovers inside can still blur the page), `glass-dark` for toasts and tooltips. Cards, sheets and forms stay solid. Reduced-transparency settings get near-solid surfaces. Keep glass as `@utility`: plain CSS outside Tailwind's layers beats utilities and breaks positioning.
@@ -179,7 +181,9 @@ Create the test database once: `docker compose exec db createdb -U heal heal_tes
 
 ### Layout
 
-Like VS Code: the three buttons at the top right show or hide the navigation, the bottom panel (team jobs, documents to sign, activity) and Chat. The layout menu moves navigation left or right and docks Chat left, right or at the bottom. Side panels open at the golden share of the window (page : panel = φ : 1, so Chat is about 458px at 1440). Drag an edge to resize; it snaps back to that size within 14px, and double-clicking the handle restores it. On phones and tablets Chat and the jobs panel slide over the page. Shortcuts: Ctrl/Cmd+B navigation, Ctrl/Cmd+J panel, Ctrl/Cmd+Alt+B Chat, Ctrl/Cmd+K search, **/** help. Saved per person in the browser.
+Like VS Code: open the account menu (top right) and use **Panels** to show or hide the left, bottom and right panels. **Customise** in the same menu has ready-made layouts and moves navigation, Chat and the jobs panel (team jobs, documents to sign, activity) between left, bottom and right. Side panels open at the golden share of the window (page : panel = φ : 1, so Chat is about 458px at 1440). Drag an edge to resize; it snaps back to that size within 14px, and double-clicking the handle restores it. On phones and tablets Chat and the jobs panel slide over the page. Shortcuts: Ctrl/Cmd+B navigation, Ctrl/Cmd+J panel, Ctrl/Cmd+Alt+B Chat, Ctrl/Cmd+K search, **/** help. Saved per person in the browser.
+
+**Customise** also sets the accent colour, text size, spacing, menu width, coloured or plain icons, and full or calm motion (`web/lib/prefs.ts`, written as `data-*` on `<html>`).
 
 ## Useful endpoints
 

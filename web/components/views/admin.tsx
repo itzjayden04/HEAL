@@ -6,7 +6,8 @@ import { DEPARTMENT_LABEL, ROLE_ICON, ROLE_LABEL, roleColor } from "@/lib/roles"
 import { useHeal } from "@/lib/store";
 import { useApi } from "@/lib/useApi";
 import type { Agent, ManifestSummary, Tier, Tool } from "@/lib/types";
-import { Card, cx, ErrorNote, Figures, Icon, IconTile, Info, PageHeader, Pill, Tabs, TierBadge, tableCls } from "../ui";
+import { SkeletonRows } from "../skeleton";
+import { Card, cx, ErrorNote, Figures, Icon, IconTile, Info, PageHeader, Pill, Tabs, TierBadge, tableCls, Skeleton } from "../ui";
 
 function Toggle({ on, onChange, disabled }: { on: boolean; onChange: () => void; disabled?: boolean }) {
   return (
@@ -80,6 +81,7 @@ export function Governance() {
 
       {tab === "tools" && (
         <Card bodyClass="">
+          {!tools && <SkeletonRows n={8} tile={false} />}
           <div className="overflow-x-auto">
             <table className={cx(tableCls, "min-w-[680px]")}>
               <thead><tr>
@@ -103,6 +105,7 @@ export function Governance() {
 
       {tab === "roles" && (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {!roles && Array.from({ length: 9 }, (_, i) => <Skeleton key={i} className="h-[74px] rounded-card" />)}
           {roles?.map((r) => (
             <Card key={r.role} bodyClass="p-4">
               <div className="flex items-center gap-3">
