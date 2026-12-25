@@ -280,12 +280,14 @@ function Credentials({ role, onBack, onDone }: { role: WorkTypeOption; onBack: (
       </div>
 
       <form onSubmit={submit} className="mt-8">
-        <div className="overflow-hidden rounded-[12px] bg-surface">
-          <label className="focus-ring-inset flex items-center">
+        <div className="rounded-[12px] bg-surface">
+          {/* Each row carries the box's own radius, so its focus ring curves with the box. */}
+          <label className="focus-ring-inset flex items-center overflow-hidden rounded-[12px]">
             <span className="sr-only">Username</span>
             <input ref={user} autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} placeholder="Username" className={field} />
           </label>
-          <div className="focus-ring-inset flex items-center border-t border-line">
+          <div className="h-px bg-line" />
+          <div className="focus-ring-inset flex items-center overflow-hidden rounded-[12px]">
             <label className="flex min-w-0 flex-1 items-center">
               <span className="sr-only">Password</span>
               <input type={show ? "text" : "password"} autoComplete="current-password" value={password} onKeyUp={capsCheck} onKeyDown={capsCheck}
