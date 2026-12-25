@@ -1,5 +1,35 @@
 # HEAL
 
+## Test logins
+
+Open **https://heal.up.railway.app**, pick a role, then enter its username and password. There is one account for each of the 41 roles. The Administrator can open every other role's workspace. All patients are fictional; please don't enter real patient details.
+
+| Role | Username | Password | Role | Username | Password |
+|------|----------|----------|------|----------|----------|
+| Administrator | `admin` | `admin` | Pathologist | `pathologist` | `pathologist` |
+| ED Physician | `ed_physician` | `ed_physician` | Blood Bank Scientist | `blood_bank` | `blood_bank` |
+| Physician (Medicine) | `physician` | `physician` | Pharmacist | `pharmacist` | `pharmacist` |
+| Surgeon | `surgeon` | `surgeon` | Physiotherapist | `physiotherapist` | `physiotherapist` |
+| Orthopaedic Surgeon | `orthopaedic` | `orthopaedic` | Occupational Therapist | `occupational_therapist` | `occupational_therapist` |
+| Obstetrician | `obstetrician` | `obstetrician` | Dietitian | `dietitian` | `dietitian` |
+| Paediatrician | `paediatrician` | `paediatrician` | Medical Social Worker | `social_worker` | `social_worker` |
+| Intensivist | `intensivist` | `intensivist` | Reception | `reception` | `reception` |
+| Anaesthetist | `anaesthetist` | `anaesthetist` | Bed Manager | `bed_manager` | `bed_manager` |
+| Psychiatrist | `psychiatrist` | `psychiatrist` | Medical Records and Coding | `records_coder` | `records_coder` |
+| Clinic Doctor (Outpatients) | `clinic_doctor` | `clinic_doctor` | Billing Officer | `billing` | `billing` |
+| ED Nurse | `ed_nurse` | `ed_nurse` | Porter | `porter` | `porter` |
+| Ward Nurse | `ward_nurse` | `ward_nurse` | Housekeeping | `housekeeping` | `housekeeping` |
+| ICU Nurse | `icu_nurse` | `icu_nurse` | Sterile Services (CSSD) | `cssd` | `cssd` |
+| Midwife | `midwife` | `midwife` | Infection Control Nurse | `infection_control` | `infection_control` |
+| Theatre Nurse | `ot_nurse` | `ot_nurse` | Biomedical Engineer | `biomedical` | `biomedical` |
+| Dialysis Nurse | `dialysis_nurse` | `dialysis_nurse` | Quality and Patient Safety | `quality` | `quality` |
+| Nurse Manager | `nurse_manager` | `nurse_manager` | Ambulance Dispatcher | `ems_dispatcher` | `ems_dispatcher` |
+| Radiologist | `radiologist` | `radiologist` | Stores and Supplies | `stores` | `stores` |
+| Radiographer | `radiographer` | `radiographer` | Food Services | `food_services` | `food_services` |
+| Lab Scientist | `lab_tech` | `lab_tech` |  | |  |
+
+## About HEAL
+
 A unified, role-based, multi-agent hospital operating layer. Built for the Slay Hack hackathon.
 
 One shared shell for the whole hospital: **41 work types** across doctors, nursing, diagnostics, pharmacy and allied health, and operations, each with **its own agent** holding the tools that job uses every day (123 tools in all). Staff sign in with a username and password, then pick a work type; a person can hold several (for example Physician and Clinic Doctor). The work type decides the workspace, the agent and what the person can sign.
