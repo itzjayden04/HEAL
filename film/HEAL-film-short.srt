@@ -1,0 +1,199 @@
+1
+00:00:03,200 --> 00:00:05,972
+A doctor signed for this medicine.
+
+2
+00:00:05,972 --> 00:00:08,118
+A pharmacist checked it.
+
+3
+00:00:08,118 --> 00:00:10,613
+A nurse is about to give it.
+
+4
+00:00:13,563 --> 00:00:15,434
+So, what changed?
+
+5
+00:00:16,783 --> 00:00:21,795
+Medicines harm one in every thirty patients in health care.
+
+6
+00:00:22,745 --> 00:00:24,223
+To prescribe safely,
+
+7
+00:00:24,223 --> 00:00:27,811
+you need to know three things about a patient.
+
+8
+00:00:28,011 --> 00:00:29,615
+Their allergies.
+
+9
+00:00:29,815 --> 00:00:31,352
+Their kidneys.
+
+10
+00:00:31,553 --> 00:00:33,979
+And sometimes, their genes.
+
+11
+00:00:34,428 --> 00:00:38,367
+Those answers can sit in three different places.
+
+12
+00:00:38,467 --> 00:00:42,151
+And they can change after the order is signed.
+
+13
+00:00:43,408 --> 00:00:48,055
+HEAL asks three questions before a medicine is given.
+
+14
+00:00:48,505 --> 00:00:52,014
+Do this patient's genes change how it works?
+
+15
+00:00:53,164 --> 00:00:55,955
+Can their kidneys clear a full dose?
+
+16
+00:00:57,406 --> 00:00:59,523
+Are they allergic to it?
+
+17
+00:01:01,173 --> 00:01:03,901
+If HEAL doesn't know, it says so.
+
+18
+00:01:03,951 --> 00:01:06,668
+A blank is never an all-clear.
+
+19
+00:01:08,108 --> 00:01:12,061
+This is HEAL, one app for the whole hospital.
+
+20
+00:01:12,411 --> 00:01:16,451
+It has forty-one roles, from surgeon to porter.
+
+21
+00:01:16,551 --> 00:01:19,088
+Each one has its own AI agent,
+
+22
+00:01:19,088 --> 00:01:22,219
+and they all go by the name Olive.
+
+23
+00:01:23,450 --> 00:01:26,791
+Arjun has a painful leg infection.
+
+24
+00:01:26,941 --> 00:01:31,016
+His doctor wants codeine, a common painkiller.
+
+25
+00:01:31,366 --> 00:01:35,023
+HEAL warns that his genes haven't been checked.
+
+26
+00:01:35,573 --> 00:01:39,024
+The doctor reads the warning, and goes ahead.
+
+27
+00:01:39,874 --> 00:01:43,031
+The pharmacist verifies the order.
+
+28
+00:01:43,780 --> 00:01:47,103
+So far, everyone has done their job.
+
+29
+00:01:48,867 --> 00:01:51,506
+Then the lab report comes back.
+
+30
+00:01:52,056 --> 00:01:55,789
+His gene result is one line on a page.
+
+31
+00:01:56,039 --> 00:01:57,979
+Somebody has to open it,
+
+32
+00:01:57,979 --> 00:02:01,435
+understand it, and remember the codeine.
+
+33
+00:02:02,683 --> 00:02:04,713
+Here's why it matters.
+
+34
+00:02:04,763 --> 00:02:08,154
+The body turns some codeine into morphine.
+
+35
+00:02:08,404 --> 00:02:11,025
+In most people, only a little.
+
+36
+00:02:11,374 --> 00:02:14,744
+In Arjun, it happens much faster,
+
+37
+00:02:14,745 --> 00:02:18,730
+and too much morphine can stop a person breathing.
+
+38
+00:02:20,500 --> 00:02:23,716
+HEAL checks the order again, by itself.
+
+39
+00:02:26,566 --> 00:02:28,125
+Do not give.
+
+40
+00:02:28,675 --> 00:02:32,252
+If somebody still tries to record that dose,
+
+41
+00:02:32,252 --> 00:02:37,132
+HEAL refuses it, puts it on hold, and tells the pharmacy.
+
+42
+00:02:39,800 --> 00:02:41,671
+So, what changed?
+
+43
+00:02:41,921 --> 00:02:43,784
+One lab result.
+
+44
+00:02:44,434 --> 00:02:48,589
+The order was already signed, and HEAL caught it anyway.
+
+45
+00:02:48,939 --> 00:02:51,464
+Every step is in one log.
+
+46
+00:02:51,464 --> 00:02:56,184
+Who suggested it, who signed, who checked, and what stopped it.
+
+47
+00:02:58,425 --> 00:03:01,341
+Every department gets an agent.
+
+48
+00:03:01,491 --> 00:03:04,723
+Every clinical decision stays human.
+
+49
+00:03:05,474 --> 00:03:07,049
+This is HEAL.
+
+50
+00:03:07,499 --> 00:03:10,948
+Open the live demo and try it yourself.
